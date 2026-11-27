@@ -7,13 +7,16 @@
 #include "ToolTemplate.h"
 #include "ToolTurn.h"
 #include "hardware/Detection.h"
+#include <iiFileProviderNativeDevice.h>
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
 #include <QtCore/QStringConverter>
 #include <QtCore/QJsonDocument>
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <mutex>
 #include <vector>
 #include <limits>
@@ -22,6 +25,7 @@
 #ifdef IILOCALLLM_WITH_LLAMA
 #include <llama.h>
 #include <gguf.h>
+#include <ggml-backend.h>
 #include <chat.h>
 #include <sampling.h>
 #include <mtmd.h>
@@ -53,6 +57,101 @@ void initializeLlama()
         llama_backend_init();
     });
 }
+
+/// A byte interval supplied by a trusted host runtime adapter. Ordinary GGUF
+/// requests have no interval and retain the existing mapped-file loader.
+struct GgufRange final { quint64 offset=0,size=0; };
+std::optional<GgufRange> ggufRange(const ModelSpec &spec) {
+    const auto offset=spec.options.value(QStringLiteral("__iilocal_gguf_offset"));
+    const auto size=spec.options.value(QStringLiteral("__iilocal_gguf_size"));
+    if (offset.isUndefined() && size.isUndefined()) return {};
+    const auto valid=[](const QJsonValue &value) {
+        const auto number=value.toDouble(-1);
+        return value.isDouble() && number>=0 && number<=9007199254740991.0 && std::trunc(number)==number;
+    };
+    if (!valid(offset) || !valid(size) || size.toInteger()<=0)
+        throw Error(ErrorCode::InvalidArgument,"Invalid embedded GGUF range");
+    const GgufRange result{quint64(offset.toInteger()),quint64(size.toInteger())};
+    const QFileInfo file(spec.path);
+    if (!file.isFile() || file.isSymLink() || file.size()<0 || result.offset>quint64(file.size()) ||
+        result.size>quint64(file.size())-result.offset ||
+        result.offset>quint64(std::numeric_limits<qint64>::max()) ||
+        result.size>quint64(std::numeric_limits<qint64>::max())-result.offset)
+        throw Error(ErrorCode::InvalidManifest,"Embedded GGUF range is outside the source file");
+    return result;
+}
+
+/// Bounded native reads keep the GGUF's offsets relative to its own beginning,
+/// including when the containing file starts the component at an odd offset.
+class GgufRangeReader final {
+public:
+    GgufRangeReader(const QString &path,GgufRange range,const CancellationToken *cancel=nullptr)
+        : range_(range),cancel_(cancel),file_(false) {
+        file_.open(std::filesystem::path(path.toStdU16String()),{.read=true,.noFollow=true});
+        if (file_.size()<0 || range_.offset>quint64(file_.size()) || range_.size>quint64(file_.size())-range_.offset)
+            throw Error(ErrorCode::InvalidManifest,"The embedded GGUF source changed while opening");
+    }
+    /// Read exactly the requested relative interval; never expose adjacent data.
+    size_t read(quint64 offset,void *output,size_t bytes) {
+        if (cancel_ && cancel_->isCancelled()) throw Error(ErrorCode::Cancelled,"Embedded GGUF loading was cancelled");
+        if (offset>range_.size || bytes>range_.size-offset || !file_.seek(qint64(range_.offset+offset)))
+            throw Error(ErrorCode::InvalidManifest,"Embedded GGUF read is outside the component");
+        size_t done=0;
+        while (done<bytes) {
+            if (cancel_ && cancel_->isCancelled()) throw Error(ErrorCode::Cancelled,"Embedded GGUF loading was cancelled");
+            const auto count=file_.read(static_cast<char *>(output)+done,qint64(bytes-done));
+            if (count<=0) throw Error(ErrorCode::IntegrityFailure,"Embedded GGUF source changed while reading");
+            done+=size_t(count);
+        }
+        return done;
+    }
+    /// Keep exceptions inside C++ while the GGUF reader calls through a C ABI.
+    static size_t callback(void *opaque,void *output,uint64_t offset,size_t bytes) noexcept {
+        auto &self=*static_cast<GgufRangeReader *>(opaque);
+        try { return self.read(offset,output,bytes); }
+        catch(const std::exception &error) { self.failure_=error.what(); return 0; }
+        catch(...) { self.failure_="Embedded GGUF read failed"; return 0; }
+    }
+    const std::string &failure() const { return failure_; }
+private:
+    GgufRange range_;
+    const CancellationToken *cancel_;
+    iiFileProvider::native::Device file_;
+    std::string failure_;
+};
+
+/// Transfer each verified GGUF tensor from the bounded reader into the backend
+/// buffer. This path allocates model buffers instead of mapping a second file.
+struct GgufRangeTensors final {
+    GgufRangeReader &reader;
+    gguf_context *metadata;
+    std::string failure;
+    std::vector<char> buffer=std::vector<char>(1024*1024);
+    static void load(ggml_tensor *tensor,void *opaque) noexcept {
+        auto &self=*static_cast<GgufRangeTensors *>(opaque);
+        if (!self.failure.empty()) return;
+        try {
+            const auto index=gguf_find_tensor(self.metadata,ggml_get_name(tensor));
+            if (index<0 || gguf_get_tensor_type(self.metadata,index)!=tensor->type ||
+                gguf_get_tensor_size(self.metadata,index)!=ggml_nbytes(tensor))
+                throw std::runtime_error(std::string("Embedded GGUF tensor does not match the model architecture: ")+ggml_get_name(tensor));
+            const auto dimensions=gguf_get_tensor_ne(self.metadata,index);
+            if (!dimensions || !std::equal(dimensions,dimensions+GGML_MAX_DIMS,tensor->ne))
+                throw std::runtime_error(std::string("Embedded GGUF tensor shape does not match: ")+ggml_get_name(tensor));
+            const auto start=gguf_get_data_offset(self.metadata)+gguf_get_tensor_offset(self.metadata,index);
+            if (start<gguf_get_data_offset(self.metadata)) throw std::runtime_error("Embedded GGUF tensor offset overflow");
+            const auto bytes=ggml_nbytes(tensor);
+            for (size_t offset=0;offset<bytes;) {
+                const auto count=std::min(self.buffer.size(),bytes-offset);
+                if (offset>std::numeric_limits<quint64>::max()-start) throw std::runtime_error("Embedded GGUF tensor offset overflow");
+                self.reader.read(start+offset,self.buffer.data(),count);
+                ggml_backend_tensor_set(tensor,self.buffer.data(),offset,count);
+                offset+=count;
+            }
+        } catch(const std::exception &error) { self.failure=error.what(); }
+          catch(...) { self.failure="Embedded GGUF tensor read failed"; }
+    }
+};
 QString deviceId(ggml_backend_dev_t device)
 {
     return QStringLiteral("llama.cpp/") + QString::fromUtf8(ggml_backend_reg_name(ggml_backend_dev_backend_reg(device)))
@@ -571,6 +670,14 @@ public:
     bool supportsModel(const ModelSpec& spec) const override
     {
         if (!spec.format.isEmpty() && spec.format != QStringLiteral("gguf")) return false;
+#ifdef IILOCALLLM_WITH_LLAMA
+        try {
+            if (const auto range=ggufRange(spec)) {
+                GgufRangeReader reader(spec.path,*range); char magic[4]{};
+                return reader.read(0,magic,sizeof(magic))==sizeof(magic) && std::memcmp(magic,"GGUF",4)==0;
+            }
+        } catch (const std::exception &) { return false; }
+#endif
         QFile file(spec.path);
         return file.open(QIODevice::ReadOnly) && file.read(4) == QByteArrayLiteral("GGUF");
     }
@@ -599,8 +706,14 @@ public:
             estimate.overheadBytes+=128*1024*1024; // Bounded decoded media plus projector scratch reservation.
         }
 #ifdef IILOCALLLM_WITH_LLAMA
-        std::unique_ptr<gguf_context, decltype(&gguf_free)> metadata(
-            gguf_init_from_file(spec.path.toUtf8().constData(), {true, nullptr}), gguf_free);
+        const auto range=ggufRange(spec);
+        std::unique_ptr<GgufRangeReader> reader;
+        std::unique_ptr<gguf_context, decltype(&gguf_free)> metadata(nullptr,gguf_free);
+        if (range) {
+            estimate.weightsBytes=range->size;
+            reader=std::make_unique<GgufRangeReader>(spec.path,*range);
+            metadata.reset(gguf_init_from_callback(&GgufRangeReader::callback,reader.get(),1024*1024,range->size,{true,nullptr}));
+        } else metadata.reset(gguf_init_from_file(spec.path.toUtf8().constData(), {true, nullptr}));
         if (!metadata) throw Error(ErrorCode::InvalidManifest, QStringLiteral("Cannot read GGUF memory metadata"));
         const auto architectureKey = gguf_find_key(metadata.get(), "general.architecture");
         if (architectureKey < 0 || gguf_get_kv_type(metadata.get(), architectureKey) != GGUF_TYPE_STRING) return estimate;
@@ -652,10 +765,14 @@ public:
     {
 #ifdef IILOCALLLM_WITH_LLAMA
         if (!QFileInfo(spec.path).isFile()) throw Error(ErrorCode::NotFound, QStringLiteral("Local GGUF file not found"));
+        const auto range=ggufRange(spec);
+        if (range && (!spec.projectorPath.isEmpty() || options_.validateTensorData))
+            throw Error(ErrorCode::InvalidArgument,"Embedded GGUF loading does not support a projector or tensor-data validation");
         for (auto it = spec.options.begin(); it != spec.options.end(); ++it) {
             if (it.key() != QStringLiteral("threads") && it.key() != QStringLiteral("chat_template")
                 && it.key() != QStringLiteral("tool_grammar") && it.key() != QStringLiteral("enable_thinking")
-                && it.key() != QStringLiteral("embedding_pooling") && it.key() != QStringLiteral("cpu_repack"))
+                && it.key() != QStringLiteral("embedding_pooling") && it.key() != QStringLiteral("cpu_repack")
+                && !(range && (it.key()==QStringLiteral("__iilocal_gguf_offset") || it.key()==QStringLiteral("__iilocal_gguf_size"))))
                 throw Error(ErrorCode::InvalidArgument, QStringLiteral("Unsupported model option: ") + it.key());
         }
         const bool useCpuRepack = detail::useCpuRepack(spec.options);
@@ -711,8 +828,24 @@ public:
         params.split_mode = LLAMA_SPLIT_MODE_NONE;
         params.progress_callback = [](float, void* data) { return !static_cast<const CancellationToken*>(data)->isCancelled(); };
         params.progress_callback_user_data = const_cast<CancellationToken*>(&cancel);
-        ModelPtr model(llama_model_load_from_file(spec.path.toUtf8().constData(), params),
-                       [selected](llama_model* model) { llama_model_free(model); });
+        ModelPtr model(nullptr,[selected](llama_model* model) { llama_model_free(model); });
+        if (range) {
+            GgufRangeReader reader(spec.path,*range,&cancel);
+            std::unique_ptr<gguf_context,decltype(&gguf_free)> metadata(
+                gguf_init_from_callback(&GgufRangeReader::callback,&reader,1024*1024,range->size,{true,nullptr}),gguf_free);
+            cancel.throwIfCancelled();
+            if (!metadata) throw Error(ErrorCode::InvalidManifest,"Cannot read embedded GGUF metadata");
+            // The pinned llama virtual loader otherwise invents missing
+            // optional tensors. Its generated compatibility copy recognizes
+            // this in-memory marker and applies normal GGUF presence rules.
+            gguf_set_val_bool(metadata.get(),"iilocal.gguf_range_source",true);
+            GgufRangeTensors tensors{reader,metadata.get()};
+            model.reset(llama_model_init_from_user(metadata.get(),&GgufRangeTensors::load,&tensors,params),
+                        [selected](llama_model *value) { llama_model_free(value); });
+            cancel.throwIfCancelled();
+            if (!tensors.failure.empty()) throw Error(ErrorCode::IntegrityFailure,QString::fromStdString(tensors.failure));
+        } else model.reset(llama_model_load_from_file(spec.path.toUtf8().constData(),params),
+                           [selected](llama_model *value) { llama_model_free(value); });
         cancel.throwIfCancelled();
         if (!model) throw Error(ErrorCode::RuntimeFailure, QStringLiteral("llama.cpp could not load GGUF model"));
         const bool contextAccelerated = accelerated && params.n_gpu_layers != 0;

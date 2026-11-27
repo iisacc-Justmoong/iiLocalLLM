@@ -2,21 +2,19 @@
 
 확인일: 2026-09-13. 설정 이름·주석·기본값을 공식 소스에서 추출하고 iiLocalLLM 스키마로 변환했다. 원본 코드를 실행하지 않는다. 카탈로그에 표현된 주석·선언의 원본 저작권 및 라이선스는 유지되며 아래 고지 파일도 설치한다.
 
-| 제공자 | 고정 revision | 필드 수 (상속 포함) | 라이선스 |
-| --- | --- | --- | --- |
-|가속| [f13f7c13b64c](https://github.com/huggingface/accelerate/tree/f13f7c13b64c10b6eb7e2d73171ea1b94c748701) | 177 | [Apache-2.0](parameter-licenses/accelerate-LICENSE) |
-|딥스피드|[b5e000c4cd79](https://github.com/deepspeedai/DeepSpeed/tree/b5e000c4cd7952b351026c73a9e7bfd8e52ff0ba)| 198 | [Apache-2.0](parameter-licenses/deepspeed-LICENSE) |
-|라마|[5202104b59ad](https://github.com/ggml-org/llama.cpp/tree/5202104b59ada9005db079eea43882a2b7bf5802)| 395 | [MIT](parameter-licenses/llama-LICENSE) |
-|lmstudio|[c47dce0d37a3](https://github.com/lmstudio-ai/lmstudio-js/tree/c47dce0d37a3008d3e4c393e40452825a2a9790b)| 228 | [MIT](parameter-licenses/lmstudio-LICENSE) |
-|mlx|[229f5b430df7](https://github.com/ml-explore/mlx/tree/229f5b430df7926743c5b6ac62068cae2ebc8978)| 57 | [MIT](parameter-licenses/mlx-LICENSE) |
-|mlx-lm|[dcbcf786c0cf](https://github.com/ml-explore/mlx-lm/tree/dcbcf786c0cf56f9a12fabe9468c887781431ae2)| 164 | [MIT](parameter-licenses/mlx-lm-LICENSE) |
-|올라마|[53fed2611281](https://github.com/ollama/ollama/tree/53fed26112817f7c55f664efb9e3f65f06cab7db)| 69 | [MIT](parameter-licenses/ollama-LICENSE) |
-|성능|[0e8d0ae8ab94](https://github.com/huggingface/peft/tree/0e8d0ae8ab94f189f28b845e293d7452d7892d91)| 815 | [Apache-2.0](parameter-licenses/peft-LICENSE) |
-|스글랭|[14b647cf27d7](https://github.com/sgl-project/sglang/tree/14b647cf27d7f2c1a3764841f7d3770ff9f9e7d6)| 1033 | [Apache-2.0](parameter-licenses/sglang-LICENSE) |
-|토치|[4d2bd99cd03c](https://github.com/pytorch/pytorch/tree/4d2bd99cd03cda454d98ff8c060c1353743c266f)| 234 |[BSD 스타일 및 포함된 통지](parameter-licenses/torch-LICENSE)|
-|변압기| [415e6d2f596e](https://github.com/huggingface/transformers/tree/415e6d2f596ef2bd44fdee4261799200a7fc02bf) | 609 | [Apache-2.0](parameter-licenses/transformers-LICENSE) |
-|트럴|[cd2c52876d99](https://github.com/huggingface/trl/tree/cd2c52876d99b00baa5660328310e940b8360c6c)| 4081 | [Apache-2.0](parameter-licenses/trl-LICENSE) |
-|vllm|[fa1b3b1922cc](https://github.com/vllm-project/vllm/tree/fa1b3b1922ccb2d7a597925765c4bec7f358d748)| 1107 | [Apache-2.0](parameter-licenses/vllm-LICENSE) |
+- 제공자: 가속; 고정 revision: [f13f7c13b64c](https://github.com/huggingface/accelerate/tree/f13f7c13b64c10b6eb7e2d73171ea1b94c748701); 필드 수 (상속 포함): 177; 라이선스: [Apache-2.0](Parameter-licenses/accelerate-LICENSE)
+- 제공자: 딥스피드; 고정 revision: [b5e000c4cd79](https://github.com/deepspeedai/DeepSpeed/tree/b5e000c4cd7952b351026c73a9e7bfd8e52ff0ba); 필드 수 (상속 포함): 198; 라이선스: [Apache-2.0](Parameter-licenses/deepspeed-LICENSE)
+- 제공자: 라마; 고정 revision: [5202104b59ad](https://github.com/ggml-org/llama.cpp/tree/5202104b59ada9005db079eea43882a2b7bf5802); 필드 수 (상속 포함): 395; 라이선스: [MIT](Parameter-licenses/llama-LICENSE)
+- 제공자: lmstudio; 고정 revision: [c47dce0d37a3](https://github.com/lmstudio-ai/lmstudio-js/tree/c47dce0d37a3008d3e4c393e40452825a2a9790b); 필드 수 (상속 포함): 228; 라이선스: [MIT](Parameter-licenses/lmstudio-LICENSE)
+- 제공자: mlx; 고정 revision: [229f5b430df7](https://github.com/ml-explore/mlx/tree/229f5b430df7926743c5b6ac62068cae2ebc8978); 필드 수 (상속 포함): 57; 라이선스: [MIT](Parameter-licenses/mlx-LICENSE)
+- 제공자: mlx-lm; 고정 revision: [dcbcf786c0cf](https://github.com/ml-explore/mlx-lm/tree/dcbcf786c0cf56f9a12fabe9468c887781431ae2); 필드 수 (상속 포함): 164; 라이선스: [MIT](Parameter-licenses/mlx-lm-LICENSE)
+- 제공자: 올라마; 고정 revision: [53fed2611281](https://github.com/ollama/ollama/tree/53fed26112817f7c55f664efb9e3f65f06cab7db); 필드 수 (상속 포함): 69; 라이선스: [MIT](Parameter-licenses/ollama-LICENSE)
+- 제공자: 성능; 고정 revision: [0e8d0ae8ab94](https://github.com/huggingface/peft/tree/0e8d0ae8ab94f189f28b845e293d7452d7892d91); 필드 수 (상속 포함): 815; 라이선스: [Apache-2.0](Parameter-licenses/peft-LICENSE)
+- 제공자: 스글랭; 고정 revision: [14b647cf27d7](https://github.com/sgl-project/sglang/tree/14b647cf27d7f2c1a3764841f7d3770ff9f9e7d6); 필드 수 (상속 포함): 1033; 라이선스: [Apache-2.0](Parameter-licenses/sglang-LICENSE)
+- 제공자: 토치; 고정 revision: [4d2bd99cd03c](https://github.com/pytorch/pytorch/tree/4d2bd99cd03cda454d98ff8c060c1353743c266f); 필드 수 (상속 포함): 234; 라이선스: [BSD 스타일 및 포함된 통지](Parameter-licenses/torch-LICENSE)
+- 제공자: 변압기; 고정 revision: [415e6d2f596e](https://github.com/huggingface/transformers/tree/415e6d2f596ef2bd44fdee4261799200a7fc02bf); 필드 수 (상속 포함): 609; 라이선스: [Apache-2.0](Parameter-licenses/transformers-LICENSE)
+- 제공자: 트럴; 고정 revision: [cd2c52876d99](https://github.com/huggingface/trl/tree/cd2c52876d99b00baa5660328310e940b8360c6c); 필드 수 (상속 포함): 4081; 라이선스: [Apache-2.0](Parameter-licenses/trl-LICENSE)
+- 제공자: vllm; 고정 revision: [fa1b3b1922cc](https://github.com/vllm-project/vllm/tree/fa1b3b1922ccb2d7a597925765c4bec7f358d748); 필드 수 (상속 포함): 1107; 라이선스: [Apache-2.0](Parameter-licenses/vllm-LICENSE)
 
 공식 파일 214개를 잠갔다. iiLocalLLM 공통 생성 필드 16개는 별도 포함한다. 설정 그룹 수 391, 상속 포함 필드 수 9183, 고유 선언 수 4610이다.
 

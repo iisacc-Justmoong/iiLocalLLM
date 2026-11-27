@@ -27,12 +27,21 @@ int main() {
     const QByteArray payload(2*iiLocalLLM::detail::ModelReadAhead::windowBytes+17,'x');
     if(file.write(payload)!=payload.size()||!file.flush()||!file.seek(0))return 5;
     iiLocalLLM::detail::ModelReadAhead readAhead(file);ModelDigest hinted;
+    // iiFileProvider's file device is not a QFileDevice; only its file
+    // operations, not inheritance from a concrete Qt class, are required.
+    struct IndependentDevice {
+        QTemporaryFile &file;
+        bool isOpen() const { return file.isOpen(); }
+        int handle() const { return file.handle(); }
+        qint64 size() const { return file.size(); }
+    } independent{file};
+    iiLocalLLM::detail::ModelReadAhead providerReadAhead(independent);
     for(qint64 offset=0;offset<payload.size();) {
-        const auto before=file.pos();readAhead.prepare(offset);if(file.pos()!=before)return 6;
+        const auto before=file.pos();readAhead.prepare(offset);providerReadAhead.prepare(offset);if(file.pos()!=before)return 6;
         const auto bytes=file.read(1024*1024);if(bytes.isEmpty())return 7;
         hinted.addData(bytes);offset+=bytes.size();
     }
     if(hinted.result()!=QCryptographicHash::hash(payload,QCryptographicHash::Sha256))return 8;
-    readAhead.prepare(-1);readAhead.prepare(payload.size());file.close();readAhead.prepare(0);
+    readAhead.prepare(-1);readAhead.prepare(payload.size());file.close();readAhead.prepare(0);providerReadAhead.prepare(0);
     std::cout<<"Complete SHA-256 vectors and streaming boundaries verified\n";
 }

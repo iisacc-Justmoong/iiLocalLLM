@@ -44,17 +44,15 @@
 
 C++23의 `Procedures` 반환 채널, Engine·ToolRunner의 실제 절차 경계, API·IPC·HTTP·연결별 MCP 제어와 새 자식 요청 중복 방지를 추가했다. 공개 구조체 변경에 따라 0.53 소비자를 재빌드한다. 상세 계약은 [Procedures.md](Procedures.md)를 따른다.
 
-| 검증 | 결과 |
-|---|---|
-| 최종 Release 빌드 | 전체 target 및 새 실제 모델 검사 target 빌드 통과 |
-| 새 절차 단위 검사 | 9개 시나리오 통과, CTest 1/1 |
-| 실제 전송 | loopback IPC·HTTP/SSE 교차 반환 제어와 인증 격리 통과 |
-| MCP 제어 | 연결별 권한 격리와 실행 중 반환값 교체 통과 |
-| 새 설치 소비자 | 절차·MCP 서버 CTest 2/2, 21.77초 |
-| 실제 로컬 모델 소스 실행 | 부모 모델 반환 두 번·자식 한 번, 자식 1개·중복 재사용·최종 APP_CONFIRMED 확인 |
-| 실제 로컬 모델 설치 소비자 | CTest 1/1, 124.17초; 같은 계약 확인 |
-| 최종 전체 회귀, inference 라벨 제외 | 98/100, 781.11초; 두 항목 실패 |
-| 실패한 MCP 두 항목 최종 재검사 | 2/2, 5.23초 |
+- 검증: 최종 Release 빌드; 결과: 전체 target 및 새 실제 모델 검사 target 빌드 통과
+- 검증: 새 절차 단위 검사; 결과: 9개 시나리오 통과, CTest 1/1
+- 검증: 실제 전송; 결과: loopback IPC·HTTP/SSE 교차 반환 제어와 인증 격리 통과
+- 검증: MCP 제어; 결과: 연결별 권한 격리와 실행 중 반환값 교체 통과
+- 검증: 새 설치 소비자; 결과: 절차·MCP 서버 CTest 2/2, 21.77초
+- 검증: 실제 로컬 모델 소스 실행; 결과: 부모 모델 반환 두 번·자식 한 번, 자식 1개·중복 재사용·최종 APP_CONFIRMED 확인
+- 검증: 실제 로컬 모델 설치 소비자; 결과: CTest 1/1, 124.17초; 같은 계약 확인
+- 검증: 최종 전체 회귀, inference 라벨 제외; 결과: 98/100, 781.11초; 두 항목 실패
+- 검증: 실패한 MCP 두 항목 최종 재검사; 결과: 2/2, 5.23초
 
 실제 모델은 기존 Qwen2.5 0.5B GGUF이며 소스 실행에서 부모 generated_tokens 32, 자식 generated_tokens 2를 기록했다. 실제 ServiceModel 반환을 호스트가 교체하여 동일 Agent 요청 두 개를 제출한다. 병렬 Agent 요청의 접수 순서는 고정하지 않고, 같은 자식 ID와 정확히 한 개의 reused 응답을 검사한다. 모델이 스스로 작업을 분해하거나 중복을 인지한다는 검증은 아니다.
 
@@ -75,15 +73,13 @@ C++23의 `Procedures` 반환 채널, Engine·ToolRunner의 실제 절차 경계,
 
 로컬 모델 대화·에이전트 도구 실행·C++/native IPC/HTTP/MCP 연동을 MVP 완료 범위로 검증했다. 이번 변경은 C++ PluginStore·PluginSnapshot·PluginRuntime, 호스트 CLI와 인증 상태 조회를 추가한다. 스킬·명령·에이전트·훅·MCP·LSP는 기존 실행기에 연결하며 생산 의존성은 추가하지 않았다. 설치·갱신·비활성화·제거, 캐시 무결성, 데이터 보존, 의존성 차단과 이름 공간 계약은 [Plugins.md](Plugins.md)를 따른다.
 
-| 최종 검증 | 결과 |
-|---|---|
-| Release 전체 회귀, inference 라벨 제외 | 99/99, 실패·건너뜀 0 |
-| ASan·UBSan 전체 회귀, inference 라벨 제외 | 95/95, 실패·건너뜀 0 |
-| 새 설치 소비자 전체 | 60/60, 실패·건너뜀 0 |
-| 플러그인 Qt 검사 | 13/13, init/cleanup 포함 |
-| source·installed 전송 | HTTP·인증 IPC CLI·MCP HTTP·공식 MCP stdio 통과 |
-| 설치본의 실제 CLI·HTTP 대화 | 대화 기억·캐시·clear·JSON/SSE·도구 결과 반영 통과 |
-| 실제 플러그인 모델 실행 | source·installed 각각 스킬 → MCP 도구 → 응답 통과 |
+- 최종 검증: Release 전체 회귀, inference 라벨 제외; 결과: 99/99, 실패·건너뜀 0
+- 최종 검증: ASan·UBSan 전체 회귀, inference 라벨 제외; 결과: 95/95, 실패·건너뜀 0
+- 최종 검증: 새 설치 소비자 전체; 결과: 60/60, 실패·건너뜀 0
+- 최종 검증: 플러그인 Qt 검사; 결과: 13/13, init/cleanup 포함
+- 최종 검증: source·installed 전송; 결과: HTTP·인증 IPC CLI·MCP HTTP·공식 MCP stdio 통과
+- 최종 검증: 설치본의 실제 CLI·HTTP 대화; 결과: 대화 기억·캐시·clear·JSON/SSE·도구 결과 반영 통과
+- 최종 검증: 실제 플러그인 모델 실행; 결과: source·installed 각각 스킬 → MCP 도구 → 응답 통과
 
 최종 Release는 314.66초, sanitizer는 395.17초, 설치 소비자는 195.48초에 각각 한 번의 전체 실행으로 통과했다. sanitizer는 llama OFF, leak detection OFF, ASan abort/UBSan halt ON이다. 가중치를 사용하는 추론은 별도 Release 실행이며, 전체 inference 라벨의 모든 모델·워크플로를 재실행했다는 뜻은 아니다.
 
@@ -91,10 +87,8 @@ C++23의 `Procedures` 반환 채널, Engine·ToolRunner의 실제 절차 경계,
 
 설치본 대화 시험은 기존 tests/chat_smoke.py를 수정 없이 실행했다. Qwen2.5 0.5B Q4_K_M·llama.cpp·Metal에서 산술 답변 4, 같은 대화의 이름 Mira 기억, 두 번째 턴의 cached_tokens 37, clear 후 이력·캐시 초기화와 system prompt 보존을 확인했다. CLI와 HTTP가 모델 로드 한 번을 공유했고 JSON/SSE 응답이 일치했다. HTTP 도구 호출은 새 임의 값이 있는 파일을 실제 Read로 읽고 그 값을 최종 응답에 포함했다.
 
-| 플러그인 실제 모델 | 모델 턴 | 성공한 MCP 호출 | 생성 토큰 |
-|---|---|---|---|
-|소스| 2 | 1 | 59 |
-|가 설치되었습니다.| 2 | 1 | 65 |
+- 플러그인 실제 모델: 소스; 모델 턴: 2; 성공한 MCP 호출: 1; 생성 토큰: 59
+- 플러그인 실제 모델: 가 설치되었습니다.; 모델 턴: 2; 성공한 MCP 호출: 1; 생성 토큰: 65
 
 모델은 Qwen3.5 2B Q4_K_M이며 크기 1,280,835,840 bytes·SHA-256 aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223를 확인했다. macOS arm64·Metal, context/cache 8,192토큰 한 개, maxTokens 1,024·maxTurns 4, temperature 0·topP 0.9·topK 40·minP 0·seed 0, thinking OFF·tool grammar ON, 자동 compaction OFF, 실행 대기 120초 조건이다. 최종 fixture를 source·installed에서 각각 한 번 실행했으며 요청·성공 조건을 변경하지 않았다.
 
@@ -110,31 +104,27 @@ C++23의 `Procedures` 반환 채널, Engine·ToolRunner의 실제 절차 경계,
 
 리더에게 종료 요청 객체를, 일반 팀원에게 문자열 메시지를 제공한다. 해당 팀원에게 실제 미결 요청이 생기면 현재 request_id·team-lead 수신자·필수 approve와 거부 이유를 제한하는 응답 스키마를 추가한다. 응답 처리 뒤 제거하고 새 요청에는 새 ID를 사용한다. Engine의 직접 팀 호출도 도구 탐색과 같은 추가 도구 공급자를 사용한다. 기존 실행 시 권한·요청 소유권 검사를 유지한다. [Teams.md](Teams.md)에 참조의 고정 합집합과 현재 동적 스키마의 차이를 기록했다. 기존 Qt·jsoncons를 재사용하고 생산 의존성은 추가하지 않았다.
 
-| 검증 | 결과 |
-|---|---|
-| Release 전체, inference 라벨 제외 |97/97, failure 0 / Skip 0|
-| ASan·UBSan 최종 영향 범위 |3/3, failure 0 / Skip 0|
-| 새 설치 소비자 전체 |58/59, failure 1 / Skip 0|
-| 같은 API 소비자, 짧은 작업 경로 | 통과, 동일 실행 파일·라이브러리 |
-| 팀 회귀 검사 | 39/39, Qt init/cleanup 포함 |
-| source·installed 전송 | HTTP·IPC CLI·MCP HTTP·공식 MCP stdio |
+- 검증: Release 전체, inference 라벨 제외; 결과: 97/97, failure 0 / Skip 0
+- 검증: ASan·UBSan 최종 영향 범위; 결과: 3/3, failure 0 / Skip 0
+- 검증: 새 설치 소비자 전체; 결과: 58/59, failure 1 / Skip 0
+- 검증: 같은 API 소비자, 짧은 작업 경로; 결과: 통과, 동일 실행 파일·라이브러리
+- 검증: 팀 회귀 검사; 결과: 39/39, Qt init/cleanup 포함
+- 검증: source·installed 전송; 결과: HTTP·IPC CLI·MCP HTTP·공식 MCP stdio
 
 설치 소비자 전체에서 installed_agent_api_consumer 한 항목은 종료 코드 3의 IPC listen 실패였다. 진단 사본은 긴 검증 디렉터리 아래 103바이트 소켓 경로와 QLocalServer::listen: Name error를 보고했다. 원래 실행 파일을 소스·바이너리 변경 없이 짧은 build 작업 경로에서 실행해 공개 C++ API와 IPC/HTTP setter 검사를 통과했다. 전체 59개가 한 번에 통과했다고 합산하지 않는다. 원래 실패·동일 경로 재현·짧은 경로 판정은 team-protocol-closure-consumer-path-verification.json과 ipc-path-probe 로그에 남겼다.
 
 회귀 검사에서 리더의 종료 응답·사용자 지정 요청 ID·요청의 approve 필드가 기존 스키마를 통과하던 문제를 먼저 재현했다. 새 검사는 미결 요청 유무, JSON처럼 보이는 일반 문자열, 실제 요청 ID, 수신자, 승인·거부 이유, 다른 팀원의 동시 실행, 거부 후 제거, 새 요청과 이전 ID의 분리, 동적 도구의 직접 호출을 확인한다. 개발 중 도구 조회와 기존 종료 응답 검사에서 빈 JSON 필드가 삽입되는 부작용도 발견해 value 조회로 수정했다. 최종 회귀는 잘못된 응답 거부 뒤에도 정상 종료 요청이 가능함을 확인한다. 실패 기록은 team-protocol-red-tests.log, team-protocol-green-tests.log, team-protocol-runtime-red-tests.log에 보존한다. 최종 Release 전체와 설치 소비자·네이티브 시험은 그 수정 이후의 소스이다. 마지막 한 줄의 상태 조회 수정 전 ASan·UBSan 전체 93/93이 통과했으며, 최종 바이너리는 영향받는 teams·agent_api·mcp_server 3개를 재검사했다. 최종 바이너리로 93개 전체를 재실행했다고 합산하지 않는다. 선행 전체 기록은 build/team-protocol-serial-sanitizer.json이다.
 
-| 설치 범위 | 작업 | 단계 | 모델 턴 | 기록된 생성 토큰 | 판정 |
-|---|---|---|---|---|---|
-|소스|명시적|초기| 5 | 573 | 통과 |
-|소스|명시적|후속 조치| 5 | 524 | 통과 |
-|소스|자동|시작| 6 | 239 | 통과 |
-|소스|자동|유휴| 5 | 210 | 통과 |
-|가 설치되었습니다.|명시적|초기| 5 | 553 | 통과 |
-|가 설치되었습니다.|명시적|후속 조치| 5 | 539 | 통과 |
-|가 설치되었습니다.|자동|시작| 6 | 233 | 통과 |
-|가 설치되었습니다.|자동|유휴| 5 | 212 | 통과 |
+- 설치 범위: 소스; 작업: 명시적; 단계: 초기; 모델 턴: 5; 기록된 생성 토큰: 573; 판정: 통과
+- 설치 범위: 소스; 작업: 명시적; 단계: 후속 조치; 모델 턴: 5; 기록된 생성 토큰: 524; 판정: 통과
+- 설치 범위: 소스; 작업: 자동; 단계: 시작; 모델 턴: 6; 기록된 생성 토큰: 239; 판정: 통과
+- 설치 범위: 소스; 작업: 자동; 단계: 유휴; 모델 턴: 5; 기록된 생성 토큰: 210; 판정: 통과
+- 설치 범위: 가 설치되었습니다.; 작업: 명시적; 단계: 초기; 모델 턴: 5; 기록된 생성 토큰: 553; 판정: 통과
+- 설치 범위: 가 설치되었습니다.; 작업: 명시적; 단계: 후속 조치; 모델 턴: 5; 기록된 생성 토큰: 539; 판정: 통과
+- 설치 범위: 가 설치되었습니다.; 작업: 자동; 단계: 시작; 모델 턴: 6; 기록된 생성 토큰: 233; 판정: 통과
+- 설치 범위: 가 설치되었습니다.; 작업: 자동; 단계: 유휴; 모델 턴: 5; 기록된 생성 토큰: 212; 판정: 통과
 
-실행한 최초·후속·자동 시작·자동 유휴 8단계가 모두 통과했다. 이전 0.50의 installed 명시적 메시지 실패 기록은 아래에 그대로 남긴다. Qwen3.5 2B Q4_K_M 파일의 크기 1,280,835,840 bytes·GGUF v3·SHA-256 aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223를 재확인했다. 기존 두 네이티브 시험의 프롬프트·파일 표식 방식·턴·토큰·시간 한도를 바꾸지 않았다. 각 단계의 표식은 파일에만 존재하는 새로운 임의 값이며 예상 답을 모델에 주입하지 않는다. 모델·실행 설정은 0.50과 같으며 최종 source·installed에서 각 시험을 한 번씩 실행했다. 마지막 상태 조회 수정 전 선행 source 4단계도 통과했으며, 그 기록은 build/team-protocol-source-final-native.json과 team-protocol-serial-release.json에 별도로 보존한다. 위 표는 마지막 수정 이후의 바이너리 결과이다. 자동 작업 두 번째 단계에는 새 spawn이나 명시적 메시지를 보내지 않는다.
+실행한 최초·후속·자동 시작·자동 유휴 8단계가 모두 통과했다. 이전 0.50의 installed 명시적 메시지 실패 기록은 아래에 그대로 남긴다. Qwen3.5 2B Q4_K_M 파일의 크기 1,280,835,840 bytes·GGUF v3·SHA-256 aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223를 재확인했다. 기존 두 네이티브 시험의 프롬프트·파일 표식 방식·턴·토큰·시간 한도를 바꾸지 않았다. 각 단계의 표식은 파일에만 존재하는 새로운 임의 값이며 예상 답을 모델에 주입하지 않는다. 모델·실행 설정은 0.50과 같으며 최종 source·installed에서 각 시험을 한 번씩 실행했다. 마지막 상태 조회 수정 전 선행 source 4단계도 통과했으며, 그 기록은 build/team-protocol-source-final-native.json과 team-protocol-serial-release.json에 별도로 보존한다. 위 목록은 마지막 수정 이후의 바이너리 결과이다. 자동 작업 두 번째 단계에는 새 spawn이나 명시적 메시지를 보내지 않는다.
 
 실제 모델 시험은 일반 메시지와 작업 수행을 검증한다. 종료 승인·거부의 상태 전환은 C++ FunctionModel 회귀에서 검증하며, Qwen의 실제 종료 의사결정은 이번 시험 범위에 포함하지 않았다. 단일 모델·기기·워크플로의 결과를 전체 모델 품질이나 하네스 동등성으로 일반화하지 않는다. sanitizer는 기존 llama OFF·leak detection OFF·ASan abort/UBSan halt 설정을 유지한다.
 
@@ -146,17 +136,15 @@ C++23의 `Procedures` 반환 채널, Engine·ToolRunner의 실제 절차 경계,
 
 SendMessage의 일반 문자열에는 비어 있지 않은 summary가 필요하고, 구조화된 제어 메시지는 summary 없이 허용하는 계약을 C++·API·MCP 공통 JSON Schema에 표현했다. 고정 llama.cpp의 Qwen3.5 전용 파서에서 완전한 객체 anyOf, 혼합 타입의 JSON 값과 소규모 인자 순서를 처리한다. 모델용 도구 설명·이전 호출도 같은 인코딩으로 렌더링하며 저장된 인자·스키마는 보존한다. 기존 C++·Qt·jsoncons·llama.cpp를 재사용하고 생산 의존성은 추가하지 않았다. 계약과 제한은 [Teams.md](Teams.md), 보정 출처는 third_party/llama-common/PATCHES.md에 있다.
 
-| 검증 | 결과 |
-|---|---|
-| 최종 Release, CTest inference 라벨 제외 |97/97, 실패/건너뛰기 0|
-|ASan·UBSan| 92/93; 같은 바이너리의 실패 항목 단독 재검사 1/1, skip 0 |
-| 새 설치 consumer |59/59, 실패/건너뛰기 0|
-| 네이티브 문법 | 13가지 데이터/검사 조합, Qt init/cleanup 포함 15/15 |
-| CMake 보정 구성 | 원본·이미 보정됨·지원하지 않는 소스의 3가지 판정 통과, 입력 파일 불변 |
-| source·installed 전송 | HTTP·native IPC CLI·MCP HTTP·공식 Python MCP stdio |
-| 공개 헤더 | 57개, 소스와 바이트 일치 |
-| 실제 자동 작업 | source·installed 각각 시작·유휴 통과 |
-| 실제 명시적 메시지 | source 최초·후속 통과; installed 최초 실패·후속 미실행 |
+- 검증: 최종 Release, CTest inference 라벨 제외; 결과: 97/97, 실패/건너뛰기 0
+- 검증: ASan·UBSan; 결과: 92/93; 같은 바이너리의 실패 항목 단독 재검사 1/1, skip 0
+- 검증: 새 설치 consumer; 결과: 59/59, 실패/건너뛰기 0
+- 검증: 네이티브 문법; 결과: 13가지 데이터/검사 조합, Qt init/cleanup 포함 15/15
+- 검증: CMake 보정 구성; 결과: 원본·이미 보정됨·지원하지 않는 소스의 3가지 판정 통과, 입력 파일 불변
+- 검증: source·installed 전송; 결과: HTTP·native IPC CLI·MCP HTTP·공식 Python MCP stdio
+- 검증: 공개 헤더; 결과: 57개, 소스와 바이트 일치
+- 검증: 실제 자동 작업; 결과: source·installed 각각 시작·유휴 통과
+- 검증: 실제 명시적 메시지; 결과: source 최초·후속 통과; installed 최초 실패·후속 미실행
 
 Release는 한 번의 전체 실행에서 모두 통과했다. sanitizer 전체에서는 iiLocalLLM.worktrees가 30.87초에 ILLEGAL로 종료됐다. nonGitAdaptersAreOwnerBoundAndRemovalMustActuallySucceed의 fixture 준비 중 git add main.cpp가 Process crashed, exit=9를 보고했고, 처리하지 않은 std::runtime_error가 테스트를 종료시켰다. ASan·UBSan 메모리 오류 진단은 없었다. 동일 바이너리의 해당 전체 항목만 다시 실행해 58.565초에 통과했다. 자식 Git 프로세스 종료 원인은 확정하지 않으며, 전체 93개가 한 번에 통과했다고 합산하지 않는다. sanitizer는 llama OFF, leak detection OFF, ASan abort/UBSan halt ON이며 네이티브 파서·모델 추론은 별도 Release로 검사한다. 이전 0.49의 전체 실행 실패 기록을 이 결과로 덮어쓰지 않는다. 공식 MCP 1.26.0 stdio 경로에서는 기존 환경의 jsonschema 4.26.0(MIT) 검증기로 공개 스키마의 유효성, 누락·빈 요약 거부, 구조화된 메시지 허용을 대조했다. HTTP·MCP에서도 잘못된 일반 메시지의 거부를 확인했다.
 
@@ -168,16 +156,14 @@ Release는 한 번의 전체 실행에서 모두 통과했다. sanitizer 전체�
 
 매 단계 파일에만 존재하는 새 임의 표식을 읽는다. 명시적 작업은 Read→TaskCreate→SendMessage와 공유 보드·정확한 리더 수신을 확인한다. 자동 작업은 TaskGet의 실제 선점 상태→Read→SendMessage→TaskUpdate를 확인하고 두 번째 작업에는 추가 spawn이나 메시지를 보내지 않는다. 두 경로 모두 완료 상태·도구 결과 짝·중단·삭제·대기 입력 정리를 확인한다.
 
-| 실행 | 경로 | 단계 | 모델 턴 | 기록된 생성 토큰 | 판정 |
-|---|---|---|---|---|---|
-|소스|명시적|초기| 4 | 319 | 통과 |
-|소스|명시적|후속 조치| 4 | 367 | 통과 |
-|소스|자동|시작| 6 | 244 | 통과 |
-|소스|자동|유휴| 5 | 215 | 통과 |
-|가 설치되었습니다.|명시적|초기| 5 | 436 | 실패 |
-|가 설치되었습니다.|자동|시작| 6 | 242 | 통과 |
-|가 설치되었습니다.|자동|유휴| 5 | 216 | 통과 |
-|가 설치되었습니다.|명시적|후속 조치| — | — | 최초 단계 실패로 미실행 |
+- 실행: 소스; 경로: 명시적; 단계: 초기; 모델 턴: 4; 기록된 생성 토큰: 319; 판정: 통과
+- 실행: 소스; 경로: 명시적; 단계: 후속 조치; 모델 턴: 4; 기록된 생성 토큰: 367; 판정: 통과
+- 실행: 소스; 경로: 자동; 단계: 시작; 모델 턴: 6; 기록된 생성 토큰: 244; 판정: 통과
+- 실행: 소스; 경로: 자동; 단계: 유휴; 모델 턴: 5; 기록된 생성 토큰: 215; 판정: 통과
+- 실행: 가 설치되었습니다.; 경로: 명시적; 단계: 초기; 모델 턴: 5; 기록된 생성 토큰: 436; 판정: 실패
+- 실행: 가 설치되었습니다.; 경로: 자동; 단계: 시작; 모델 턴: 6; 기록된 생성 토큰: 242; 판정: 통과
+- 실행: 가 설치되었습니다.; 경로: 자동; 단계: 유휴; 모델 턴: 5; 기록된 생성 토큰: 216; 판정: 통과
+- 실행: 가 설치되었습니다.; 경로: 명시적; 단계: 후속 조치; 모델 턴: —; 기록된 생성 토큰: —; 판정: 최초 단계 실패로 미실행
 
 설치본의 명시적 최초 단계는 Read와 TaskCreate를 완료했지만, 일반 문자열 대신 shutdown_request 객체를 전송했다. 첫 객체에 표식을 request_id로 넣어 거부됐고, 다음 객체도 리더 전용 권한 검사에서 거부됐다. 이어 Structured response reached the output limit before a complete turn 오류로 5번째 턴에서 실패했다. 436토큰은 RunResult에 누적된 사용량이며 오류로 끝난 마지막 생성까지 포함하는 전체 시도 사용량으로 해석하지 않는다. 후속 단계는 실행하지 않았고 중단·삭제 정리는 성공했다. 소스와 설치본의 동일 라이브러리를 확인했으므로 오래된 라이브러리로 설명할 수 없다. 명시적 메시지의 최종 모델 검증과 전체 모델 품질 검증은 미완료로 유지하며, 자동 작업 통과로 대체하지 않는다.
 
@@ -189,15 +175,13 @@ Release는 한 번의 전체 실행에서 모두 통과했다. sanitizer 전체�
 
 시작·유휴 팀원이 pending·미배정·선행 작업 완료 항목을 원자적으로 선점하고, 전달 실패 시 고정 입력 ID와 배정 의도를 보존한다. 종료 요청·리더·동료 메시지 우선순위, 실행당 입력 한 건, 결과 본문 없는 유휴 알림을 추가했다. 기존 C++ Engine·TaskStore·InputQueue·Qt를 재사용하며 생산 의존성은 추가하지 않는다. 공개 구조체가 변경되어 C++ 소비자는 0.49 헤더와 라이브러리로 함께 재빌드해야 한다. 계약은 [Teams.md](Teams.md)에 있다.
 
-| 검증 | 결과 |
-|---|---|
-| 최종 Release, inference 제외 | 96/97; 같은 바이너리의 실패 항목 단독 재검사 1/1, skip 0 |
-|ASan·UBSan| 92/93; 같은 바이너리의 실패 항목 단독 재검사 1/1, skip 0 |
-| 새 설치 consumer |59/59, 실패/건너뛰기 0|
-| source·installed 전송 | HTTP·native IPC CLI·MCP HTTP·공식 Python MCP stdio |
-| 설치 공개 헤더 | 57개, 소스와 바이트 일치 |
-| 실제 자동 작업 실행 | source startup·idle 통과; installed startup 통과·idle 실패 |
-| 실제 명시적 메시지 실행 | source 실패, installed 실패; 이 경로의 모델 품질 검증은 미완료 |
+- 검증: 최종 Release, inference 제외; 결과: 96/97; 같은 바이너리의 실패 항목 단독 재검사 1/1, skip 0
+- 검증: ASan·UBSan; 결과: 92/93; 같은 바이너리의 실패 항목 단독 재검사 1/1, skip 0
+- 검증: 새 설치 consumer; 결과: 59/59, 실패/건너뛰기 0
+- 검증: source·installed 전송; 결과: HTTP·native IPC CLI·MCP HTTP·공식 Python MCP stdio
+- 검증: 설치 공개 헤더; 결과: 57개, 소스와 바이트 일치
+- 검증: 실제 자동 작업 실행; 결과: source startup·idle 통과; installed startup 통과·idle 실패
+- 검증: 실제 명시적 메시지 실행; 결과: source 실패, installed 실패; 이 경로의 모델 품질 검증은 미완료
 
 Release 전체에서 iiLocalLLM.mcp_official이 초기화 30초 제한을 넘어 실패했다(31.56초). 같은 바이너리로 해당 항목만 다시 실행해 1.12초에 통과했다. 최종 sanitizer 전체에서는 iiLocalLLM.mcp_server의 팀 유휴 상태 판정(요청한 대기 상한 1,500ms)과 응답 helper의 단일 응답 판정(대기 상한 2,000ms)이 실패했고, Expected exactly one response 예외 후 프로세스가 ILLEGAL로 종료됐다. ASan·UBSan 메모리 오류 진단은 없었다. 같은 바이너리의 해당 전체 항목 단독 재검사는 4.13초에 통과했다. 두 실패의 원인을 확정하지 않으며 Release 97개나 sanitizer 93개가 한 번에 모두 통과했다고 합산하지 않는다. 초기 병행 검사의 팀 우선순위 대기 실패와 sanitizer worktree 실패도 별도 원본에 보존했다. sanitizer는 llama OFF, leak detection OFF, ASan abort/UBSan halt ON이다. 실제 네이티브 추론은 별도 Release 실행이다.
 
@@ -207,12 +191,10 @@ Release 전체에서 iiLocalLLM.mcp_official이 초기화 30초 제한을 넘어
 
 조건은 macOS arm64·Apple M1 Max Metal, context/cache 8,192토큰 한 개, temperature 0·topP 0.9·topK 40·minP 0·seed 0, thinking OFF·tool grammar ON, 자동 compaction OFF이다. 자동 작업은 maxTokens 2,048·maxTurns 10·실행당 180초·응답당 도구 한 개이다. 모델 로딩 시간은 실행 시간 제한에 포함하지 않는다. 호스트 프로필은 TaskGet→Read→SendMessage→TaskUpdate와 각 결과를 기다릴 것을 명시한다. 파일에만 존재하는 임의 표식을 매 단계 새로 생성한다. 실제 TaskGet 결과의 owner/status, Read 결과, 정확한 리더 수신, TaskUpdate 완료 결과, 공유 보드·대화 짝·중단·삭제·대기 입력 정리를 검사한다. 두 번째 작업에는 SendMessage나 추가 spawn 없이 같은 유휴 팀원이 자동 반응해야 한다. 모델 요청·응답·관측값을 대체하지 않았다.
 
-| 실행 | 단계 | 모델 턴 | 생성 토큰 | 판정 |
-|---|---|---|---|---|
-|소스|시작| 6 | 234 | 통과 |
-|소스|유휴| 6 | 258 | 통과 |
-|가 설치되었습니다.|시작| 6 | 236 | 통과 |
-|가 설치되었습니다.|유휴| 10 | 466 | 실패 |
+- 실행: 소스; 단계: 시작; 모델 턴: 6; 생성 토큰: 234; 판정: 통과
+- 실행: 소스; 단계: 유휴; 모델 턴: 6; 생성 토큰: 258; 판정: 통과
+- 실행: 가 설치되었습니다.; 단계: 시작; 모델 턴: 6; 생성 토큰: 236; 판정: 통과
+- 실행: 가 설치되었습니다.; 단계: 유휴; 모델 턴: 10; 생성 토큰: 466; 판정: 실패
 
 설치본의 자동 작업에서는 첫 작업을 완료했지만 두 번째 작업에서 summary 없이 SendMessage를 반복해 전송과 TaskUpdate 완료가 실패했다. 시작·유휴 선점과 새 Read는 확인됐지만 source의 전체 성공이 설치본에서 재현되지 않았으므로 자동 작업의 최종 모델 검증도 미완료이다.
 
@@ -227,14 +209,12 @@ Release 전체에서 iiLocalLLM.mcp_official이 초기화 30초 제한을 넘어
 
 C++ Teams는 이름 있는 팀원의 독립 Engine 대화·스레드, 공유 Task 목록, 보존 메일함, 유휴 팀원의 후속 실행, 종료 요청·응답과 부모 clear의 소유권 이전을 제공한다. 기존 Qt·표준 C++ 스레드·TaskStore·InputQueue를 사용하며 생산 의존성은 추가하지 않았다. API·MCP·CLI 계약과 참조 하네스의 동작 차이는 [Teams.md](Teams.md)에 기록한다. C++ 소비자는 0.48 헤더와 라이브러리로 함께 재빌드해야 한다.
 
-| 검증 | 결과 |
-|---|---|
-| 최종 Release, inference 제외 |96/96, 실패/건너뛰기 0|
-|ASan·UBSan|93/93, 실패/건너뛰기 0|
-| 새 설치 consumer |59/59, 실패/건너뛰기 0|
-| source·installed 전송 | HTTP·native IPC CLI·MCP HTTP·공식 Python MCP stdio |
-| 설치 공개 헤더 | 57개, 소스와 바이트 일치 |
-| 실제 모델 | source·installed 각각 초기 실행과 동일 대화의 후속 실행 통과 |
+- 검증: 최종 Release, inference 제외; 결과: 96/96, 실패/건너뛰기 0
+- 검증: ASan·UBSan; 결과: 93/93, 실패/건너뛰기 0
+- 검증: 새 설치 consumer; 결과: 59/59, 실패/건너뛰기 0
+- 검증: source·installed 전송; 결과: HTTP·native IPC CLI·MCP HTTP·공식 Python MCP stdio
+- 검증: 설치 공개 헤더; 결과: 57개, 소스와 바이트 일치
+- 검증: 실제 모델; 결과: source·installed 각각 초기 실행과 동일 대화의 후속 실행 통과
 
 sanitizer는 llama OFF, leak detection OFF, ASan abort/UBSan halt ON이다. 실제 네이티브 추론은 별도 Release 실행이다. 설치 경로는 build/team-final-stage이며 consumer는 build/team-final-consumer/build이다. installed native consumer의 dyld 로그와 실행 중 파일 매핑에서 이 stage의 libiiLocalLLM 로딩을 확인했다. 네 entrypoint는 0.48.0이고 thin iillm은 libiiLocalLLM·llama·ggml을 직접 연결하지 않는다. source와 stage 라이브러리 SHA-256은 `22ae6f8021dc845593449b69c11e2f82285edbff72bedd7f239221be3e153f52`이다.
 
@@ -242,12 +222,10 @@ sanitizer는 llama OFF, leak detection OFF, ASan abort/UBSan halt ON이다. 실�
 
 조건은 macOS arm64·Metal, context/cache 8,192토큰 한 개, maxTokens 1,024, maxTurns 8, 실행당 180초, thinking OFF·tool grammar ON, temperature 0·topP 0.9·topK 40·minP 0·seed 0이다. 자동 compaction은 끈다. 파일에만 존재하는 임의 표식을 Read로 관찰하고, 같은 subject의 TaskCreate 결과가 리더의 공유 목록에 보이며, SendMessage의 실제 메시지가 리더 메일함에 정확히 도착하는지 검사했다. 파일을 바꾼 뒤 같은 팀원 대화로 후속 지시를 전달하고 새 표식에 대해 같은 조건을 검사한다. 완료 상태와 도구 결과의 짝, 중단·삭제·대기 입력 정리도 확인했다. 모델 요청·응답·도구 인수를 예상값으로 대체하지 않았다.
 
-| 실행 | 단계 | 모델 턴 | 생성 토큰 |
-|---|---|---|---|
-|소스|초기| 5 | 187 |
-|소스|후속 조치| 4 | 119 |
-|가 설치되었습니다.|초기| 4 | 172 |
-|가 설치되었습니다.|후속 조치| 4 | 157 |
+- 실행: 소스; 단계: 초기; 모델 턴: 5; 생성 토큰: 187
+- 실행: 소스; 단계: 후속 조치; 모델 턴: 4; 생성 토큰: 119
+- 실행: 가 설치되었습니다.; 단계: 초기; 모델 턴: 4; 생성 토큰: 172
+- 실행: 가 설치되었습니다.; 단계: 후속 조치; 모델 턴: 4; 생성 토큰: 157
 
 8B Qwen3의 16,384 및 4,096 컨텍스트 시도는 추론 전 가용 RAM 보호 조건에서 거절되었다. 기존 Qwen2.5 0.5B는 도구를 호출하지 않아 실패했다. Qwen3 1.7B의 4,096 시도에서는 후속 도구 결과가 맞았지만 마지막 응답이 context_overflow로 실패했다. 8,192의 첫 시도에서도 후속 작업·메시지가 새 표식과 일치하지 않아 실패했다. 파일이 바뀌었고 이전 표식을 쓰면 안 된다는 후속 지시를 명시한 뒤 최종 source·installed 검사가 통과했다. 성공 기준과 서비스 메모리 보호를 완화하지 않았다. 이 조건의 실행 증거이며 다른 모델이나 임의 지시의 품질을 보장하지 않는다.
 
@@ -262,22 +240,18 @@ sanitizer는 llama OFF, leak detection OFF, ASan abort/UBSan halt ON이다. 실�
 
 파일 편집 백업·큰 도구 결과·파일 체크포인트를 가진 세션을 새 소유자로 분기한다. 원시 바이트/권한 보존, 대화 경로 갱신, 포함 메시지 경계, 부모 백업 삭제 뒤 자식 복원, 게시 전 실패 정리와 현재 권한 상속을 C++로 구현했다. 자식 에이전트 문맥 분기 및 API·CLI·MCP 연결 전환도 같은 복사 경로를 사용한다. 전체 계약과 참조 경로별 차이는 [SessionFork.md](SessionFork.md)에 기록한다.
 
-| 검증 | 결과 |
-|---|---|
-| 최종 Release | 95/95, 실패·skip 0 |
-|ASan/UBSan| 전체 91/92; 실패한 worktree 전체를 같은 바이너리로 단독 재검사 1/1, skip 0 |
-| 새 설치 consumer | 58/58, 실패·skip 0 |
-| 소스·설치 전송 | HTTP, native IPC CLI, MCP HTTP, 공식 Python MCP stdio 통과 |
-| 설치 헤더 | 56개 소스와 바이트 일치 |
+- 검증: 최종 Release; 결과: 95/95, 실패·skip 0
+- 검증: ASan/UBSan; 결과: 전체 91/92; 실패한 worktree 전체를 같은 바이너리로 단독 재검사 1/1, skip 0
+- 검증: 새 설치 consumer; 결과: 58/58, 실패·skip 0
+- 검증: 소스·설치 전송; 결과: HTTP, native IPC CLI, MCP HTTP, 공식 Python MCP stdio 통과
+- 검증: 설치 헤더; 결과: 56개 소스와 바이트 일치
 
 소스/설치 라이브러리 SHA-256은 `b175b55b4ea7f295ae3620a4032c7c6a6e0dfa7870ebc9a3b2ba728d308891cd`이다. installed consumer의 dyld 출력 및 실행 중인 네이티브 소비자의 파일 매핑에서 로드 경로가 `build/fork-final-stage/lib/libiiLocalLLM.0.47.0.dylib`임을 확인했다. 네 entrypoint는 0.47.0이며 thin `iillm`은 libiiLocalLLM/llama/ggml에 연결하지 않는다. sanitizer는 llama OFF, leak 검사 OFF, ASan abort/UBSan halt ON이다. 네이티브 추론 검증은 아래 별도 Release 실행이다.
 
 기존 Qwen3-8B Q4 모델을 사용하며 모델 요청·응답을 바꾸지 않았다. context 4096, cached context 1, 턴당 maxTokens 1024, maxTurns 6, thinking ON, tool grammar OFF, temperature 0.6/topP 0.95/topK 20/minP 0/seed 0이다. 부모가 실제 Read→NotebookEdit를 수행한 뒤 분기했고, 부모 artifact·checkpoint 디렉터리를 제거한 상태에서 자식 모델이 복제된 backup을 Read했다. 원본/편집본의 정확한 바이트 복원과 marker 정답을 모두 확인했다. 부모·자식 사용량은 분리한다.
 
-| 실행 | 부모 턴 / 생성 토큰 | 자식 턴 / 생성 토큰 | 검사 |
-|---|---|---|---|
-| 소스 | 3 / 1714 | 2 / 1030 | 19/19 |
-| 설치본 | 3 / 1500 | 2 / 1225 | 19/19 |
+- 실행: 소스; 부모 턴 / 생성 토큰: 3 / 1714; 자식 턴 / 생성 토큰: 2 / 1030; 검사: 19/19
+- 실행: 설치본; 부모 턴 / 생성 토큰: 3 / 1500; 자식 턴 / 생성 토큰: 2 / 1225; 검사: 19/19
 
 전송 검사는 실제 데몬/CLI/MCP 프로세스와 nbformat 5.11.1 및 공식 Python MCP 1.26.0을 사용한다. 전송 fixture 자체는 모델 추론을 호출하지 않는다. API 소유자 격리와 MCP 외부 session_id 거부를 확인했다. 네이티브 모델 검증과 전송 검증을 혼동하지 않는다.
 
@@ -308,16 +282,14 @@ C++ FileCheckpoints의 메시지별 원본 기록, Write/Edit/NotebookEdit 저�
 
 C++ NotebookEdit의 셀 교체·삽입·삭제, 실제 ID 우선 선택과 cell-N 인덱스, 구형 minor 호환, 형식 전환과 코드 실행 결과 초기화를 추가했다. 기존 파일 도구의 권한·관찰 해시·원자적 저장·백업을 사용하며 C++ 직접 호출, 인증 HTTP/IPC·CLI와 MCP로 제공한다. 계약·참조 구현과의 차이는 [Notebooks.md](Notebooks.md)를 따른다. 생산 의존성은 기존 Qt Core이며 공식 nbformat 5.11.1은 검증용으로만 사용한다.
 
-| 검증 | 결과 |
-|---|---|
-| Release, inference 제외 | 최초 91/93, MCP 기대 목록 갱신 후 2/2; 누적 93/93. 이후 인자 설명 변경의 영향 검사 6/6 |
-|ASan·UBSan| 최초 89/90, 동일 바이너리 Worktree 단독 재실행 1/1; 누적 90/90. 이후 인자 설명 변경의 영향 검사 4/4 |
-| 새 설치 소비자 | 56/56 |
-| 실제 모델 source | 통과; 3턴·생성 1505토큰 |
-| 실제 모델 installed | 통과; 3턴·생성 1534토큰 |
-| 인증 전송 | source·installed HTTP·IPC CLI·MCP HTTP·공식 MCP 1.26 stdio |
-| 독립 형식 검사 | nbformat 5.11.1 iter_validate, 4.4·4.5 저장 결과; 입력 자동 보정 없음 |
-| 설치 동일성 | 헤더 55개, 네 진입점 0.45.0, dylib SHA-256·UUID·실제 로드 경로, thin CLI |
+- 검증: Release, inference 제외; 결과: 최초 91/93, MCP 기대 목록 갱신 후 2/2; 누적 93/93. 이후 인자 설명 변경의 영향 검사 6/6
+- 검증: ASan·UBSan; 결과: 최초 89/90, 동일 바이너리 Worktree 단독 재실행 1/1; 누적 90/90. 이후 인자 설명 변경의 영향 검사 4/4
+- 검증: 새 설치 소비자; 결과: 56/56
+- 검증: 실제 모델 source; 결과: 통과; 3턴·생성 1505토큰
+- 검증: 실제 모델 installed; 결과: 통과; 3턴·생성 1534토큰
+- 검증: 인증 전송; 결과: source·installed HTTP·IPC CLI·MCP HTTP·공식 MCP 1.26 stdio
+- 검증: 독립 형식 검사; 결과: nbformat 5.11.1 iter_validate, 4.4·4.5 저장 결과; 입력 자동 보정 없음
+- 검증: 설치 동일성; 결과: 헤더 55개, 네 진입점 0.45.0, dylib SHA-256·UUID·실제 로드 경로, thin CLI
 
 최종 source와 installed 모두 Read → NotebookEdit를 각각 한 번 수행하여 질문에 없는 임의 문자열을 관찰하고, 정확한 코드와 답변·백업·다른 셀 보존을 확인했다. 조건은 Qwen3-8B Q4, macOS arm64, 컨텍스트 4,096 토큰 한 개, 캐시 한 개, 모델 턴당 출력 한도 1,024 토큰, thinking ON, tool grammar OFF, temperature 0.6, top-p 0.95, top-k 20, min-p 0, seed 0이다. 모델 요청·응답은 기존 ServiceModel을 통과하며 값을 수정하거나 예상 코드로 대체하지 않았다. 이 조건의 관측값이며 모든 모델·플랫폼에 대한 보장은 아니다.
 
@@ -336,15 +308,13 @@ C++ 회귀는 잘못된 인수/구조/UTF-8, 크기 한도, 사전 취소와 art
 
 C++ `EnterWorktree`·`ExitWorktree`, 소유 상태의 원자적 저장, 보존·재개·삭제와 같은 응답 안의 파일·셸 실행 경로 전환을 구현했다. 세션의 원래 작업 공간은 인증 식별자로 유지한다. 프로젝트 권한·지침·메모리와 수명 훅은 현재 실행 경로를 사용한다. 기존 Qt Core와 외부 Git 명령을 사용하며 새 생산 Python/TypeScript 런타임은 추가하지 않았다. 계약·한도·참조 차이는 [Worktrees.md](Worktrees.md)에 기록한다.
 
-| 검증 | 최종 결과 |
-|---|---|
-| Release, inference 제외 | 92/92 |
-|ASan·UBSan|89/89, 라마 OFF·누출 감지 OFF|
-| 새 설치 소비자 | 55/55 |
-| 실제 Qwen3-8B Q4 | source·installed 모두 EnterWorktree → Read → ExitWorktree keep, 파일에만 있는 임의 표식 답변 |
-| 인증 전송 | source·installed HTTP·IPC CLI·MCP HTTP·공식 MCP 1.26 stdio 통과 |
-| 소유권·보존 | 원본 미커밋 파일, 다른 소유자, 변경·ignored 파일·새 커밋·잠금 보호, keep·재개와 실제 삭제 확인 |
-| 설치 동일성 | 공개 헤더 54개, 네 진입점 0.44.0, dylib 해시·UUID·실제 로더 경로와 thin CLI 통과 |
+- 검증: Release, inference 제외; 최종 결과: 92/92
+- 검증: ASan·UBSan; 최종 결과: 89/89, 라마 OFF·누출 감지 OFF
+- 검증: 새 설치 소비자; 최종 결과: 55/55
+- 검증: 실제 Qwen3-8B Q4; 최종 결과: source·installed 모두 EnterWorktree → Read → ExitWorktree keep, 파일에만 있는 임의 표식 답변
+- 검증: 인증 전송; 최종 결과: source·installed HTTP·IPC CLI·MCP HTTP·공식 MCP 1.26 stdio 통과
+- 검증: 소유권·보존; 최종 결과: 원본 미커밋 파일, 다른 소유자, 변경·ignored 파일·새 커밋·잠금 보호, keep·재개와 실제 삭제 확인
+- 검증: 설치 동일성; 최종 결과: 공개 헤더 54개, 네 진입점 0.44.0, dylib 해시·UUID·실제 로더 경로와 thin CLI 통과
 
 실제 모델 검사는 thinking OFF·native tool grammar ON인 기존 ServiceModel을 사용하며 요청·응답을 치환하지 않는다. 임의 표식은 Git에 커밋된 marker.txt에만 있고 사용자 질문에는 포함하지 않았다. source는 4턴·생성 75토큰, installed는 4턴·생성 75토큰이며 각각 모델 도구 호출 세 번을 순서대로 수행했다. Read 결과의 절대 경로가 새 작업 트리 안인지, 원본 파일과 보존한 작업 트리가 유지되는지 검사했다. 이후 호스트 직접 호출로 재개·깨끗한 삭제를 수행하고 transcript 메시지 수가 유지됨을 확인했다. 해당 모델·시나리오에 대한 관측값이다.
 
@@ -363,17 +333,15 @@ C++ `EnterWorktree`·`ExitWorktree`, 소유 상태의 원자적 저장, 보존·
 
 C++ LSP의 9개 코드 탐색 연산, Content-Length stdio 전송·초기화 협상, 소유 세션별 프로세스, 버전이 있는 UTF-16 문서 동기화·진단, 기존 Read/LSP 권한과 인증 API·MCP·CLI를 구현했다. 생산 Python/TypeScript 런타임이나 새 라이브러리 의존성은 추가하지 않았다. 호스트가 설치한 언어 서버를 사용하며 계약·한도·참조 차이는 [Lsp.md](Lsp.md)에 기록한다.
 
-| 검증 | 최종 결과 |
-|---|---|
-| Release, inference 제외 | 91/91 |
-|ASan·UBSan|88/88, 라마 OFF·누출 감지 OFF|
-| 새 설치 소비자 | 54/54 |
-| 실제 clangd 21.0.0 | source·installed 모두 9개 연산의 비어 있지 않은 결과, 정의 위치·호출 계층 확인 |
-| 실제 문서 변경·진단 | 소스 오류의 version 2 진단, 수정 후 version 3의 빈 진단 통과 |
-| 실제 Qwen3-8B Q4 | source·installed LSP 도구로 파일에만 있는 임의 함수 이름을 읽고 답변 |
-| 인증 전송 | source·installed HTTP/IPC·CLI·MCP HTTP·공식 MCP 1.26 stdio 통과 |
-| 수명·격리 | 인증 앱별 서로 다른 clangd PID, MCP 연결 종료·daemon 종료 시 프로세스 소멸 확인 |
-| 설치 동일성 | 공개 헤더 53개, 네 진입점 0.43.0, dylib 해시·UUID·실제 로더 경로와 thin CLI 통과 |
+- 검증: Release, inference 제외; 최종 결과: 91/91
+- 검증: ASan·UBSan; 최종 결과: 88/88, 라마 OFF·누출 감지 OFF
+- 검증: 새 설치 소비자; 최종 결과: 54/54
+- 검증: 실제 clangd 21.0.0; 최종 결과: source·installed 모두 9개 연산의 비어 있지 않은 결과, 정의 위치·호출 계층 확인
+- 검증: 실제 문서 변경·진단; 최종 결과: 소스 오류의 version 2 진단, 수정 후 version 3의 빈 진단 통과
+- 검증: 실제 Qwen3-8B Q4; 최종 결과: source·installed LSP 도구로 파일에만 있는 임의 함수 이름을 읽고 답변
+- 검증: 인증 전송; 최종 결과: source·installed HTTP/IPC·CLI·MCP HTTP·공식 MCP 1.26 stdio 통과
+- 검증: 수명·격리; 최종 결과: 인증 앱별 서로 다른 clangd PID, MCP 연결 종료·daemon 종료 시 프로세스 소멸 확인
+- 검증: 설치 동일성; 최종 결과: 공개 헤더 53개, 네 진입점 0.43.0, dylib 해시·UUID·실제 로더 경로와 thin CLI 통과
 
 모델 검사는 thinking OFF·native tool grammar ON인 기존 ServiceModel을 사용한다. 요청과 응답을 대체하지 않는다. fixture의 호스트 지시는 main.cpp를 LSP documentSymbol로 조회하고 symbol_로 시작하는 함수 이름만 답하게 하며, UUID에서 만든 실제 식별자는 파일과 clangd 결과에만 있다. 두 경우 모두 모델 대화는 2턴·LSP 호출 1회이다. source는 생성 54토큰, installed는 52토큰을 사용했다. 이후 별도 호스트 hover 조회 1회가 성공하고 주 transcript는 4개 메시지를 유지했다. 증거의 tools 배열에는 모델 조회와 이 호스트 조회가 순서대로 기록된다. 세션 종료 후 언어 서버 목록도 비었다. 이는 해당 모델·시나리오에 대한 실제 관측값이다.
 
@@ -392,15 +360,13 @@ C++ LSP의 9개 코드 탐색 연산, Content-Length stdio 전송·초기화 협
 
 C++ WebFetch의 익명 GET, HTML5/인코딩 변환, 소유 세션별 TTL/LRU 캐시, 도메인 권한, 로컬 모델 추출 및 API·MCP·CLI를 구현했다. Lexbor 3.0.0을 해시 고정해 비공개 링크하고 Apache-2.0 LICENSE와 NOTICE를 설치한다. 계약·기본 한도·참조 차이는 [WebFetch.md](WebFetch.md)에 기록했다.
 
-| 검증 | 최종 결과 |
-|---|---|
-| Release, inference 제외 | 90/90 |
-|ASan·UBSan|87/87, 라마 OFF·누출 감지 OFF|
-| 새 설치 소비자 | 53/53 |
-| 실제 Qwen3-8B Q4 | source·installed 페이지에만 있는 임의 코드 추출·답변, 캐시를 사용한 새 모델 추출 통과 |
-| 인증 전송 | source·installed HTTP/IPC·CLI·MCP HTTP·공식 MCP 1.26 stdio 통과 |
-| TLS·공개 네트워크 | Host/SNI, 올바른 CA, 신뢰하지 않는 인증서·다른 호스트명 거부, source·installed 실제 공개 HTTPS GET 통과 |
-| 설치 동일성 | 공개 헤더 52개, 네 진입점 0.42.0, dylib 해시·UUID·로더 경로, 비공개 파서 심볼과 thin CLI 통과 |
+- 검증: Release, inference 제외; 최종 결과: 90/90
+- 검증: ASan·UBSan; 최종 결과: 87/87, 라마 OFF·누출 감지 OFF
+- 검증: 새 설치 소비자; 최종 결과: 53/53
+- 검증: 실제 Qwen3-8B Q4; 최종 결과: source·installed 페이지에만 있는 임의 코드 추출·답변, 캐시를 사용한 새 모델 추출 통과
+- 검증: 인증 전송; 최종 결과: source·installed HTTP/IPC·CLI·MCP HTTP·공식 MCP 1.26 stdio 통과
+- 검증: TLS·공개 네트워크; 최종 결과: Host/SNI, 올바른 CA, 신뢰하지 않는 인증서·다른 호스트명 거부, source·installed 실제 공개 HTTPS GET 통과
+- 검증: 설치 동일성; 최종 결과: 공개 헤더 52개, 네 진입점 0.42.0, dylib 해시·UUID·로더 경로, 비공개 파서 심볼과 thin CLI 통과
 
 실제 모델은 thinking OFF, native tool grammar ON이며 ServiceModel 요청/응답을 변경하지 않았다. fixture가 호스트의 도구 사용과 답변 형식을 지정하지만, 임의 코드는 원격 HTTP fixture의 HTML에만 존재한다. 최초 추출 결과와 주 답변에 정확한 코드가 있고, 캐시 적중 뒤 다른 추출 요청도 실제 모델이 다시 처리했다. HTTP 요청 수는 각각 1회이다. source는 주 대화 2턴·생성 57토큰, 최초/캐시 추출 생성 45/10토큰, installed는 주 대화 2턴·생성 60토큰, 최초/캐시 추출 생성 44/13토큰이다. 추출 사용량은 도구 결과에 별도로 기록하며 주 transcript에는 별도 명시적 추출을 추가하지 않는다. 이 결과는 해당 모델/시나리오의 관측값이다.
 
@@ -419,15 +385,13 @@ C++ WebFetch의 익명 GET, HTML5/인코딩 변환, 소유 세션별 TTL/LRU 캐
 
 C++ MemoryDream, 기본 OFF인 자동 실행, 24시간·5개 다른 대화·10분 목록 검사 조건, 프로세스 잠금과 성공 시각 저장, 수동 요청·진행/취소와 인증 API·MCP·CLI를 구현했다. 추출과 공통 메모리 작업 코드를 사용하고 부모 문맥·도구·생성 설정과 읽기 캐시를 유지한다. 새 생산 의존성은 없으며 [MemoryDream.md](MemoryDream.md)에 참조와 다른 잠금/시각 계약 및 남은 범위를 기록한다.
 
-| 검증 | 최종 결과 |
-|---|---|
-| Release, inference 제외 | 88/88 |
-|ASan·UBSan|85/85, 라마 OFF·누출 감지 OFF|
-| 새 설치 소비자 | 53/53 |
-| Qwen3-8B Q4 실제 정리 | source·installed 오래된 선호 교체, 임의 표식 저장, 중복 인덱스 제거, 새 대화 조회 통과 |
-| 실제 추출 회귀 | source·installed 자동 추출과 비활성 대조 통과 |
-| 인증 전송 | source·installed HTTP/IPC·MCP HTTP·공식 MCP 1.26 stdio 통과 |
-| 설치 동일성 | 공개 헤더 51개, 네 진입점 버전, dylib 해시·UUID, 실제 로더 경로와 thin CLI 통과 |
+- 검증: Release, inference 제외; 최종 결과: 88/88
+- 검증: ASan·UBSan; 최종 결과: 85/85, 라마 OFF·누출 감지 OFF
+- 검증: 새 설치 소비자; 최종 결과: 53/53
+- 검증: Qwen3-8B Q4 실제 정리; 최종 결과: source·installed 오래된 선호 교체, 임의 표식 저장, 중복 인덱스 제거, 새 대화 조회 통과
+- 검증: 실제 추출 회귀; 최종 결과: source·installed 자동 추출과 비활성 대조 통과
+- 검증: 인증 전송; 최종 결과: source·installed HTTP/IPC·MCP HTTP·공식 MCP 1.26 stdio 통과
+- 검증: 설치 동일성; 최종 결과: 공개 헤더 51개, 네 진입점 버전, dylib 해시·UUID, 실제 로더 경로와 thin CLI 통과
 
 실제 모델은 thinking OFF, native tool grammar ON이며 ServiceModel 요청/응답을 치환하지 않았다. 정리 fixture의 주 대화는 ACK만 응답하고 별도 정리 지시에서는 허용 도구를 사용하는 명시적 호스트 설정이다. source 정리는 13턴·생성 1422토큰·캐시 50590토큰, installed는 9턴·생성 944토큰·캐시 31173토큰이며 도구 오류는 각각 0/0개이다. 주 대화는 두 메시지를 유지하고 정리 작업의 토큰과 파일 쓰기는 별도로 기록한다. 이는 해당 시나리오의 관측값이며 모든 모델·문맥의 정리 정확도를 보장하지 않는다.
 
@@ -443,14 +407,12 @@ C++ MemoryDream, 기본 OFF인 자동 실행, 24시간·5개 다른 대화·10�
 
 C++ SessionHistory/SessionSearch, 원문 위치가 포함된 리터럴 검색, 페이지/읽기 한도, 파일 변경 감지, 소유권과 Engine/API/IPC/MCP/CLI 호출을 구현했다. 기존 Qt Core만 사용하며 새 생산 의존성은 없다. [SessionHistory.md](SessionHistory.md)에 기본 현재 대화 제외, 커서 수명, 공유 MCP 작업공간과 별도 데몬 앱 상태의 차이를 기록한다. 자동 dream 정리와 참조의 모델 기반 의미 검색은 아직 별도 구현 대상이다.
 
-| 검증 | 최종 결과 |
-|---|---|
-| Release, inference 제외 | 86/86 |
-|ASan·UBSan|83/83, 라마 OFF·누출 감지 OFF|
-| 새 설치 소비자 | 51/51 |
-| Qwen3-8B Q4 실제 실행 | source·installed 과거 기록 검색, 임의 표식 답변, 비활성 대조 통과 |
-| 인증 전송 | source·installed HTTP/IPC·MCP HTTP·공식 MCP 1.26 stdio 통과 |
-| 설치 동일성 | 공개 헤더 49개, 네 진입점 버전, dylib 해시·UUID, 실제 로더 경로, thin CLI 통과 |
+- 검증: Release, inference 제외; 최종 결과: 86/86
+- 검증: ASan·UBSan; 최종 결과: 83/83, 라마 OFF·누출 감지 OFF
+- 검증: 새 설치 소비자; 최종 결과: 51/51
+- 검증: Qwen3-8B Q4 실제 실행; 최종 결과: source·installed 과거 기록 검색, 임의 표식 답변, 비활성 대조 통과
+- 검증: 인증 전송; 최종 결과: source·installed HTTP/IPC·MCP HTTP·공식 MCP 1.26 stdio 통과
+- 검증: 설치 동일성; 최종 결과: 공개 헤더 49개, 네 진입점 버전, dylib 해시·UUID, 실제 로더 경로, thin CLI 통과
 
 실제 모델은 thinking OFF, native tool grammar ON이다. ServiceModel 요청/응답을 수정하지 않았다. 1 MiB를 넘는 별도 과거 transcript의 끝부분에 임의 표식을 넣었고, 현재 질문에는 표식을 포함하지 않았다. 모델이 SessionSearch로 조회해 정확한 표식을 답했다. source는 2턴·생성 34토큰·캐시 575토큰, installed는 2턴·생성 31토큰·캐시 575토큰이며 도구 오류는 각각 0/0개이다. 이는 이 실행의 관측값이며 일반적인 의미 검색 정확도나 성능 보장은 아니다.
 
@@ -464,14 +426,12 @@ C++ SessionHistory/SessionSearch, 원문 위치가 포함된 리터럴 검색, �
 
 부모의 실제 모델 문맥·도구 정의·생성 설정과 제출 시점의 읽기 기록을 복사하여 자동 메모리 저장을 수행한다. 작업별 캐시 용량, 최신 요청 병합, 커서·주기·실패 재시도, 메모리 쓰기 제한, 보수적인 Unix 읽기 셸, 취소·종료와 인증 API·MCP·CLI를 연결했다. 새 생산 의존성은 없다. 계약과 한도는 [MemoryExtraction.md](MemoryExtraction.md)를 따른다.
 
-| 검증 | 최종 결과 |
-|---|---|
-|출시| 84/84 |
-|ASan·UBSan|81/81, 라마 OFF·누출 감지 OFF|
-| 새 설치 소비자 | 49/49 |
-| Qwen3-8B Q4 실제 실행 | source·installed 자동 저장, 새 세션 검색, 비활성 대조군 통과 |
-| 인증 전송 | source·installed HTTP/IPC·MCP HTTP·공식 MCP 1.26 stdio 통과 |
-| 설치 동일성 | 공개 헤더 48개, 네 진입점 버전, dylib 해시·UUID, 실제 로더 경로, thin CLI 통과 |
+- 검증: 출시; 최종 결과: 84/84
+- 검증: ASan·UBSan; 최종 결과: 81/81, 라마 OFF·누출 감지 OFF
+- 검증: 새 설치 소비자; 최종 결과: 49/49
+- 검증: Qwen3-8B Q4 실제 실행; 최종 결과: source·installed 자동 저장, 새 세션 검색, 비활성 대조군 통과
+- 검증: 인증 전송; 최종 결과: source·installed HTTP/IPC·MCP HTTP·공식 MCP 1.26 stdio 통과
+- 검증: 설치 동일성; 최종 결과: 공개 헤더 48개, 네 진입점 버전, dylib 해시·UUID, 실제 로더 경로, thin CLI 통과
 
 실제 모델은 thinking OFF, native tool grammar ON이다. ServiceModel 요청/응답을 가공하지 않았다. source 추출은 4턴·생성 507토큰·캐시 8097토큰, installed는 3턴·생성 375토큰·캐시 5492토큰이며 도구 오류는 각각 0/0개이다. 추출 통계는 주 답변 사용량과 분리했다. 두 실행 모두 성공한 주제 파일과 인덱스 쓰기를 확인했다.
 
@@ -485,14 +445,12 @@ C++ SessionHistory/SessionSearch, 원문 위치가 포함된 리터럴 검색, �
 
 프로젝트 주제 메모의 메타데이터를 로컬 모델에 보내 관련 파일을 선택하고, 준비된 결과를 대화에 첨부하는 C++ MemoryRecall을 구현했다. 새 입력별 비동기 선행 실행, 중복 제거, 오래된 정보 안내, SHA-256 재검사, 문맥 크기와 읽기 완료 상태, 압축·긴급 입력·취소 수명을 Engine에 연결했다. 명시적 C++·인증 API·IPC·MCP·CLI 호출과 별도 사용량 이벤트도 제공한다. 새 생산 의존성은 없으며 계약과 한도는 [MemoryRecall.md](MemoryRecall.md)에 기록한다.
 
-| 검증 | 최종 결과 |
-|---|---|
-|Release CTest| 82/82, 실패·건너뜀 0 |
-| ASAN + UBSAN CTest | 79/79, 실패·건너뜀 0; llama.cpp 제외, leak detection 비활성 |
-| 새 설치 소비자 CTest | 47/47, 실패·건너뜀 0 |
-| 실제 모델 | 소스·설치본 각각 Qwen3 8B의 자동 회상·새 대화 명시적 회상·비활성 대조 통과 |
-| 전송 | 소스·설치본 각각 인증 HTTP·IPC·MCP HTTP·공식 MCP 1.26.0 stdio 통과 |
-| 설치 동일성 | 공개 헤더 47개, 실행 진입점 4개의 버전 0.38.0, 라이브러리 해시·UUID, 문서·QML·카탈로그·실제 로더 경로 |
+- 검증: Release CTest; 최종 결과: 82/82, 실패·건너뜀 0
+- 검증: ASAN + UBSAN CTest; 최종 결과: 79/79, 실패·건너뜀 0; llama.cpp 제외, leak detection 비활성
+- 검증: 새 설치 소비자 CTest; 최종 결과: 47/47, 실패·건너뜀 0
+- 검증: 실제 모델; 최종 결과: 소스·설치본 각각 Qwen3 8B의 자동 회상·새 대화 명시적 회상·비활성 대조 통과
+- 검증: 전송; 최종 결과: 소스·설치본 각각 인증 HTTP·IPC·MCP HTTP·공식 MCP 1.26.0 stdio 통과
+- 검증: 설치 동일성; 최종 결과: 공개 헤더 47개, 실행 진입점 4개의 버전 0.38.0, 라이브러리 해시·UUID, 문서·QML·카탈로그·실제 로더 경로
 
 초기 공개 인터페이스의 링크 실패, 회상 잘림이 모델 본문에는 표시되지 않던 실패, 후보 경로 enum과 입력 예산 회귀 실패를 먼저 기록했다. 본문에도 잘림을 표시하고 후보 목록과 JSON Schema의 enum을 같은 입력 예산으로 제한했다. 모델이 스키마를 따르지 않아도 호스트의 경로 검증은 계속 적용한다. 첫 fixture 컴파일의 콜백 타입 오류는 제품 결함과 구분하며 해당 로그도 보존한다.
 
@@ -516,14 +474,12 @@ C++ SessionHistory/SessionSearch, 원문 위치가 포함된 리터럴 검색, �
 
 프로젝트별 Markdown 저장소와 `MEMORY.md` 자동 문맥을 Engine·기존 파일 도구·인증 API·IPC·MCP에 연결했다. 새 세션과 재생성한 Engine은 같은 프로젝트 메모리를 읽는다. 주제 메모의 메타데이터·리터럴 검색, 현재 해시를 요구하는 삭제와 백업을 제공한다. 기존 Qt와 libyaml 기반 Frontmatter를 재사용하며 새로운 생산 의존성은 없다. 저장 범위, 정책, 파일 한도와 API/MCP 소유권 차이는 [ProjectMemory.md](ProjectMemory.md)를 따른다.
 
-| 검증 경계 | 관측 |
-|---|---|
-| Release 전체, inference 라벨 제외 | 80/80, 실패·건너뛰기 0 |
-| ASan·UBSan, llama 비활성 Debug | 77/77, 실패·건너뛰기 0 |
-| 새 설치 패키지만 사용하는 별도 소비자 | 45/45, 실패·건너뛰기 0 |
-| 실제 모델 | 소스·설치본 각각 Qwen3 8B의 Read → Write → 새 대화 회상, 메모리 비활성 대조 실행 |
-| 실제 전송 | 소스·설치 daemon HTTP, iillm IPC, MCP HTTP 및 공식 Python MCP stdio |
-| 설치 산출물 | 공개 헤더 46개, 실행 진입점 4개 버전 0.37.0, 라이브러리 해시·UUID, 설치 문서·QML·카탈로그와 실제 로더 경로 |
+- 검증 경계: Release 전체, inference 라벨 제외; 관측: 80/80, 실패·건너뛰기 0
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 관측: 77/77, 실패·건너뛰기 0
+- 검증 경계: 새 설치 패키지만 사용하는 별도 소비자; 관측: 45/45, 실패·건너뛰기 0
+- 검증 경계: 실제 모델; 관측: 소스·설치본 각각 Qwen3 8B의 Read → Write → 새 대화 회상, 메모리 비활성 대조 실행
+- 검증 경계: 실제 전송; 관측: 소스·설치 daemon HTTP, iillm IPC, MCP HTTP 및 공식 Python MCP stdio
+- 검증 경계: 설치 산출물; 관측: 공개 헤더 46개, 실행 진입점 4개 버전 0.37.0, 라이브러리 해시·UUID, 설치 문서·QML·카탈로그와 실제 로더 경로
 
 초기 테스트는 공개 인터페이스의 구현이 없어 링크 단계에서 실패했다. 이후 입력 변경 훅이 메모리 API의 최초 경로 검사를 우회하는 회귀와, base를 작업 폴더 안에 두었을 때 일반 파일 검색에서 다른 프로젝트 메모리가 노출되는 회귀를 재현했다. 도구 재준비 단계의 경로 검사와 호스트 전용 protectedPaths 제외 목록으로 수정했다. 실패 증거는 `build/project-memory-red-build.log`, `project-memory-engine-red-tests.log`, `project-memory-isolation-red-tests.log`에 보존한다. 별도의 읽기 전용 자식 테스트 실패는 fixture에서 Agent 실행 허용을 빠뜨린 것이므로 테스트 정책을 수정했다. 이 실패를 제품 결함이나 통과 결과로 합산하지 않는다.
 
@@ -545,13 +501,11 @@ C++ SessionHistory/SessionSearch, 원문 위치가 포함된 리터럴 검색, �
 
 Qt Core의 `QuestionInbox`를 사용자 질문 브로커에 연결하고 LVRS `UserQuestionsSheet.qml`을 설치 산출물로 제공한다. Society와 Dreamscapes의 로컬 MCP `AskUserQuestion`은 각 앱 화면에서 응답을 받는다. 대기 중에도 일반 앱 도구의 실행 잠금을 점유하지 않으며, 원격 사용자 상호작용 도구는 비대화형 검증 에이전트에서 제외한다. 기존 Qt·LVRS와 브로커를 재사용하며 새로운 생산 의존성은 없다. [QuestionUI.md](QuestionUI.md)에 수명·스레드·입력·미리보기·앱 연결 계약을 기록한다.
 
-| 검증 경계 | 관측 |
-|---|---|
-| Release 전체, inference 라벨 제외 | 76/76, 224.58초 |
-| ASan·UBSan, llama 비활성 Debug | 73/73, 235.07초 |
-| 새 설치 소비자, 설치 QML 포함 | 43/43, 80.23초 |
-| 실제 모델 | 소스·설치본 각각 Qwen3 8B, 질문 → 호스트 답변 → 임의 코드 정확히 응답 |
-| 실제 전송 | 소스·설치 daemon HTTP, iillm IPC, MCP HTTP 및 공식 Python MCP stdio |
+- 검증 경계: Release 전체, inference 라벨 제외; 관측: 76/76, 224.58초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 관측: 73/73, 235.07초
+- 검증 경계: 새 설치 소비자, 설치 QML 포함; 관측: 43/43, 80.23초
+- 검증 경계: 실제 모델; 관측: 소스·설치본 각각 Qwen3 8B, 질문 → 호스트 답변 → 임의 코드 정확히 응답
+- 검증 경계: 실제 전송; 관측: 소스·설치 daemon HTTP, iillm IPC, MCP HTTP 및 공식 Python MCP stdio
 
 수신함 회귀는 잘못된 응답의 대기 유지, 변경 없는 스냅샷, 취소·만료·지연 응답, 소유·차용 브로커 수명과 질문 대기 중 MCP 변경 도구 실행을 포함한다. QML 회귀는 단일·복수 선택, 반복 선택, 선택 해제, 한글·여러 줄 자유 입력과 주석, `__proto__` 질문 키, 요청 추가 중 초점·초안 유지, 건너뛰기·거절·Escape, 4개 질문 스크롤과 정확한 선택 미리보기를 검사한다. 이미지 첨부와 인터뷰 화면은 제공하지 않으며 미리보기는 일반 텍스트이다.
 
@@ -569,20 +523,18 @@ SDK 검사 증거는 `build/question-ui-verification.json`, `question-ui-tested-
 
 C++ AskUserQuestion을 Engine·인증 API·IPC·MCP에 연결했다. 질문·선택지·자유 입력·복수 선택·부분 응답·미리보기·주석을 제공하며 호스트 응답만 answers와 annotations를 추가할 수 있다. 원래 질문이나 metadata를 바꾸는 응답은 도구 실행 전에 거부한다. 기존 JSON Schema·ToolRunner·PermissionRequests를 재사용하며 새로운 생산 의존성은 없다. [UserQuestions.md](UserQuestions.md)에 입력, 제한, 원본과의 차이 및 남은 UI를 기록한다.
 
-| 검증 경계 | 관측 |
-|---|---|
-| Release 전체, inference 라벨 제외 | 74/74, 182.10초 |
-| ASan·UBSan, llama 비활성 Debug | 71/71, 212.73초 |
-| 새 설치 소비자 | 41/41, 65.24초 |
-| 실제 모델 | 소스·설치본 각각 Qwen3 8B, 질문 → 호스트 답변 → 임의 코드 정확히 응답 |
-| 실제 전송 | 소스·설치 daemon HTTP, iillm IPC, MCP HTTP 및 공식 Python MCP 1.26.0 stdio |
-| 설치 산출물 | 소스·stage 라이브러리 바이트/UUID, 공개 헤더 44개, 문서·카탈로그·CLI 버전·실제 로딩 경로 |
+- 검증 경계: Release 전체, inference 라벨 제외; 관측: 74/74, 182.10초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 관측: 71/71, 212.73초
+- 검증 경계: 새 설치 소비자; 관측: 41/41, 65.24초
+- 검증 경계: 실제 모델; 관측: 소스·설치본 각각 Qwen3 8B, 질문 → 호스트 답변 → 임의 코드 정확히 응답
+- 검증 경계: 실제 전송; 관측: 소스·설치 daemon HTTP, iillm IPC, MCP HTTP 및 공식 Python MCP 1.26.0 stdio
+- 검증 경계: 설치 산출물; 관측: 소스·stage 라이브러리 바이트/UUID, 공개 헤더 44개, 문서·카탈로그·CLI 버전·실제 로딩 경로
 
 질문 데이터 회귀는 개수·유일성·타입·UTF-8 바이트 한도, 입력 위조·질문 변경, 빈 응답, 선택지 밖 자유 입력, 주석, HTML 의도 검사를 포함한다. 권한 검사는 Bypass에서도 질문을 전달하며 DontAsk와 명시 Deny를 유지한다. 채널 소유자 분리, 멱등 재전송과 충돌, 만료·취소·세션 종료, 계획 작성 중 질의, ToolSearch 발견과 대화 분기의 답 보존을 검사한다. API·MCP 전송에서는 일반 실행 작업자 하나가 답을 기다리는 동안 예약 제어 경로로 응답한다. 화면 표시나 실제 사람의 클릭을 시험한 것은 아니다.
 
 실제 추론 검사는 tests/user_questions_runtime_smoke.cpp이다. 호스트가 첫 도구와 마지막 응답 형식을 제한하지만 질문·선택지와 최종 텍스트는 ServiceModel/llama.cpp가 생성한다. 초기 프롬프트와 도구 인자에 없는 임의 코드를 PermissionRequests 응답에서만 제공한다. 소스 93토큰, 설치본 92토큰을 생성하고 각각 2턴으로 코드를 정확히 반환했다. 자율적인 질문 설계의 품질을 보장하는 평가는 아니다. model://qwen3-8b-q4, GGUF 5,027,783,488바이트, SHA-256 d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785이며 Service::loadModel이 두 실행 모두 manifest 파일을 검증했다. context 8192, temperature 0, maxTokens 512, thinking=false, tool_grammar=true이다.
 
-초기 새 Make 타깃 호출은 CMake를 재구성하기 전이어서 타깃이 없었고 테스트가 실행되지 않았다. 이를 기능의 실패 증거로 세지 않는다. 확대된 QTest에서 QJsonValueRef와 QJsonArray 비교의 모호성을 명시적 배열 비교로 수정했다. 브로커의 기존 request.input 경로 및 충돌 재전송 AlreadyExists/HTTP 409 계약도 시험 코드에 반영했다. 초기 로그는 user-questions-red-build.log·user-questions-red.log·user-questions-build-first-failure.log에 보존한다. 실제 모델/공식 연결의 선행 검사도 user-questions-native-trial.log·user-questions-official-trial.json에 보존하며 위 표는 최종 소스를 대상으로 한 전체 검사이다.
+초기 새 Make 타깃 호출은 CMake를 재구성하기 전이어서 타깃이 없었고 테스트가 실행되지 않았다. 이를 기능의 실패 증거로 세지 않는다. 확대된 QTest에서 QJsonValueRef와 QJsonArray 비교의 모호성을 명시적 배열 비교로 수정했다. 브로커의 기존 request.input 경로 및 충돌 재전송 AlreadyExists/HTTP 409 계약도 시험 코드에 반영했다. 초기 로그는 user-questions-red-build.log·user-questions-red.log·user-questions-build-first-failure.log에 보존한다. 실제 모델/공식 연결의 선행 검사도 user-questions-native-trial.log·user-questions-official-trial.json에 보존하며 위 목록은 최종 소스를 대상으로 한 전체 검사이다.
 
 검사 동안 소스 해시를 고정하고 끝에서 같음을 확인했다. 새 prefix는 build/user-questions-stage, 소비자는 build/user-questions-consumer/build이다. 라이브러리 SHA-256은 3bad13377bf0505d7b874c934a361bff404614e6b274ab1c1b4110dcfed26243이다. CMake RPATH 변환을 반영한 실행 파일, 경로 환경을 비운 stage 라이브러리 로딩, LLM 런타임에 링크되지 않는 iillm, 공개 헤더와 문서·카탈로그·라이선스를 대조했다. ABI 0.35로 C++ 소비자를 다시 빌드해야 한다.
 
@@ -594,27 +546,25 @@ C++ AskUserQuestion을 Engine·인증 API·IPC·MCP에 연결했다. 질문·선
 
 `EnterPlanMode`·`ExitPlanMode`와 세션별 계획 파일을 C++로 구현했다. 계획 작성 중에는 읽기 전용 도구와 소유 계획 파일만 허용하며 기존 내부 작업·대화 제어를 유지한다. 호스트 검토의 수정 내용과 승인한 파일을 묶고, 검토 도중 또는 실행 직전에 파일·revision이 바뀌면 전환을 거부한다. 인증 API·IPC·MCP 조회와 검토 응답, 재시작·fork·clear, 현재 상태의 모델 문맥 주입을 포함한다. 기존 Qt Core·C++ 동시성 도구를 재사용했으며 새 생산 의존성은 없다. 계약과 참조 차이는 [PlanMode.md](PlanMode.md)에 기록한다.
 
-| 검증 경계 | 관측 |
-|---|---|
-| Release 전체, inference 라벨 제외 | 72/72, 148.72초 |
-| ASan·UBSan, llama 비활성 Debug | 69/69, 230.62초 |
-| 새 설치 소비자 | 40/40, 71.63초 |
-| 실제 로컬 모델 | 소스·설치본 각각 Qwen3 8B의 Enter → Write → Exit → 호스트 수정 코드 응답 |
-| 실제 전송 | 소스·설치 daemon HTTP, iillm IPC, 인증 MCP HTTP의 소유권·검토 미리보기·호스트 수정·예약 상태 조회 |
-| 실행 전환 | 오래된 검토와 호스트 수정 거부, ToolStarted 이후 변경 감지, 동시 승인 중 단일 전환, 준비된 프로젝트 Write 무효화 |
-| 파일·수명 | 손상된 상태·심볼릭 링크·NUL·바이트 상한, 다른 계획의 Read/Glob/Grep 차단, 승인 뒤 변경 감지, 재시작·분기·초기화 |
-| 권한 | 기본 bypass와 PreToolUse 단순 allow에도 Exit 검토 요구, 명시적 Deny·Ask 유지, 커스텀 Allow 정책에도 계획 제한, allowedPrompts의 비자동 권한화 |
-|MCP 엔진| 계획 안에서 내부 작업·대화 계속 실행·clear, 중첩 실행 잠금 분리와 기존 호스트 래퍼 권한 유지 |
+- 검증 경계: Release 전체, inference 라벨 제외; 관측: 72/72, 148.72초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 관측: 69/69, 230.62초
+- 검증 경계: 새 설치 소비자; 관측: 40/40, 71.63초
+- 검증 경계: 실제 로컬 모델; 관측: 소스·설치본 각각 Qwen3 8B의 Enter → Write → Exit → 호스트 수정 코드 응답
+- 검증 경계: 실제 전송; 관측: 소스·설치 daemon HTTP, iillm IPC, 인증 MCP HTTP의 소유권·검토 미리보기·호스트 수정·예약 상태 조회
+- 검증 경계: 실행 전환; 관측: 오래된 검토와 호스트 수정 거부, ToolStarted 이후 변경 감지, 동시 승인 중 단일 전환, 준비된 프로젝트 Write 무효화
+- 검증 경계: 파일·수명; 관측: 손상된 상태·심볼릭 링크·NUL·바이트 상한, 다른 계획의 Read/Glob/Grep 차단, 승인 뒤 변경 감지, 재시작·분기·초기화
+- 검증 경계: 권한; 관측: 기본 bypass와 PreToolUse 단순 allow에도 Exit 검토 요구, 명시적 Deny·Ask 유지, 커스텀 Allow 정책에도 계획 제한, allowedPrompts의 비자동 권한화
+- 검증 경계: MCP 엔진; 관측: 계획 안에서 내부 작업·대화 계속 실행·clear, 중첩 실행 잠금 분리와 기존 호스트 래퍼 권한 유지
 
 기존 구현에 대한 첫 모델 테스트에서 `Unknown tool: EnterPlanMode`를 관측했다. 최초 테스트의 도구 지연 공개 설정 누락, 의도적으로 거부한 심볼릭 링크를 테스트 인자 작성 중 다시 읽은 문제, wire 미리보기의 request 중첩과 MCP initialized 통지 누락은 검사 구성 오류로 수정했다. MCP 대화 래퍼가 계획 진입 뒤 기존 bypass 권한을 잃는 실패도 재현했다. 래퍼는 원래 호스트 권한을 사용하고 내부 Engine 도구에는 계획 경계를 적용하도록 수정했다.
 
 일반 HTTP 용량 1에서 Exit 검토와 제어 조회를 연달아 보냈을 때, cpp-httplib의 마지막 idle 스레드 집계와 동적 증가 사이 경합으로 제어 요청이 검토 뒤에 남았다. 실제 전송에서 재현했고 두 HTTP 서버가 설정된 일반·제어 용량과 여유 4개 스레드를 처음부터 생성하도록 수정했다. 최대 큐·응답·스트림 한도는 유지한다. 새 실제 전송과 기존 예약 제어·느린 응답·취소 회귀를 위 전체 검사에 포함했다. [ControlCapacity.md](ControlCapacity.md)에 상주 스레드 비용과 동작을 기록한다.
 
-첫 ASan·UBSan 전체 실행은 68/69로 기존 공식 Python MCP stdio 초기화가 10초 기한을 넘겼다. 소스·기한 설정을 변경하지 않은 단독 재검사는 0.71초에 통과했고 이후 전체 재검사 결과를 위 표에 기록한다. 간헐적 초기화 시간 초과의 근본 원인은 확인하지 못했으며 해결한 것으로 주장하지 않는다. 최초 로그/XML은 `plan-mode-sanitizer-first.*`, 단독 재검사는 `plan-mode-sanitizer-official-recheck.*`, 이전 검증 보고는 `plan-mode-verification-before-sanitizer-retry.json`에 보존한다.
+첫 ASan·UBSan 전체 실행은 68/69로 기존 공식 Python MCP stdio 초기화가 10초 기한을 넘겼다. 소스·기한 설정을 변경하지 않은 단독 재검사는 0.71초에 통과했고 이후 전체 재검사 결과를 위 목록에 기록한다. 간헐적 초기화 시간 초과의 근본 원인은 확인하지 못했으며 해결한 것으로 주장하지 않는다. 최초 로그/XML은 `plan-mode-sanitizer-first.*`, 단독 재검사는 `plan-mode-sanitizer-official-recheck.*`, 이전 검증 보고는 `plan-mode-verification-before-sanitizer-retry.json`에 보존한다.
 
 두 번째 ASan·UBSan 전체 실행은 공식 MCP 검사를 통과했으나 `agent_transport::timeoutAndShutdown`의 세션 생성 준비가 HTTP 100ms 기한을 넘겨 68/69였다. 준비 단계의 디스크 작업을 기존 IPC로 옮기고 실제 검사 대상인 모델 실행의 HTTP 100ms 제한·504·취소·종료 검사를 유지했다. `plan-mode-before-child-privacy-sanitizer-final.*`에 실패 기록을 보존한다.
 
-세 번째 ASan·UBSan 실행에서는 stdio 초기화와 HTTP Python 피어 시작이 각각 10초 제한을 넘어 67/69였다. 독립 Python 피어 측정은 0.38초였으므로 지연의 근본 원인은 단정하지 않는다. 연동 검사에만 외부 Python 시작 예산을 30초로 명시하고 HTTP 시작 실패의 stderr와 성공 시 초기화 시간을 기록하도록 수정했다. 생산 클라이언트의 기본 기한과 `initializationTimeoutDetails`의 200ms 회귀 검사는 그대로이다. 수정 뒤 Release와 ASan의 실제 공식 stdio/HTTP 연동을 각각 2/2 통과했고, 위 표는 이후 전체 재검사이다. `plan-mode-before-oracle-startup-*`, `plan-mode-oracle-startup/`, `plan-mode-oracle-startup-focused.log`에 증거를 보존한다. 마지막 검증에서는 CMake 입력이 그대로인 기존 sanitizer 구성을 재사용하고 전체 빌드·검사를 다시 수행했다.
+세 번째 ASan·UBSan 실행에서는 stdio 초기화와 HTTP Python 피어 시작이 각각 10초 제한을 넘어 67/69였다. 독립 Python 피어 측정은 0.38초였으므로 지연의 근본 원인은 단정하지 않는다. 연동 검사에만 외부 Python 시작 예산을 30초로 명시하고 HTTP 시작 실패의 stderr와 성공 시 초기화 시간을 기록하도록 수정했다. 생산 클라이언트의 기본 기한과 `initializationTimeoutDetails`의 200ms 회귀 검사는 그대로이다. 수정 뒤 Release와 ASan의 실제 공식 stdio/HTTP 연동을 각각 2/2 통과했고, 위 목록은 이후 전체 재검사이다. `plan-mode-before-oracle-startup-*`, `plan-mode-oracle-startup/`, `plan-mode-oracle-startup-focused.log`에 증거를 보존한다. 마지막 검증에서는 CMake 입력이 그대로인 기존 sanitizer 구성을 재사용하고 전체 빌드·검사를 다시 수행했다.
 
 최종 설치 전 추가한 두 회귀 검사에서, 임베디드 호스트가 상태 디렉터리를 작업 폴더 안에 두면 검증 훅과 하위 에이전트의 Read가 다른 세션의 계획을 반환하는 누락을 확인했다. `plan-mode-child-privacy-red2.log`가 수정 전 증거이다. 자식의 파일 도구 준비·실행과 SubagentStart 검증에 비공개 계획 경계를 전달하고, 자식 재개 시에도 이를 보존한다. 소유 계획에 대한 검증 훅의 Read, 외부 계획·상태 파일의 차단, 전체 폴더 Glob과 외부 계획 디렉터리 Grep의 제한, 부모 승인 이후 자식의 쓰기 제한을 검증한다. 자식 생성 옵션과 독립적인 ToolContext 전달도 검사한다. 최초 자식 테스트의 상태/작업 폴더 중첩, Grep 패턴이 자기 transcript에 기록되는 관측 오염, 재개 테스트의 중복 tool-call ID는 검사 구성 오류로 수정했다. 표의 결과는 이 수정까지 포함한 새 전체 빌드·검증이다.
 
@@ -632,16 +582,14 @@ UI 인터뷰·질문 도구·승인 화면, semantic allowedPrompts 자동 권�
 
 명령 설정의 async/asyncRewake와 첫 stdout 행의 async 선언을 C++로 처리한다. 프로세스와 완료 기록을 세션에 묶고 일반 결과는 영속 notification/next로 전달한다. asyncRewake 종료 코드 2는 별도 runQueued를 기동한다. 명시적 실행당 자동 기동 상한, 일회 권한·요청 콜백 분리, 진행 중/대기 중 자동 실행 취소, 세션·연결 종료 정리와 API/CLI/MCP 제어를 포함한다. [AsyncHooks.md](AsyncHooks.md)에 현재 계약과 참조 차이를 기록한다.
 
-| 검증 경계 | 관측 |
-| --- | --- |
-| Release 전체, inference 라벨 제외 | 70/70, 155.80초 |
-| ASan·UBSan, llama 비활성 Debug | 67/67, 181.46초 |
-| 새 설치 소비자 | 39/39, 56.45초 |
-| 실제 로컬 모델 | 소스 2건·설치 2건, 일반 문맥 전달과 유휴 asyncRewake |
-| 실제 전송 | 소스·설치 daemon HTTP, iillm IPC, 인증 MCP HTTP의 선언·수명·소유권·조회·취소 |
-| 수명·권한 | 종료 시 정리, now 연산 중단과 강제 취소 분리, 일회 Write 권한 미상속, 다른 실행을 기다리지 않는 대기 기동 취소 |
-| 완료 계약 | 지연된 stop/block/MCP 변경 무시, 종료 코드 2만 wake, asyncTimeout 메타데이터와 실제 명령 기한 분리, once·용량 상한 |
-| 소유자 | C++ 독립 scope, API 앱별 세션, Engine 유무별 MCP 연결, SubagentStart의 자식 scope |
+- 검증 경계: Release 전체, inference 라벨 제외; 관측: 70/70, 155.80초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 관측: 67/67, 181.46초
+- 검증 경계: 새 설치 소비자; 관측: 39/39, 56.45초
+- 검증 경계: 실제 로컬 모델; 관측: 소스 2건·설치 2건, 일반 문맥 전달과 유휴 asyncRewake
+- 검증 경계: 실제 전송; 관측: 소스·설치 daemon HTTP, iillm IPC, 인증 MCP HTTP의 선언·수명·소유권·조회·취소
+- 검증 경계: 수명·권한; 관측: 종료 시 정리, now 연산 중단과 강제 취소 분리, 일회 Write 권한 미상속, 다른 실행을 기다리지 않는 대기 기동 취소
+- 검증 경계: 완료 계약; 관측: 지연된 stop/block/MCP 변경 무시, 종료 코드 2만 wake, asyncTimeout 메타데이터와 실제 명령 기한 분리, once·용량 상한
+- 검증 경계: 소유자; 관측: C++ 독립 scope, API 앱별 세션, Engine 유무별 MCP 연결, SubagentStart의 자식 scope
 
 최초 두 테스트에서 기존 구현의 async 설정 거부와 첫 행 선언의 전경 대기를 확인했다(async-hooks-red.log). Engine 전달·유휴 기동·종료 정리 세 테스트도 실패를 먼저 확인했다(async-hooks-engine-red.log). 추가 테스트의 호스트 설정 오류와 기존 async 거부 기대값을 수정했다. 실제 HTTP 전송에서 정상 응답 정리의 무조건 취소가 백그라운드 훅까지 중단하는 문제를 발견했다. HttpApiServer는 완료된 RPC를 ID로 추적 해제하고 미완료 요청만 취소하도록 수정했다. 해당 실제 전송과 기존 연결 중단·기한·별도 제어 용량 회귀를 함께 통과했다.
 
@@ -659,16 +607,14 @@ UI 인터뷰·질문 도구·승인 화면, semantic allowedPrompts 자동 권�
 
 PostToolUse의 updatedMCPToolOutput을 C++ 실행기에 연결했다. 명령·HTTP·C++ 훅이 성공한 가져오기 MCP 도구의 관측을 문자열 또는 MCP 콘텐츠 배열로 교체한다. 원래 출력 스키마를 먼저 검증하고, 교체 뒤 원래 구조화 데이터가 모델·transcript·API·MCP 재전달에 남지 않도록 처리한다. 이름·공개 metadata로 일반 도구를 MCP 도구로 가장할 수 없으며, 원래 _meta와 이미 수행된 외부 효과는 보존한다. [McpOutputHooks.md](McpOutputHooks.md)에 참조 대조와 형식 제한을 기록한다.
 
-| 검증 경계 | 관측 |
-|---|---|
-| Release 전체, inference 라벨 제외 | 68/68, 139.59초 |
-| ASan·UBSan, llama 비활성 Debug | 65/65, 170.08초 |
-| 새 설치 소비자, 공식 MCP 교차 검사 포함 | 38/38, 50.92초 |
-| 원본 보존·실패 경계 | 일반 도구 metadata 위장, 원격 출력 스키마 오류, 오류 응답, 권한 거부에 교체 미적용 |
-| 출력 형식·병합 | 문자열·한글·미디어/리소스 블록·빈 배열, false 값 무시, 잘못된 후속 응답 뒤 유효한 이전 결과 유지, 완료 순서와 피드백 보존 |
-| 중단 | 잘못된 이벤트·명령 종료 코드 1/2의 교체 미적용, continue:false와 실제 실행 중 취소 전파, 이미 수행된 MCP 호출 유지 |
-| 모델·API·MCP | 실제 HTTP MCP 생산자와 HTTP 훅, 교체된 Model 입력·영구 transcript·API 결과·ToolFinished, 재전달 outputSchema 계약 |
-| 실제 로컬 추론 | 소스 2건·설치 2건, 공식 Python MCP 1.26.0 stdio 서버와 Qwen2.5 0.5B, 문자열·배열 관측 교체 |
+- 검증 경계: Release 전체, inference 라벨 제외; 관측: 68/68, 139.59초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 관측: 65/65, 170.08초
+- 검증 경계: 새 설치 소비자, 공식 MCP 교차 검사 포함; 관측: 38/38, 50.92초
+- 검증 경계: 원본 보존·실패 경계; 관측: 일반 도구 metadata 위장, 원격 출력 스키마 오류, 오류 응답, 권한 거부에 교체 미적용
+- 검증 경계: 출력 형식·병합; 관측: 문자열·한글·미디어/리소스 블록·빈 배열, false 값 무시, 잘못된 후속 응답 뒤 유효한 이전 결과 유지, 완료 순서와 피드백 보존
+- 검증 경계: 중단; 관측: 잘못된 이벤트·명령 종료 코드 1/2의 교체 미적용, continue:false와 실제 실행 중 취소 전파, 이미 수행된 MCP 호출 유지
+- 검증 경계: 모델·API·MCP; 관측: 실제 HTTP MCP 생산자와 HTTP 훅, 교체된 Model 입력·영구 transcript·API 결과·ToolFinished, 재전달 outputSchema 계약
+- 검증 경계: 실제 로컬 추론; 관측: 소스 2건·설치 2건, 공식 Python MCP 1.26.0 stdio 서버와 Qwen2.5 0.5B, 문자열·배열 관측 교체
 
 실제 추론 검사는 tests/agent_runtime_smoke.cpp의 --mcp-output-hook 모드이다. 원래 서버 값과 교체 값은 다르며, 두 번째 교체 값은 실행 때 새로 만든다. 두 형식 모두 모델이 실제 MCP 도구를 호출하고 변경된 값을 최종 답변에 포함했다. 각 호출은 2회 이상의 모델 턴, 생성 토큰과 MCP 진행 알림을 남기며 Tool 메시지의 text/content와 빈 data를 검사한다. API 회귀의 Model은 결정적인 검사 대역이며 실제 모델 검사는 별도 C++ Engine 경로이다. 전체 모델의 도구 선택·판단 정확도를 보장하지 않는다.
 
@@ -682,18 +628,16 @@ TDD의 기존 구현에서 결과 교체 실패 5건을 먼저 관찰했다(mcp-
 
 실제 도구를 실행하는 별도 검증 대화를 C++ Engine·ToolRunner·API·MCP에 연결했다. dontAsk 권한, 예약 StructuredOutput, 50번째 assistant 메시지 실행 전 중단, 부모 transcript의 정확한 Read, 취소·임시 상태 및 background Bash 정리를 구현했다. Task 게시 전 콜백은 잠금 밖에서 실행하고 원래 보드와 비교해 충돌을 거부한다. MCP 검증기의 TaskStore·세션 권한은 외부 연결 ID가 아닌 실제 Engine 대화에 연결한다. 계약과 참조 차이는 [AgentHooks.md](AgentHooks.md)에 기록한다.
 
-| 검증 경계 | 관측 |
-|---|---|
-| Release 전체, inference 라벨 제외 | 67/67, 149.66초 |
-| ASan·UBSan, llama 비활성 Debug | 64/64, 153.52초 |
-| 새 설치 소비자, 공식 MCP 교차 검사 포함 | 37/37, 40.91초 |
-| 종료 경계 | 결과 도구 뒤의 호출 미실행·결과 짝 보존, 잘못된 결과 수정, 49번째 수락/50번째 실행 전 중단 |
-| 권한·파일 | bypass/acceptEdits 암묵적 쓰기 차단, 명시적 허용/거부/Ask, 세션 허용 유지, 정확한 transcript Read와 인접 상태/링크/쓰기 거부 |
-| 실행 통합 | MCP 소유 대화의 TaskList, 게시 전 보드 읽기와 동시 변경 충돌, 스킬·지연 도구 검색·Plan 프로필과 추가 호스트 도구 |
-| 정리 | 부모 취소·자체 기한·입출력 한도 뒤 임시 대화 제거, 검증기가 시작한 background Bash 종료 |
-|Qwen3 8B API| 소스·설치 각각 파일 허용, 파일 차단 후 대화 지속, Stop 차단 후 FIXED 응답, UserPromptSubmit 차단 |
-|Qwen3 8B CLI·Task| 양쪽에서 IPC 입력 차단과 Task 생성 허용/게시 전 거부 |
-|Qwen3 8B MCP| 양쪽에서 HTTP Write 3건(허용·훅 거부·호스트 거부), 공식 Python SDK stdio Write 2건 |
+- 검증 경계: Release 전체, inference 라벨 제외; 관측: 67/67, 149.66초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 관측: 64/64, 153.52초
+- 검증 경계: 새 설치 소비자, 공식 MCP 교차 검사 포함; 관측: 37/37, 40.91초
+- 검증 경계: 종료 경계; 관측: 결과 도구 뒤의 호출 미실행·결과 짝 보존, 잘못된 결과 수정, 49번째 수락/50번째 실행 전 중단
+- 검증 경계: 권한·파일; 관측: bypass/acceptEdits 암묵적 쓰기 차단, 명시적 허용/거부/Ask, 세션 허용 유지, 정확한 transcript Read와 인접 상태/링크/쓰기 거부
+- 검증 경계: 실행 통합; 관측: MCP 소유 대화의 TaskList, 게시 전 보드 읽기와 동시 변경 충돌, 스킬·지연 도구 검색·Plan 프로필과 추가 호스트 도구
+- 검증 경계: 정리; 관측: 부모 취소·자체 기한·입출력 한도 뒤 임시 대화 제거, 검증기가 시작한 background Bash 종료
+- 검증 경계: Qwen3 8B API; 관측: 소스·설치 각각 파일 허용, 파일 차단 후 대화 지속, Stop 차단 후 FIXED 응답, UserPromptSubmit 차단
+- 검증 경계: Qwen3 8B CLI·Task; 관측: 양쪽에서 IPC 입력 차단과 Task 생성 허용/게시 전 거부
+- 검증 경계: Qwen3 8B MCP; 관측: 양쪽에서 HTTP Write 3건(허용·훅 거부·호스트 거부), 공식 Python SDK stdio Write 2건
 
 모델은 model://qwen3-8b-q4, 5,027,783,488바이트, SHA-256 `d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785`이다. 파일을 다시 해시했다. 진단을 수집한 실제 훅은 소스 15개, 설치본 15개이다. 모든 수집된 훅에서 실제 Read 또는 TaskList와 StructuredOutput, 두 번 이상의 assistant 응답, 생성 토큰, 새 agent ID와 부모 이력 0개를 확인했다. CLI·stdio 호출은 별도 검사했으며 이 진단 개수에는 포함하지 않는다.
 
@@ -709,20 +653,18 @@ TDD의 기존 구현에서 결과 교체 실패 5건을 먼저 관찰했다(mcp-
 
 단일 모델 판단 훅을 C++ Engine·ToolRunner와 인증 API·native IPC CLI·MCP HTTP/stdio에 연결했다. 대화 스냅샷, 미완결 도구 호출의 임시 짝, 입력/출력 상한, 별도 취소 기한, JSON 스키마·요청별 추론 모드와 모델 사용량 진단을 추가했다. 원본 대화에서 도구를 재실행하지 않는다. 실제 검증 중 발견한 HTTP SSE의 작업 취소 후 잘림도 수정했다. 계약과 원본 차이는 [PromptHooks.md](PromptHooks.md)에 기록한다.
 
-| 검증 경계 | 최종 관측 |
-|---|---|
-| Release 전체, inference 라벨 제외 | 65/65, 143.01초 |
-| ASan·UBSan, llama 비활성 Debug | 62/62, 147.88초 |
-| 새 설치 소비자(공식 MCP 교차 검사 2건 포함) | 36/36, 41.54초 |
-| 호스트 모델 문맥 | 원본 이력 보존, pending/실제 도구 결과 구분, Task 트랜잭션 거부, 자식 시작/종료 문맥 |
-| 실행 제약 | 잘못된 JSON/타입/도구 호출 거부, 입력/출력 상한, 부모와 구분한 시간 초과, once·중복·공유 슬롯 |
-| 권한 | true가 호스트 Deny를 우회하지 않음; PermissionRequest false의 중단을 직접/앱 요청 경로에서 확인 |
-| 네이티브 문법 | 실제 Qwen2.5 0.5B에 비-JSON 출력 지시를 주어도 tool_grammar=false 상태에서 고정 ok:true JSON 생성; 소스·설치 소비자 |
-| 네이티브 추론 모드 | 실제 llama 템플릿의 요청별 true/false와 원래 로딩 기본값 복원; ServiceModel 측정/생성 전달 일치 |
-|Qwen3 8B API| 소스·설치본 각각 파일 허용/차단, Stop 중단, UserPromptSubmit 차단의 4개 실행 |
-|Qwen3 8B CLI·Task| 양쪽에서 native IPC 입력 차단 및 Task 생성 허용·게시 전 차단 |
-|Qwen3 8B MCP| 양쪽에서 HTTP 직접 Write 3건(허용·모델 차단·호스트 거부), 공식 Python SDK stdio Write 2건 |
-| SSE 오류 | 연결된 훅 취소/백엔드 종료 오류에 done·[DONE]·정상 chunk 종료; 실제 Task 차단 교차 검사 |
+- 검증 경계: Release 전체, inference 라벨 제외; 최종 관측: 65/65, 143.01초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 최종 관측: 62/62, 147.88초
+- 검증 경계: 새 설치 소비자(공식 MCP 교차 검사 2건 포함); 최종 관측: 36/36, 41.54초
+- 검증 경계: 호스트 모델 문맥; 최종 관측: 원본 이력 보존, pending/실제 도구 결과 구분, Task 트랜잭션 거부, 자식 시작/종료 문맥
+- 검증 경계: 실행 제약; 최종 관측: 잘못된 JSON/타입/도구 호출 거부, 입력/출력 상한, 부모와 구분한 시간 초과, once·중복·공유 슬롯
+- 검증 경계: 권한; 최종 관측: true가 호스트 Deny를 우회하지 않음; PermissionRequest false의 중단을 직접/앱 요청 경로에서 확인
+- 검증 경계: 네이티브 문법; 최종 관측: 실제 Qwen2.5 0.5B에 비-JSON 출력 지시를 주어도 tool_grammar=false 상태에서 고정 ok:true JSON 생성; 소스·설치 소비자
+- 검증 경계: 네이티브 추론 모드; 최종 관측: 실제 llama 템플릿의 요청별 true/false와 원래 로딩 기본값 복원; ServiceModel 측정/생성 전달 일치
+- 검증 경계: Qwen3 8B API; 최종 관측: 소스·설치본 각각 파일 허용/차단, Stop 중단, UserPromptSubmit 차단의 4개 실행
+- 검증 경계: Qwen3 8B CLI·Task; 최종 관측: 양쪽에서 native IPC 입력 차단 및 Task 생성 허용·게시 전 차단
+- 검증 경계: Qwen3 8B MCP; 최종 관측: 양쪽에서 HTTP 직접 Write 3건(허용·모델 차단·호스트 거부), 공식 Python SDK stdio Write 2건
+- 검증 경계: SSE 오류; 최종 관측: 연결된 훅 취소/백엔드 종료 오류에 done·[DONE]·정상 chunk 종료; 실제 Task 차단 교차 검사
 
 큰 모델은 model://qwen3-8b-q4, 5,027,783,488바이트, SHA-256 `d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785`이다. 파일을 이번 검증에서 다시 해시했다. 실제 모델 질의에서 기록한 훅 진단은 소스 13개, 설치본 13개이며 UserPromptSubmit·PreToolUse·Stop·TaskCreated를 포함한다. CLI/stdio의 판단도 별도 교차 검사했지만 이 개수에는 진단을 수집한 SSE 호출만 센다. 훅 토큰은 메인 RunResult 토큰과 별도이다.
 
@@ -738,21 +680,19 @@ TDD의 기존 구현에서 결과 교체 실패 5건을 먼저 관찰했다(mcp-
 
 HTTP/HTTPS POST와 JSON 응답을 기존 명령·C++ 훅의 생명주기·권한 결정 경로에 연결했다. URL/환경 허용 목록, 직접 연결 DNS 주소 고정, 원래 Host·SNI·인증서 검증, 프록시, 응답/기한/취소 제한을 제공한다. 기존 Qt 6.8.3 Network를 사용하며 새 생산 의존성은 없다. Python은 독립 검증용 HTTP/HTTPS 피어와 클라이언트이다. 설정과 참조 차이는 [HTTPHooks.md](HTTPHooks.md)를 따른다.
 
-| 검증 경계 | 최종 관측 |
-|---|---|
-| Release 전체, inference 라벨 제외 | 62/62, 125.72초 |
-| ASan·UBSan, llama 비활성 Debug | 60/60, 149.23초 |
-| 별도 설치 소비자 | 33/33, 35.58초; HTTP 훅과 독립 TLS 포함 |
-| 입력/응답 | UTF-8 JSON POST, 허용 환경만 헤더 치환, 2xx 객체 결정, 빈/비정상 응답, 리다이렉트 거부 |
-| 전송 제약 | URL 차단, private/mapped IP 차단, localhost DNS·Host, HTTP 프록시·NO_PROXY, 응답 크기·기한·취소 |
-| 독립 TLS 피어 | DNS localhost 인증서의 SNI/Host 유지, IP 호스트 불일치·비신뢰 인증서 거부 |
-| 공유 실행기 | once 동시 호출, 취소 후 용량 회수, HTTP/명령 PermissionRequest 첫 결정, URL/조건 중복 처리 |
-| API·CLI·MCP | 실제 입력 변경·거부·Task 이벤트·세션 시작/입력/clear/종료, 권한 저장·재시작·클라이언트 격리 |
-| 실제 Qwen3 8B | 소스/설치본 각각 9회: Write 허용/차단, Stop 취소, 입력/clear 문맥 소비, 승인 입력 변경/중단, 권한 저장/재시작 |
-| 공식 MCP stdio | SDK 1.26.0으로 실제 Write/Read·입력 변경·거부·세션 제어·권한 재사용 |
-| 설치 산출물 | 공개 헤더 41개·문서·카탈로그·라이선스, stage 실제 로딩, 얇은 CLI 연결 검증 |
+- 검증 경계: Release 전체, inference 라벨 제외; 최종 관측: 62/62, 125.72초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 최종 관측: 60/60, 149.23초
+- 검증 경계: 별도 설치 소비자; 최종 관측: 33/33, 35.58초; HTTP 훅과 독립 TLS 포함
+- 검증 경계: 입력/응답; 최종 관측: UTF-8 JSON POST, 허용 환경만 헤더 치환, 2xx 객체 결정, 빈/비정상 응답, 리다이렉트 거부
+- 검증 경계: 전송 제약; 최종 관측: URL 차단, private/mapped IP 차단, localhost DNS·Host, HTTP 프록시·NO_PROXY, 응답 크기·기한·취소
+- 검증 경계: 독립 TLS 피어; 최종 관측: DNS localhost 인증서의 SNI/Host 유지, IP 호스트 불일치·비신뢰 인증서 거부
+- 검증 경계: 공유 실행기; 최종 관측: once 동시 호출, 취소 후 용량 회수, HTTP/명령 PermissionRequest 첫 결정, URL/조건 중복 처리
+- 검증 경계: API·CLI·MCP; 최종 관측: 실제 입력 변경·거부·Task 이벤트·세션 시작/입력/clear/종료, 권한 저장·재시작·클라이언트 격리
+- 검증 경계: 실제 Qwen3 8B; 최종 관측: 소스/설치본 각각 9회: Write 허용/차단, Stop 취소, 입력/clear 문맥 소비, 승인 입력 변경/중단, 권한 저장/재시작
+- 검증 경계: 공식 MCP stdio; 최종 관측: SDK 1.26.0으로 실제 Write/Read·입력 변경·거부·세션 제어·권한 재사용
+- 검증 경계: 설치 산출물; 최종 관측: 공개 헤더 41개·문서·카탈로그·라이선스, stage 실제 로딩, 얇은 CLI 연결 검증
 
-수정 전 HTTP 설정 거부는 http-hooks-red.log, 중복 URL을 두 번 호출한 실패는 http-hooks-dedup-red.log, 줄바꿈으로 끝난 헤더명을 받아들인 설정 검사의 실패는 http-hooks-header-red.log에 보존한다. 서로 다른 조건 검사는 네이티브 권한 규칙에 계층형 설정의 경로 표기를 사용한 테스트 구성 오류였으며 상대 경로 규칙으로 수정했다. 이 최초 결과는 http-hooks-focused.log에 있다. 첫 Release 실행은 헤더명 경계 검사를 추가하기 위해 중단했다. 종료 전 부분 로그는 http-hooks-release-before-header.log에 보존하며 위 표는 수정 후 전체 재검증이다.
+수정 전 HTTP 설정 거부는 http-hooks-red.log, 중복 URL을 두 번 호출한 실패는 http-hooks-dedup-red.log, 줄바꿈으로 끝난 헤더명을 받아들인 설정 검사의 실패는 http-hooks-header-red.log에 보존한다. 서로 다른 조건 검사는 네이티브 권한 규칙에 계층형 설정의 경로 표기를 사용한 테스트 구성 오류였으며 상대 경로 규칙으로 수정했다. 이 최초 결과는 http-hooks-focused.log에 있다. 첫 Release 실행은 헤더명 경계 검사를 추가하기 위해 중단했다. 종료 전 부분 로그는 http-hooks-release-before-header.log에 보존하며 위 목록은 수정 후 전체 재검증이다.
 
 잘못된 호스트 설정 20건은 모델 초기화 전에 거부했다. HTTP 피어는 실제 POST의 인증 헤더·JSON 본문을 검사하며 허용되지 않은 환경 값이 전달되지 않음을 확인했다. 외부 테스트 피어는 기존 결정 fixture를 실행하므로 API·MCP의 도구 결과와 세션 상태를 동일한 계약으로 대조한다. 모델 추론은 API HTTP이며 MCP 결과는 직접 도구/세션 제어 검증이다. 모든 MCP 도구를 모델이 자율 선택했다는 의미가 아니다.
 
@@ -766,18 +706,16 @@ HTTP/HTTPS POST와 JSON 응답을 기존 명령·C++ 훅의 생명주기·권한
 
 일반 HTTP 응답과 제어 응답의 동시 한도를 분리했다. 응답을 처리기에 접수할 때 예약하고 JSON/SSE 전송 종료·실패 때 회수한다. MCP도 일반/제어 활성·보관 스트림을 분리하고 재접속·혼합 배치에서 원래 분류를 유지한다. C++과 CLI 설정은 [ControlCapacity.md](ControlCapacity.md)를 따른다. 기존 cpp-httplib Response.user_data와 원자적 카운터를 재사용했으며 새 생산 의존성은 없다.
 
-| 검증 경계 | 최종 관측 |
-|---|---|
-| Release 전체, inference 라벨 제외 | 59/59, 95.38초 |
-| ASan·UBSan, llama 비활성 Debug | 57/57, 134.46초; 계측 오류 보고 없음 |
-| 별도 설치 소비자 | 31/31, 56.17초; HTTP/MCP HTTP 회귀 검사 포함 |
-| HTTP 응답 수명 | 일반/제어 독립 포화, health, 느린 JSON·SSE 네 조합, 소켓 종료 후 용량 회수 통과 |
-| MCP 활성·보관 용량 | 일반 활성·보관 포화 중 제어, 제어 전역 한도, 연결 종료 뒤 보관 한도, 취소 후 회수 통과 |
-| 독립 MCP HTTP 클라이언트 | 혼합 배치·위조 분류 거부, 일반/제어 재접속 한도 유지, 다른 세션의 cursor 거부, 재실행 없음 통과 |
-| 실제 daemon·MCP HTTP | 일반 용량 1에서 추가 일반 요청 429와 승인 조회·응답 성공을 함께 확인 |
-| 실제 Qwen3 8B, 소스/설치본 | API HTTP 용량 1에서 Write 승인 입력 변경 후 정확한 임의 바이트 생성, HTTP interrupt 후 cancelled 통과 |
-| 공식 Python MCP stdio | MCP SDK 1.26.0의 확장 제어 응답으로 실제 Write 입력 변경·파일 생성 통과 |
-| 설치 산출물 | 공개 헤더 41개·문서·카탈로그·라이선스 일치, 실제 stage 라이브러리 로딩 |
+- 검증 경계: Release 전체, inference 라벨 제외; 최종 관측: 59/59, 95.38초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 최종 관측: 57/57, 134.46초; 계측 오류 보고 없음
+- 검증 경계: 별도 설치 소비자; 최종 관측: 31/31, 56.17초; HTTP/MCP HTTP 회귀 검사 포함
+- 검증 경계: HTTP 응답 수명; 최종 관측: 일반/제어 독립 포화, health, 느린 JSON·SSE 네 조합, 소켓 종료 후 용량 회수 통과
+- 검증 경계: MCP 활성·보관 용량; 최종 관측: 일반 활성·보관 포화 중 제어, 제어 전역 한도, 연결 종료 뒤 보관 한도, 취소 후 회수 통과
+- 검증 경계: 독립 MCP HTTP 클라이언트; 최종 관측: 혼합 배치·위조 분류 거부, 일반/제어 재접속 한도 유지, 다른 세션의 cursor 거부, 재실행 없음 통과
+- 검증 경계: 실제 daemon·MCP HTTP; 최종 관측: 일반 용량 1에서 추가 일반 요청 429와 승인 조회·응답 성공을 함께 확인
+- 검증 경계: 실제 Qwen3 8B, 소스/설치본; 최종 관측: API HTTP 용량 1에서 Write 승인 입력 변경 후 정확한 임의 바이트 생성, HTTP interrupt 후 cancelled 통과
+- 검증 경계: 공식 Python MCP stdio; 최종 관측: MCP SDK 1.26.0의 확장 제어 응답으로 실제 Write 입력 변경·파일 생성 통과
+- 검증 경계: 설치 산출물; 최종 관측: 공개 헤더 41개·문서·카탈로그·라이선스 일치, 실제 stage 라이브러리 로딩
 
 수정 전 HTTP 검사는 일반 요청의 1,800 ms 기한 때문에 제어 조회가 지연되어 실패했다. MCP 검사는 일반 활성·보관 스트림 포화에서 제어 조회가 HTTP 429로 실패했다. control-capacity-red.log와 control-capacity-mcp-red2.log에 보존한다. 초기 신규 MCP 테스트에서 비동기 세션 초기화 전 빈 목록을 접근한 오류, QTRY 조건이 알림을 중복 소비한 오류는 테스트 구성 문제로 구분해 수정했다. 해당 오류를 생산 서버 충돌 수정으로 보고하지 않는다. 첫 전체 검사에서 기존 8개 동시 역방향 요청 테스트가 기본 제어 한도 4개를 초과해 429로 실패했다. 라우팅 검사는 제어 용량 8개를 명시하도록 수정했고 기본 한도 초과의 429 검사는 유지한다. 첫 실행 로그는 control-capacity-release-first.log에 남겼다.
 
@@ -793,17 +731,15 @@ CLI 용량 설정의 잘못된 숫자·범위·HTTP 옵션 조합 16건을 모�
 
 C++ PermissionRequests와 ToolRunner의 훅/앱 경쟁을 구현했다. 첫 결정만 입력·정책 변경에 적용하고 늦은 응답, 같은 결정 재전송, 취소·기한·종료를 처리한다. API는 인증 클라이언트별, MCP는 연결별 채널을 사용하며 parent/child 실행으로 소유권을 전달한다. API/native IPC와 MCP 확장 제어 경로, 호스트 CLI 설정, 독립 MCP 제어 작업 풀을 제공한다. 응답 메서드는 모델 도구 목록에 없다. 계약과 참조 차이는 [PermissionRequests.md](PermissionRequests.md)에 있다.
 
-| 검증 경계 | 최종 관측 |
-|---|---|
-| Release 전체, inference 라벨 제외 | 58/58, 109.97초 |
-| ASan·UBSan, llama 비활성 Debug | 56/56, 121.84초; 계측 오류 보고 없음 |
-| 별도 설치 소비자 | 29/29, 26.20초 |
-| C++ 실제 파일·동시성 | 앱/훅 승자, 늦은 입력 무시, 8개 동시 응답의 단일 승자, 중복·채널 격리, 기한·취소·이력 제한 통과 |
-|API/MCP 디스패처| 일반 큐 포화 중 조회·응답, 다른 클라이언트/연결 거부, 모델/자식 실행의 채널 전달 통과 |
-|API·네이티브 IPC CLI| HTTP TaskCreate를 IPC 응답으로 변경, 거부 시 미게시, 잘못된 응답과 재전송 통과 |
-| MCP HTTP·공식 Python stdio | 앱 입력 변경으로 실제 파일 생성, 변경 대상의 호스트 deny 재검사, 연결 격리와 비도구 제어 경로 통과 |
-| 실제 Qwen3 8B, 소스/설치본 | API 모델 Write의 승인 입력을 native IPC로 변경해 정확한 임의 바이트 생성, 앱 interrupt로 run cancelled 통과 |
-| 설치/ABI | 공개 헤더 41개·문서·카탈로그·라이선스 일치, 실제 stage 라이브러리 로딩 |
+- 검증 경계: Release 전체, inference 라벨 제외; 최종 관측: 58/58, 109.97초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 최종 관측: 56/56, 121.84초; 계측 오류 보고 없음
+- 검증 경계: 별도 설치 소비자; 최종 관측: 29/29, 26.20초
+- 검증 경계: C++ 실제 파일·동시성; 최종 관측: 앱/훅 승자, 늦은 입력 무시, 8개 동시 응답의 단일 승자, 중복·채널 격리, 기한·취소·이력 제한 통과
+- 검증 경계: API/MCP 디스패처; 최종 관측: 일반 큐 포화 중 조회·응답, 다른 클라이언트/연결 거부, 모델/자식 실행의 채널 전달 통과
+- 검증 경계: API·네이티브 IPC CLI; 최종 관측: HTTP TaskCreate를 IPC 응답으로 변경, 거부 시 미게시, 잘못된 응답과 재전송 통과
+- 검증 경계: MCP HTTP·공식 Python stdio; 최종 관측: 앱 입력 변경으로 실제 파일 생성, 변경 대상의 호스트 deny 재검사, 연결 격리와 비도구 제어 경로 통과
+- 검증 경계: 실제 Qwen3 8B, 소스/설치본; 최종 관측: API 모델 Write의 승인 입력을 native IPC로 변경해 정확한 임의 바이트 생성, 앱 interrupt로 run cancelled 통과
+- 검증 경계: 설치/ABI; 최종 관측: 공개 헤더 41개·문서·카탈로그·라이선스 일치, 실제 stage 라이브러리 로딩
 
 새 공개 API가 없는 컴파일 실패는 permission-requests-red.log와 permission-requests-race-red.log에 보존한다. 새 테스트의 임시 JSON 객체 참조 수명 오류는 Release에서 재현되었고 CrashReporter 프레임이 테스트의 QJsonValueConstRef 접근을 가리켰다. value()로 값을 소유하도록 고쳤다. ASan의 Qt 바이너리 접근에서 재현되지 않았다는 이유로 해결로 간주하지 않고 Release도 다시 검사했다. SDK 생산 코드의 충돌 수정으로 보고하지 않는다. MCP 테스트의 event/kind 필드, sanitizer의 긴 Unix 소켓 경로, 공식 Python RequestParams의 확장 필드 누락도 각각 수정했다. 원문은 permission-requests-transport-tests.log, permission-requests-retest.log, permission-requests-san-repair-tests.log, permission-requests-official-focused.log에 있다.
 
@@ -819,17 +755,15 @@ accepted는 결정 접수이며 도구·정책 저장 완료가 아니다. 완�
 
 C++ SettingsPermissionPolicy에 규칙 추가/교체/삭제, 모드 변경, 디렉터리 추가/삭제를 구현했다. user/project/local 파일 저장과 session/cliArg 메모리를 구분하고 Engine fork/clear 및 자식 접수/재개에 런타임 상태를 전달한다. ToolRunner는 승인 입력의 스키마를 먼저 검사하고 정책 갱신 후 작업 경계·준비 대상·최종 거부를 확인한다. CLI·API·native IPC·MCP가 기본 정책 갱신을 사용한다. 계약과 참조 차이는 [PermissionUpdates.md](PermissionUpdates.md)에 기록한다.
 
-| 검증 경계 | 최종 관측 |
-|---|---|
-| Release 전체, inference 라벨 제외 | 56/56, 89.25초 |
-| ASan·UBSan, llama 비활성 Debug | 54/54, 107.78초; 계측 오류 보고 없음 |
-| 별도 설치 소비자 | 28/28, 26.28초 |
-| C++ 실제 파일과 세션 | 영속 규칙/모드/디렉터리, 비권한 JSON 보존, session/cli 격리, 관리 정책, fork/clear/자식 상속과 재개 통과 |
-| 저장 실패·동시 갱신 | 사전 검증 실패 시 JSON/메모리 미게시, 잠금 취소/시간 초과, 링크 거부, 8개 작성자 30회 반복 통과 |
-|API·네이티브 IPC CLI| 기존 TaskCreate 승인 입력 변경·거부 시 미게시·인증 검사 통과 |
-| MCP HTTP·공식 Python stdio | 다음 호출 승인 생략, clear 후 세션 grant 유지, 다른 클라이언트 격리, 새 프로세스의 파일 grant 복원과 세션 grant 미복원 통과 |
-| 실제 Qwen3 8B, 소스/설치본 | 승인으로 규칙 저장 후 재시작한 daemon의 다른 클라이언트에서 재질문 없이 새 파일 생성 통과 |
-| 설치/ABI | 0.26 공개 헤더 40개·문서·카탈로그·라이선스 일치, 실제 stage 라이브러리 로딩 |
+- 검증 경계: Release 전체, inference 라벨 제외; 최종 관측: 56/56, 89.25초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 최종 관측: 54/54, 107.78초; 계측 오류 보고 없음
+- 검증 경계: 별도 설치 소비자; 최종 관측: 28/28, 26.28초
+- 검증 경계: C++ 실제 파일과 세션; 최종 관측: 영속 규칙/모드/디렉터리, 비권한 JSON 보존, session/cli 격리, 관리 정책, fork/clear/자식 상속과 재개 통과
+- 검증 경계: 저장 실패·동시 갱신; 최종 관측: 사전 검증 실패 시 JSON/메모리 미게시, 잠금 취소/시간 초과, 링크 거부, 8개 작성자 30회 반복 통과
+- 검증 경계: API·네이티브 IPC CLI; 최종 관측: 기존 TaskCreate 승인 입력 변경·거부 시 미게시·인증 검사 통과
+- 검증 경계: MCP HTTP·공식 Python stdio; 최종 관측: 다음 호출 승인 생략, clear 후 세션 grant 유지, 다른 클라이언트 격리, 새 프로세스의 파일 grant 복원과 세션 grant 미복원 통과
+- 검증 경계: 실제 Qwen3 8B, 소스/설치본; 최종 관측: 승인으로 규칙 저장 후 재시작한 daemon의 다른 클라이언트에서 재질문 없이 새 파일 생성 통과
+- 검증 경계: 설치/ABI; 최종 관측: 0.26 공개 헤더 40개·문서·카탈로그·라이선스 일치, 실제 stage 라이브러리 로딩
 
 새 정책 API가 없을 때의 컴파일 실패는 permission-updates-red.log에 보존했다. 초기 검사에서 추가 디렉터리가 없는 세션을 조회할 때 비상수 JSON 접근이 null 필드를 생성하는 오류를 발견하여 value() 읽기로 수정했다. 새 자식 재개 fixture가 호출 ID를 재사용하여 프로토콜 검증에 실패한 사례와 MCP clear의 응답 진단을 진행 알림에서 찾던 fixture 오류도 보존했다. 프로토콜 검증과 훅 검증을 제거하지 않았다. 경로 제거 시험의 초안은 호출자가 준 ToolContext 경로를 독립 권한으로 간주했으나 실제 구현은 이미 정책 값으로 교체했다. 이 기대값을 바로잡고 제거된 경로가 동일 호출에서도 실행되지 않음을 검사했다. 생산 코드의 경로 잔존 오류를 수정했다는 주장은 하지 않는다. 초안은 permission-updates-revocation-red.log에 보존한다. 관련 기록은 permission-updates-focused.log, permission-updates-integration-focused.log와 permission-updates-subagent-diagnostic.log이다.
 
@@ -847,15 +781,13 @@ C++ SettingsPermissionPolicy에 규칙 추가/교체/삭제, 모드 변경, 디�
 
 C++ ToolRunner/Engine에 Ask 전용 PermissionRequest, 구조화 응답, 입력 수정 후 스키마·준비 대상·최종 호스트 거부 재검사, 일반 거부와 실행 취소, 명시적 권한 갱신 처리기를 연결했다. API·native IPC·MCP와 임베디드 호스트가 같은 경로를 사용한다. 병렬 명령의 첫 완료 결정은 behavior·입력·권한 목록을 함께 보존하며, 구조화 응답 콜백이 있으면 도구를 직렬 분류한다. 계약과 참조 차이는 [PermissionRequest.md](PermissionRequest.md)에 있다.
 
-| 검증 경계 | 최종 관측 |
-|---|---|
-| Release 전체, inference 라벨 제외 | 55/55, 108.50초 |
-| ASan·UBSan, llama 비활성 Debug | 53/53, 114.97초; 계측 오류 보고 없음 |
-| 별도 설치 소비자 | 27/27, 48.13초 |
-|API·네이티브 IPC CLI| TaskCreate 승인 입력 변경, 거부 시 미게시, 인증과 임베디드 구조화 응답 통과 |
-| MCP HTTP·공식 stdio | 실제 파일 변경, 거부, 수정 입력의 스키마/명시적 거부 재검사, 갱신 처리기 없는 요청 실패 통과 |
-| 실제 Qwen3 8B, 소스/설치본 | 권한 훅에서 입력을 변경하여 정확한 파일 생성, interrupt로 cancelled 종료 통과 |
-| 설치/ABI | 0.25 공개 헤더 40개·문서·카탈로그·라이선스 일치, 실제 설치 라이브러리 로딩 |
+- 검증 경계: Release 전체, inference 라벨 제외; 최종 관측: 55/55, 108.50초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 최종 관측: 53/53, 114.97초; 계측 오류 보고 없음
+- 검증 경계: 별도 설치 소비자; 최종 관측: 27/27, 48.13초
+- 검증 경계: API·네이티브 IPC CLI; 최종 관측: TaskCreate 승인 입력 변경, 거부 시 미게시, 인증과 임베디드 구조화 응답 통과
+- 검증 경계: MCP HTTP·공식 stdio; 최종 관측: 실제 파일 변경, 거부, 수정 입력의 스키마/명시적 거부 재검사, 갱신 처리기 없는 요청 실패 통과
+- 검증 경계: 실제 Qwen3 8B, 소스/설치본; 최종 관측: 권한 훅에서 입력을 변경하여 정확한 파일 생성, interrupt로 cancelled 종료 통과
+- 검증 경계: 설치/ABI; 최종 관측: 0.25 공개 헤더 40개·문서·카탈로그·라이선스 일치, 실제 설치 라이브러리 로딩
 
 새 응답 API가 없을 때 컴파일 실패한 permission-request-red.log를 보존했다. 초기 전송 검사에서는 공식 stdio 연결이 앞선 HTTP 연결에서 만든 파일을 읽지 않고 덮어쓰려다 기존 read-before-edit 검사에 실패했다. fixture에 해당 파일을 먼저 Read하는 단계를 추가했다. 이 실패는 보호 규칙이 승인 입력 변경에도 유지되는 증거이며 생산 코드 결함을 고쳤다는 주장이 아니다. 원문은 permission-request-wire.log이다. 최종 전체 검사는 모든 빌드를 마친 뒤 직렬로 실행했다.
 
@@ -871,15 +803,13 @@ C++ ToolRunner/Engine에 Ask 전용 PermissionRequest, 구조화 응답, 입력 
 
 C++ Engine::clearSession, 인증 API agent.sessions.clear, MCP iiLocalLLM.agent.clear 및 new_session을 구현했다. 이전 foreground 실행과 접수 호출을 취소·정리하고, 새 ID에 SessionStart(clear)를 즉시 실행한다. 백그라운드 셸의 실제 프로세스·출력과 자식 실행은 유지하며 완료 알림을 새 소유자에게 옮긴다. 연속 clear, 같은 자식의 여러 실행, 큐 상한 실패/재시도, 저장소 재개, 호스트 종료 경합을 검사했다. 정확한 범위와 부분 실패 계약은 [SessionClear.md](SessionClear.md)에 있다.
 
-| 검증 경계 | 최종 관측 |
-|---|---|
-| Release 전체, inference 라벨 제외 | 54/54, 107.40초 |
-| ASan·UBSan, llama 비활성 Debug | 52/52, 108.63초; 계측 오류 보고 없음 |
-| 별도 설치 소비자 | 26/26, 23.17초 |
-|API·네이티브 IPC CLI| 소유권·새 ID·부모 기록·원본 보존·즉시 clear 시작 문맥 통과 |
-| MCP HTTP·공식 stdio | 명시적 clear와 new_session 교체, 진행 호출 취소, 연결 종료/신호 정리 통과 |
-| 실제 Qwen3 8B, 소스/설치본 | 허용 Write·거부·Stop 중단·제출 훅 문맥·clear 시작 훅 문맥의 파일 쓰기 통과 |
-| 설치/ABI | 0.24 공개 헤더 40개·문서·카탈로그·라이선스 일치, 실제 설치 라이브러리 로딩 |
+- 검증 경계: Release 전체, inference 라벨 제외; 최종 관측: 54/54, 107.40초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 최종 관측: 52/52, 108.63초; 계측 오류 보고 없음
+- 검증 경계: 별도 설치 소비자; 최종 관측: 26/26, 23.17초
+- 검증 경계: API·네이티브 IPC CLI; 최종 관측: 소유권·새 ID·부모 기록·원본 보존·즉시 clear 시작 문맥 통과
+- 검증 경계: MCP HTTP·공식 stdio; 최종 관측: 명시적 clear와 new_session 교체, 진행 호출 취소, 연결 종료/신호 정리 통과
+- 검증 경계: 실제 Qwen3 8B, 소스/설치본; 최종 관측: 허용 Write·거부·Stop 중단·제출 훅 문맥·clear 시작 훅 문맥의 파일 쓰기 통과
+- 검증 경계: 설치/ABI; 최종 관측: 0.24 공개 헤더 40개·문서·카탈로그·라이선스 일치, 실제 설치 라이브러리 로딩
 
 새 API가 없는 상태의 컴파일 실패(session-clear-red.log, session-clear-child-red.log, session-clear-engine-red.log)와 알림 순번 충돌의 실행 실패(session-clear-queue-red.log)를 보존했다. 통합 초기 검사에는 fixture 오류도 있었다. 임시 QJsonObject의 참조를 보관한 테스트를 소유 QJsonValue로 바꾸었고, task.output 중첩 필드를 읽고 AUTOMOC를 켰다. 기존 MCP 테스트의 종료 기대값은 새 보존 계약으로 갱신했다. 취소된 MCP 호출은 정상 RunResult가 아닌 JSON-RPC cancelled 오류이므로 검사도 그 전송 계약에 맞췄다. 이 fixture 수정을 생산 코드 결함 해결로 주장하지 않는다. 관련 6개 검사/전송 검사는 session-clear-preinstall.log에 있으며 최종 전체 검사는 모든 빌드가 끝난 뒤 직렬 실행했다.
 
@@ -895,16 +825,14 @@ C++ Engine::clearSession, 인증 API agent.sessions.clear, MCP iiLocalLLM.agent.
 
 C++ SessionEnd와 Engine::endSession/close를 실제 API·MCP 종료 지점에 연결했다. Stop의 턴 종료와 구분하며, 활성화별 중복 방지·취소·기록 보존·resume을 제공한다. 기본 1.5초의 공통 훅 예산을 적용하고 종료 거부·추가 문맥·새 초기 입력은 적용하지 않는다. [SessionEnd.md](SessionEnd.md)에 동시성, 프로세스 정리, 진단과 참조 차이를 기록한다. 새 생산 의존성 없이 Qt/C++ 실행기를 재사용한다.
 
-| 검증 경계 | 최종 관측 |
-|---|---|
-| Release 전체, inference 라벨 제외 | 53/53, 136.80초 |
-| ASan·UBSan, llama 비활성 Debug | 51/51, 105.31초; 계측 오류 보고 없음 |
-| 별도 설치 소비자 | 21/21, 15.73초 |
-| C++ 종료 | 진행·대기 실행과 직접 네이티브 호출 취소, 활성화별 중복 방지·조회 재진입·resume·예외·공통 예산 통과 |
-| 인증 API·IPC CLI | 소스/설치본의 소유권·사유 검증, logout·중복 종료·기록 보존 및 daemon 종료 훅 확인 |
-| MCP | 소스/설치본의 교체 clear, HTTP DELETE other, 공식 SDK stdio 종료 및 SIGINT/SIGTERM 정상 정리 확인 |
-| 실제 Qwen3 8B | 소스/설치본 각각 허용 Write·도구 거부·Stop 중단·훅 문맥의 임의 값 Write 통과 |
-| 설치/ABI | 공개 헤더 40개·문서·카탈로그·라이선스 일치, 0.23 실제 설치 라이브러리 로딩 |
+- 검증 경계: Release 전체, inference 라벨 제외; 최종 관측: 53/53, 136.80초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 최종 관측: 51/51, 105.31초; 계측 오류 보고 없음
+- 검증 경계: 별도 설치 소비자; 최종 관측: 21/21, 15.73초
+- 검증 경계: C++ 종료; 최종 관측: 진행·대기 실행과 직접 네이티브 호출 취소, 활성화별 중복 방지·조회 재진입·resume·예외·공통 예산 통과
+- 검증 경계: 인증 API·IPC CLI; 최종 관측: 소스/설치본의 소유권·사유 검증, logout·중복 종료·기록 보존 및 daemon 종료 훅 확인
+- 검증 경계: MCP; 최종 관측: 소스/설치본의 교체 clear, HTTP DELETE other, 공식 SDK stdio 종료 및 SIGINT/SIGTERM 정상 정리 확인
+- 검증 경계: 실제 Qwen3 8B; 최종 관측: 소스/설치본 각각 허용 Write·도구 거부·Stop 중단·훅 문맥의 임의 값 Write 통과
+- 검증 경계: 설치/ABI; 최종 관측: 공개 헤더 40개·문서·카탈로그·라이선스 일치, 0.23 실제 설치 라이브러리 로딩
 
 TDD 초기 실행은 SessionEnd 설정 거부와 agent.sessions.end 미존재의 두 실패를 재현했다(session-end-red.log). 첫 관련 검사 5개는 10.95초에 통과했다. 이후 추가한 fixture 두 개는 필수 description 누락과 MCP agent.run의 기본 Ask 정책 때문에 의도한 경로에 진입하지 못했다(session-end-target-3.log). fixture에 올바른 입력과 명시적 호스트 허용 정책을 넣고 4.82초에 통과했다(session-end-target-4.log). 해당 실패를 생산 코드 결함 수정으로 주장하지 않는다. 모든 빌드가 끝난 뒤 최종 전체 검사를 직렬 실행했다.
 
@@ -924,16 +852,14 @@ Qwen3의 허용/거부 Write 호출 수는 소스 1/1, 설치본 1/1이다. 허�
 
 UserPromptSubmit과 SessionStart를 직접 입력·사용자 스킬·입력 큐·활성화·재개·압축에 연결했다. 차단·중단 판정을 원본에 저장하고 일반 모델 문맥에서의 적용을 구분한다. 큐의 준비와 저장/확인을 분리하여 콜백의 큐 조회·추가·철회, 긴급 입력 취소와 저장 후 확인 실패 복구를 지원한다. 기존 Qt/C++ 실행기를 사용하며 새 생산 의존성은 없다. [InputLifecycle.md](InputLifecycle.md)에 상세 계약과 남은 범위를 기록한다.
 
-| 검증 경계 | 최종 관측 |
-|---|---|
-| Release 전체, inference 라벨 제외 | 52/52, 75.23초 |
-| ASan·UBSan, llama 비활성 Debug | 50/50, 100.66초; 계측 오류 보고 없음 |
-| 별도 설치 소비자 | 20/20, 16.22초 |
-| 실제 Qwen3 8B | 소스·설치본 각각 허용 Write·도구 차단·Stop 중단·훅 문맥의 임의 값으로 Write 통과 |
-| API·IPC CLI·MCP HTTP·공식 SDK stdio | 소스·설치본에서 사용자 입력 차단/중단과 명령 진단, 기존 도구 권한·인증 경계 통과 |
-| API 입력/세션 생명주기 | 큐 확인·원본 판정·초기 입력의 큐/제출 훅 적용·최초 활성화 1회·호스트 재시작 resume 확인 |
-| 잘못된 호스트 설정 | 소스·설치본 각각 16개 모델 초기화 전 거부 |
-| 설치/ABI | 공개 헤더 40개·문서·카탈로그·라이선스 일치, 0.22 설치 경로 로딩 |
+- 검증 경계: Release 전체, inference 라벨 제외; 최종 관측: 52/52, 75.23초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 최종 관측: 50/50, 100.66초; 계측 오류 보고 없음
+- 검증 경계: 별도 설치 소비자; 최종 관측: 20/20, 16.22초
+- 검증 경계: 실제 Qwen3 8B; 최종 관측: 소스·설치본 각각 허용 Write·도구 차단·Stop 중단·훅 문맥의 임의 값으로 Write 통과
+- 검증 경계: API·IPC CLI·MCP HTTP·공식 SDK stdio; 최종 관측: 소스·설치본에서 사용자 입력 차단/중단과 명령 진단, 기존 도구 권한·인증 경계 통과
+- 검증 경계: API 입력/세션 생명주기; 최종 관측: 큐 확인·원본 판정·초기 입력의 큐/제출 훅 적용·최초 활성화 1회·호스트 재시작 resume 확인
+- 검증 경계: 잘못된 호스트 설정; 최종 관측: 소스·설치본 각각 16개 모델 초기화 전 거부
+- 검증 경계: 설치/ABI; 최종 관측: 공개 헤더 40개·문서·카탈로그·라이선스 일치, 0.22 설치 경로 로딩
 
 TDD 최초 실행은 새 생명주기 검사 4개가 실패했다(`input-lifecycle-red.log`). 준비/저장 분리 뒤 Release 큐 경로에서 임시 QJsonObject의 QJsonValueRef 수명으로 충돌하는 문제를 재현했고 value()로 값을 소유하도록 수정했다(`input-lifecycle-target.log`). 해당 충돌은 초기 ASan 단독 실행에서는 재현되지 않았다. 최종 Release·ASan 전체 결과로 수정 후 동작을 따로 확인했다. 압축 fixture의 짧은 대화는 요약 안내문보다 작아 정상적으로 축소를 거부했으므로 충분한 기존 이력을 제공하도록 고쳤다.
 
@@ -957,15 +883,13 @@ Qwen3의 허용/거부 Write 호출 수는 소스 1/1, 설치본 1/1이다. call
 
 명시적 호스트 설정의 command 훅을 도구·모델·Stop·압축·Task·Subagent 콜백에 연결했다. JSON stdin, 입력 재검증, 호출 한 번의 권한 후보, 차단·중단, 병렬 실행·세션별 once, 취소·프로세스 정리·진단을 C++로 구현했다. daemon의 `--agent-hooks`, MCP의 `--hooks` 및 API·IPC CLI 조회/이벤트를 지원한다. 새 생산 의존성 없이 Qt Core와 기존 실행기를 재사용하며 Python은 검증에만 사용한다. [CommandHooks.md](CommandHooks.md)에 지원 범위와 참조 차이를 기록한다.
 
-| 검증 경계 | 최종 관측 |
-|---|---|
-| Release 전체, inference 라벨 제외 | 51/51, 67.72초 |
-| ASan·UBSan, llama 비활성 Debug | 49/49, 91.12초; 계측 오류 보고 없음 |
-| 별도 설치 소비자 | 19/19, 14.62초 |
-| 실제 Qwen3 8B | 소스·설치본 각각 허용 Write·차단 Write·Stop 중단 3개 시나리오 통과 |
-| API·IPC CLI·MCP HTTP·공식 SDK stdio | 소스·설치본 통과; 입력 변경, 실제 파일 바이트/부재, 호스트 Deny/Ask 우선, 진단 전달, 인증·세션 격리 |
-| 잘못된 호스트 설정 | 소스·설치본 각각 16개 모델 초기화 전 거부 |
-| 설치 및 ABI | 공개 헤더 40개·문서·카탈로그·의존성 라이선스 일치; 실제 0.21 라이브러리 로딩 |
+- 검증 경계: Release 전체, inference 라벨 제외; 최종 관측: 51/51, 67.72초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 최종 관측: 49/49, 91.12초; 계측 오류 보고 없음
+- 검증 경계: 별도 설치 소비자; 최종 관측: 19/19, 14.62초
+- 검증 경계: 실제 Qwen3 8B; 최종 관측: 소스·설치본 각각 허용 Write·차단 Write·Stop 중단 3개 시나리오 통과
+- 검증 경계: API·IPC CLI·MCP HTTP·공식 SDK stdio; 최종 관측: 소스·설치본 통과; 입력 변경, 실제 파일 바이트/부재, 호스트 Deny/Ask 우선, 진단 전달, 인증·세션 격리
+- 검증 경계: 잘못된 호스트 설정; 최종 관측: 소스·설치본 각각 16개 모델 초기화 전 거부
+- 검증 경계: 설치 및 ABI; 최종 관측: 공개 헤더 40개·문서·카탈로그·의존성 라이선스 일치; 실제 0.21 라이브러리 로딩
 
 최종 검사는 직렬로 실행했다. 첫 Release 전체 실행은 50/51이며 기존 `limitsQueueAndPrivateState`의 150ms 요청이 model.waiting 상태까지 도달하지 못했다. 당시 sanitizer 빌드도 수행 중이었다. 두 작업의 인과를 분리 측정하지 않았으며 제품/테스트 기한은 바꾸지 않았다. 최초 로그 `command-hooks-release-tests.log`를 보존하고, 모든 빌드 종료 뒤 전체 Release·sanitizer·설치 검사를 통과했다. ASAN_OPTIONS=malloc_context_size=0, UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1로 C·C++ 계측을 유지한다.
 
@@ -989,16 +913,14 @@ API는 훅 활성 여부와 CLI 조회 일치, 다른 앱 세션 404·잘못된 
 
 `permissions.additionalDirectories`와 daemon의 `--agent-add-dir`·MCP의 `--add-dir`을 C++ 파일 도구·권한 판정·자식 에이전트에 연결했다. 현재 경로와 출처·상태는 인증 API·IPC CLI·MCP에서 조회하고 모델의 각 턴에도 전달한다. 설정 삭제는 다음 호출에 반영한다. 도구 권한·호스트 비공개 경로·자식 도구 범위는 추가 디렉터리 안에도 적용한다. 새 생산 의존성은 없으며 Qt와 C++ 실행기를 재사용한다. Python은 검증 클라이언트다. 정확한 계약은 [WorkingDirectories.md](WorkingDirectories.md)를 따른다.
 
-| 검증 경계 | 관측 결과 |
-|---|---|
-| Release 전체 검사, inference 라벨 제외 | 49/49, 87.22초 |
-| ASan·UBSan, llama 비활성 Debug | 47/47, 86.45초; 런타임 오류 보고 없음 |
-| 별도 설치 소비자 | 18/18, 12.04초 |
-| 실제 Qwen3 8B의 추가 디렉터리 Write | 소스 2/2, 설치본 2/2; 각각 허용·철회 후 거부, 실제 Write 각 1회 |
-| 인증 HTTP·IPC CLI·MCP HTTP·공식 SDK stdio | 소스·설치본 통과; 설정/CLI 경로·읽기·쓰기·검색·철회·세션 격리 확인 |
-| 잘못된 호스트 설정 | 소스·설치본 각각 15개 시작 전 거부 |
-| 대소문자 변형 비공개 경로 | Release·sanitizer·설치 소비자·MCP에서 거부 확인; 조건부 검사의 실행 여부 기록 |
-| 설치·ABI·로더 | 공개 헤더 39개·문서·catalog·의존성 소스/라이선스 일치; 실제 0.20 라이브러리 로딩 |
+- 검증 경계: Release 전체 검사, inference 라벨 제외; 관측 결과: 49/49, 87.22초
+- 검증 경계: ASan·UBSan, llama 비활성 Debug; 관측 결과: 47/47, 86.45초; 런타임 오류 보고 없음
+- 검증 경계: 별도 설치 소비자; 관측 결과: 18/18, 12.04초
+- 검증 경계: 실제 Qwen3 8B의 추가 디렉터리 Write; 관측 결과: 소스 2/2, 설치본 2/2; 각각 허용·철회 후 거부, 실제 Write 각 1회
+- 검증 경계: 인증 HTTP·IPC CLI·MCP HTTP·공식 SDK stdio; 관측 결과: 소스·설치본 통과; 설정/CLI 경로·읽기·쓰기·검색·철회·세션 격리 확인
+- 검증 경계: 잘못된 호스트 설정; 관측 결과: 소스·설치본 각각 15개 시작 전 거부
+- 검증 경계: 대소문자 변형 비공개 경로; 관측 결과: Release·sanitizer·설치 소비자·MCP에서 거부 확인; 조건부 검사의 실행 여부 기록
+- 검증 경계: 설치·ABI·로더; 관측 결과: 공개 헤더 39개·문서·catalog·의존성 소스/라이선스 일치; 실제 0.20 라이브러리 로딩
 
 전체 검사는 직렬로 실행했다. inference 라벨을 제외한 Release 결과를 모든 모델의 동작 정확도로 해석하지 않는다. ASan/UBSan은 C·C++ 계측을 유지하고 `ASAN_OPTIONS=malloc_context_size=0`, `UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1`로 실행한다. 이전 단계의 최초 Bash 파서 호출 warm-up은 그대로이며 100ms 제품 한도를 바꾸지 않았다. 최초 호출 성능이 해결됐다는 증거는 아니다.
 
@@ -1026,16 +948,14 @@ slash `/add-dir` UI, 원격 경로 변경·설정 쓰기, 추가 루트 instruct
 
 사용자·프로젝트·로컬·명시적 호스트·관리자 파일의 권한을 C++ `SettingsPermissionPolicy`에 연결했다. 출처별 경로 기준, 배열 합침·scalar 우선순위, managed-only 필터, bypass 금지와 파일 변경·삭제의 다음 호출 반영을 구현했다. 인증된 API·IPC·CLI와 MCP에서 현재 정책·출처·SHA를 조회한다. 설정 파일 자체의 쓰기 보호, 지원하지 않는 권한 필드의 실행 거부, 잘못된 호스트 설정의 모델 초기화 전 거부를 포함한다. 자세한 계약·참조와 차이는 [PermissionSettings.md](PermissionSettings.md)에 기록한다.
 
-| 검증 경계 | 최종 결과 |
-|---|---|
-| Release 전체 검사, inference 라벨 제외 | 47/47, 62.61초 |
-| AddressSanitizer·UndefinedBehaviorSanitizer, llama 비활성 | 45/45, 72.03초; 런타임 오류 보고 없음 |
-| 별도 설치 소비자 | 17/17, 6.54초 |
-| 독립 node-ignore 7.0.5 기대값과 파일 규칙 대조 | 50개 사례, C++ 검사 통과 |
-| Qwen3 8B의 실제 허용·거부 Write | 소스 2/2, 설치본 2/2; 각 실행에서 Write 1회 |
-| 인증 HTTP·IPC CLI·MCP HTTP·공식 SDK stdio | 소스·설치본 모두 통과; 실제 쓰기·변경 후 거부·세션 격리 확인 |
-| 잘못된 호스트 설정 | 소스·설치본 각각 15개 시작 전 거부 |
-| 설치·ABI·로더 | 공개 헤더 39개·문서·catalog·의존성 소스/라이선스 일치, 실제 0.19 라이브러리 로딩 |
+- 검증 경계: Release 전체 검사, inference 라벨 제외; 최종 결과: 47/47, 62.61초
+- 검증 경계: AddressSanitizer·UndefinedBehaviorSanitizer, llama 비활성; 최종 결과: 45/45, 72.03초; 런타임 오류 보고 없음
+- 검증 경계: 별도 설치 소비자; 최종 결과: 17/17, 6.54초
+- 검증 경계: 독립 node-ignore 7.0.5 기대값과 파일 규칙 대조; 최종 결과: 50개 사례, C++ 검사 통과
+- 검증 경계: Qwen3 8B의 실제 허용·거부 Write; 최종 결과: 소스 2/2, 설치본 2/2; 각 실행에서 Write 1회
+- 검증 경계: 인증 HTTP·IPC CLI·MCP HTTP·공식 SDK stdio; 최종 결과: 소스·설치본 모두 통과; 실제 쓰기·변경 후 거부·세션 격리 확인
+- 검증 경계: 잘못된 호스트 설정; 최종 결과: 소스·설치본 각각 15개 시작 전 거부
+- 검증 경계: 설치·ABI·로더; 최종 결과: 공개 헤더 39개·문서·catalog·의존성 소스/라이선스 일치, 실제 0.19 라이브러리 로딩
 
 Release는 inference 라벨을 제외한 검사 범위이며 모든 모델의 지시 이행 정확도를 검증한 결과가 아니다. Sanitizer는 C·C++에 address/undefined 계측을 적용하고 `ASAN_OPTIONS=malloc_context_size=0`, `UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1`로 실행했다. 할당·해제 스택 이력은 껐으며 계측은 유지한다. 마지막 전체 검사는 직렬로 실행했다.
 
@@ -1059,15 +979,13 @@ C++ 회귀 검사는 출처 필터·관리 조각의 정렬·managed-only의 첫
 
 스킬의 `allowed-tools`를 현재 호출의 권한에만 합치고, 호스트의 Deny·Ask·Plan 및 자식 도구 범위를 유지한다. 모델의 Skill 호출은 권한 판정 전에 본문·출처·SHA·요청 권한을 한 번 고정하고, 성공한 도구 결과가 저장된 뒤 권한을 활성화한다. 파일 도구도 승인한 canonical 대상을 실행 직전에 재검증한다. 정확한 문법·우선순위·미지원 범위는 [Permissions.md](Permissions.md)에 기록한다.
 
-| 검증 경계 | 최종 결과 |
-|---|---|
-| Release 전체 검사, inference 라벨 제외 | 45/45, 79.73초 |
-| AddressSanitizer·UndefinedBehaviorSanitizer, llama 비활성 | 43/43, 80.24초; 런타임 오류 보고 없음 |
-| 별도 설치 소비자의 공개 헤더·라이브러리 사용 | 16/16, 8.91초 |
-| Qwen3 8B: HTTP 직접·IPC CLI 직접·모델 Skill, inline/fork | 소스 6/6, 설치본 6/6; 실제 파일 바이트와 다음 호출의 거부 확인 |
-| Qwen3 8B: 공식 MCP SDK 1.26.0, stdio·HTTP, inline/fork | 소스 4/4, 설치본 4/4; 각 전송에서 실제 파일 두 개 확인 |
-| 설치·ABI·로더 | 공개 헤더 38개·문서·catalog·두 MIT 라이선스 일치; 실제 0.18 라이브러리 로딩 |
-| 배포 실행 파일·파서 경계 | CLI·데몬·MCP 모두 0.18.0; 얇은 CLI 링크 유지, tree-sitter C 심볼 비공개 |
+- 검증 경계: Release 전체 검사, inference 라벨 제외; 최종 결과: 45/45, 79.73초
+- 검증 경계: AddressSanitizer·UndefinedBehaviorSanitizer, llama 비활성; 최종 결과: 43/43, 80.24초; 런타임 오류 보고 없음
+- 검증 경계: 별도 설치 소비자의 공개 헤더·라이브러리 사용; 최종 결과: 16/16, 8.91초
+- 검증 경계: Qwen3 8B: HTTP 직접·IPC CLI 직접·모델 Skill, inline/fork; 최종 결과: 소스 6/6, 설치본 6/6; 실제 파일 바이트와 다음 호출의 거부 확인
+- 검증 경계: Qwen3 8B: 공식 MCP SDK 1.26.0, stdio·HTTP, inline/fork; 최종 결과: 소스 4/4, 설치본 4/4; 각 전송에서 실제 파일 두 개 확인
+- 검증 경계: 설치·ABI·로더; 최종 결과: 공개 헤더 38개·문서·catalog·두 MIT 라이선스 일치; 실제 0.18 라이브러리 로딩
+- 검증 경계: 배포 실행 파일·파서 경계; 최종 결과: CLI·데몬·MCP 모두 0.18.0; 얇은 CLI 링크 유지, tree-sitter C 심볼 비공개
 
 추론을 제외한 Release 전체 검사는 모든 모델의 정확도 검사가 아니다. sanitizer는 C·C++에 address/undefined 계측을 적용하고 `ASAN_OPTIONS=malloc_context_size=0`, `UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1`로 실행했다. 초기 실패, 중간 수정 및 최종 전체 직렬 실행은 별도 로그로 보존한다.
 
@@ -1091,15 +1009,13 @@ Qwen2.5 0.5B에서는 중복 Write, 쓰기 없이 완료 응답, 요청과 다�
 
 `context: fork` 스킬을 사용자 직접 호출과 모델의 `Skill` 도구 호출에 연결했다. 선택한 에이전트 프로파일·호스트 모델 별칭을 사용하고, 부모 세션에서 한 번 치환한 본문을 부모 이력 없이 자식 대화에 저장한다. 직접 호출은 자식의 결과·상태·사용량을 부모 호출 ID로 반환한다. 모델 호출은 자식 결과를 도구 관측으로 받고 후속 턴을 진행한다. 부모 권한, 자식 도구 범위, 취소·기한·턴 한도와 자식 훅을 유지한다. 세부 계약과 참조 차이는 [Skills.md](Skills.md)에 기록한다.
 
-| 검증 경계 | 결과 |
-|---|---|
-| Release 전체 검사, inference 라벨 제외 | 직렬 42/42, 80.94초 |
-| AddressSanitizer·UndefinedBehaviorSanitizer, llama 비활성 | 40/40, 81.10초; 런타임 오류 보고 없음 |
-| 새 설치 소비자, 별도 build 및 설치 헤더·라이브러리 | 14/14, 7.30초 |
-| Qwen3 8B: HTTP 직접·IPC CLI 직접·모델 Skill 도구 | 소스 3/3, 설치본 3/3 |
-| Qwen2.5 0.5B: 공식 MCP SDK 1.26.0 stdio·HTTP | 소스 2/2, 설치본 2/2 |
-| 설치 파일과 실제 로딩 경로 | 공개 헤더 37개·문서·catalog 일치, 0.17 라이브러리 로딩 확인 |
-| CLI 의존성·버전 | iillm에 iiLocalLLM/llama/ggml 링크 없음; CLI·데몬·MCP 실행기 모두 0.17.0 |
+- 검증 경계: Release 전체 검사, inference 라벨 제외; 결과: 직렬 42/42, 80.94초
+- 검증 경계: AddressSanitizer·UndefinedBehaviorSanitizer, llama 비활성; 결과: 40/40, 81.10초; 런타임 오류 보고 없음
+- 검증 경계: 새 설치 소비자, 별도 build 및 설치 헤더·라이브러리; 결과: 14/14, 7.30초
+- 검증 경계: Qwen3 8B: HTTP 직접·IPC CLI 직접·모델 Skill 도구; 결과: 소스 3/3, 설치본 3/3
+- 검증 경계: Qwen2.5 0.5B: 공식 MCP SDK 1.26.0 stdio·HTTP; 결과: 소스 2/2, 설치본 2/2
+- 검증 경계: 설치 파일과 실제 로딩 경로; 결과: 공개 헤더 37개·문서·catalog 일치, 0.17 라이브러리 로딩 확인
+- 검증 경계: CLI 의존성·버전; 결과: iillm에 iiLocalLLM/llama/ggml 링크 없음; CLI·데몬·MCP 실행기 모두 0.17.0
 
 C++ 회귀 검사는 부모 모델 호출 생략·이력 격리, 부모 ID로 인자 치환, 본문 출처 저장, 프로파일의 background 지정에도 동기 반환, 결과·사용량 전달, 도구 범위·부모 Deny 유지, 에이전트 fallback·허가되지 않은 모델 거부, 직접 호출 중 큐 입력 보존, SubagentStop의 추가 턴 요구, 취소·기한·실패·턴 한도, 관찰자 실패와 재시작 후 자동 재실행 방지, fork 실행기 없는 호스트의 명시적 미지원 처리를 검증한다. API는 앱 인증 경계, MCP는 연결별 대화 경계와 같은 스킬 실행 경로를 검사한다.
 
@@ -1117,16 +1033,14 @@ C++ 회귀 검사는 부모 모델 호출 생략·이력 격리, 부모 ID로 �
 
 관리·실행 시 JSON/C++·프로젝트·사용자·플러그인 디렉터리·내장 정의의 프로파일 계층을 C++ 실행기에 연결했다. `Subagents::attach`는 현재 프로파일을 각 모델 턴에 반영하며, 자식 기록에는 선택한 프롬프트와 출처·파일 SHA-256을 고정한다. 호스트 모델 별칭/허용 목록, 재개 시 범위 교집합, 초기 프롬프트, 백그라운드 지정, 스킬 사전 로딩과 SubagentStart/SubagentStop 콜백을 제공한다. `agent.agents.profiles`, MCP `iiLocalLLM.agent.agents.profiles`, CLI `agent agents profiles SESSION`이 같은 구현을 사용한다. 세부 계약과 참조 차이는 [AgentProfiles.md](AgentProfiles.md)에 있다. 전체 하네스·서브에이전트·훅 영역은 **partial**이다.
 
-| 검증 경계 | 결과 |
-|---|---|
-| Release 전체 검사, inference 라벨 제외 | 최종 직렬 41/41, 57.61초 |
-| AddressSanitizer, llama 비활성 | 39/39, 76.97초 |
-| 새 설치 소비자, inference 이름 제외 | 17/17, 25.00초 |
-| C++ Qwen3 8B 위임·부모 분기·백그라운드·재개 | 소스 4/4, 설치본 4/4 |
-| 실제 파일 프로파일의 Start/Stop 훅 | 소스·설치본 각각 Start 4회, Stop 4회 |
-| 8B 실제 데몬 프로파일 실행·CLI 재개 | 소스 최종 CTest 1/1, 62.32초; 설치본 1/1, 59.01초 |
-| 공식 Python MCP의 0.5B 프로파일 실행·재개 | 소스 stdio/HTTP 2/2, 설치본 stdio/HTTP 2/2 |
-| 설치 데몬 HTTP·native IPC·CLI, 추론 없는 제어 검사 | 통과 |
+- 검증 경계: Release 전체 검사, inference 라벨 제외; 결과: 최종 직렬 41/41, 57.61초
+- 검증 경계: AddressSanitizer, llama 비활성; 결과: 39/39, 76.97초
+- 검증 경계: 새 설치 소비자, inference 이름 제외; 결과: 17/17, 25.00초
+- 검증 경계: C++ Qwen3 8B 위임·부모 분기·백그라운드·재개; 결과: 소스 4/4, 설치본 4/4
+- 검증 경계: 실제 파일 프로파일의 Start/Stop 훅; 결과: 소스·설치본 각각 Start 4회, Stop 4회
+- 검증 경계: 8B 실제 데몬 프로파일 실행·CLI 재개; 결과: 소스 최종 CTest 1/1, 62.32초; 설치본 1/1, 59.01초
+- 검증 경계: 공식 Python MCP의 0.5B 프로파일 실행·재개; 결과: 소스 stdio/HTTP 2/2, 설치본 stdio/HTTP 2/2
+- 검증 경계: 설치 데몬 HTTP·native IPC·CLI, 추론 없는 제어 검사; 결과: 통과
 
 단위 검사는 우선순위·프로젝트 상위 탐색·현재 파일 갱신·심볼릭 링크 범위·취소/용량 제한·미지원 필드·카탈로그 비공개 필드 제외·호스트 설정 검증을 포함한다. 실제 C++ 실행에서는 새 프로파일의 다음 턴 인식, 원래 프롬프트 유지, 현재 도구 제한과의 교집합, 파일이 지정한 임의 모델의 거부, 별칭 선택, 스킬의 실제 자식 세션 ID 치환, 사전 로딩 실패 시 저장소 정리와 background 지정도 확인했다. 추가 스킬 권한이나 미지원 설정을 조용히 허용하지 않는다.
 
@@ -1150,17 +1064,15 @@ Start 훅 안에서 자식 목록을 조회해 소유자 잠금과의 교착이 
 
 기존 Engine 위에 별도 자식 대화 실행, 도구·모델 범위 제한, 동기·백그라운드 실행, 명시적 부모 컨텍스트 분기, 자식 재개, 취소·기한, 결과 조회와 완료 알림을 추가했다. 인증 API·native IPC·HTTP·CLI·MCP에서 같은 실행기를 사용한다. 추가 생산 의존성과 Python 실행기는 없으며 기존 Qt·C++ Model/Service·도구·세션·입력 큐를 재사용한다. EngineOptions·ToolContext·ApiOptions 확장에 따라 ABI는 0.15이고 소비자를 다시 빌드한다. 전체 하네스와 subagents의 상태는 **partial**이다.
 
-| 검증 | 관측 결과 |
-|---|---|
-| Release 전체 빌드·inference 라벨 제외 CTest | **40/40 통과**, 73.85초 |
-| ASan·UBSan, llama 비활성 Debug | **38/38 통과**, 81.08초. `ASAN_OPTIONS=malloc_context_size=0` |
-| 새 설치 소비자, 이름 끝의 inference 제외 | **17/17 통과**, 33.07초 |
-| 소스 Qwen3 8B 실제 추론 | **1/1 통과**, 102.31초. 부모 위임·분기·백그라운드·재개 네 흐름 |
-| 설치본 Qwen3 8B 실제 추론 | 독립 소비자 **종료 코드 0**, 87.21초. 같은 네 흐름 |
-| 공식 MCP stdio·HTTP, Qwen2.5 0.5B | 소스 **2/2**, 설치본 **2/2 통과**. 자식의 실제 Read·변경된 파일 재조회·완료 알림 확인 |
-| 설치 API·CLI·공식 MCP, 추론 없는 세 경로 | **3/3 통과** |
-| 설치 API·CLI, Qwen2.5 0.5B 자식 추론 | **0/1 통과**. 자식 구조화 응답이 512토큰 한도에서 미완료, `protocol_error`, 실제 도구 호출 0회 |
-| 설치 파일·ABI·로더 | 공개 헤더 36개, 문서·카탈로그, 소스/설치 라이브러리 SHA-256·UUID 일치. 실제 stage 라이브러리 로딩과 얇은 CLI 링크 확인 |
+- 검증: Release 전체 빌드·inference 라벨 제외 CTest; 관측 결과: **40/40 통과**, 73.85초
+- 검증: ASan·UBSan, llama 비활성 Debug; 관측 결과: **38/38 통과**, 81.08초. `ASAN_OPTIONS=malloc_context_size=0`
+- 검증: 새 설치 소비자, 이름 끝의 inference 제외; 관측 결과: **17/17 통과**, 33.07초
+- 검증: 소스 Qwen3 8B 실제 추론; 관측 결과: **1/1 통과**, 102.31초. 부모 위임·분기·백그라운드·재개 네 흐름
+- 검증: 설치본 Qwen3 8B 실제 추론; 관측 결과: 독립 소비자 **종료 코드 0**, 87.21초. 같은 네 흐름
+- 검증: 공식 MCP stdio·HTTP, Qwen2.5 0.5B; 관측 결과: 소스 **2/2**, 설치본 **2/2 통과**. 자식의 실제 Read·변경된 파일 재조회·완료 알림 확인
+- 검증: 설치 API·CLI·공식 MCP, 추론 없는 세 경로; 관측 결과: **3/3 통과**
+- 검증: 설치 API·CLI, Qwen2.5 0.5B 자식 추론; 관측 결과: **0/1 통과**. 자식 구조화 응답이 512토큰 한도에서 미완료, `protocol_error`, 실제 도구 호출 0회
+- 검증: 설치 파일·ABI·로더; 관측 결과: 공개 헤더 36개, 문서·카탈로그, 소스/설치 라이브러리 SHA-256·UUID 일치. 실제 stage 라이브러리 로딩과 얇은 CLI 링크 확인
 
 설치 통신 검사는 합계 **5/6**이다. Release 표는 전체 추론 검사의 통과를 뜻하지 않는다. Sanitizer는 할당·해제 스택 이력을 끈 조건이며 ASan·UBSan 계측은 유지한다. 마지막에 실제 Bash 정리 검사에 데스크톱 POSIX 조건을 명시한 뒤 Release·Sanitizer의 해당 검사도 각각 1/1 통과했다. macOS에서 실행하는 내용은 같고 생산 코드와 라이브러리는 바뀌지 않았다. Windows·모바일 실행을 검증한 것은 아니다.
 
@@ -1186,18 +1098,16 @@ API 검사는 인증된 두 클라이언트의 자식 ID·부모 대화 격리, 
 
 `SKILL.md`의 제한된 탐색·YAML 메타데이터·리터럴 인자 치환·인라인 대화 주입을 C++로 구현했다. 직접 사용자 호출과 모델의 `Skill` 도구 호출을 구분하며, 호출 당시 본문·경로·SHA-256을 세션에 보존한다. 같은 턴의 도구 결과를 모두 짝지은 후 본문을 주입하고, 저장 직후 중단되면 이미 커밋된 결과에서 누락된 본문을 한 번 복원한다. 인증 API·native IPC·HTTP·CLI·MCP에 목록과 직접 호출을 연결했다. 기존 Qt와 libyaml 0.2.5를 재사용하며 새 생산 의존성이나 Python 실행기를 추가하지 않았다. 공개 `EngineOptions`·`RunRequest` 레이아웃 변경에 따라 ABI는 0.14이며 소비자를 다시 빌드한다.
 
-| 검증 | 관측 결과 |
-|---|---|
-| Release 전체 빌드·inference 라벨 제외 CTest | **39/39 통과**, 79.00초 |
-| ASan·UBSan, llama 비활성 Debug | **37/37 통과**, 69.86초. `ASAN_OPTIONS=malloc_context_size=0` |
-| 새 설치 소비자, 이름 끝의 inference 제외 | **16/16 통과**, 33.95초 |
-| 소스 Qwen3 8B 스킬 실제 추론 | **1/1 통과**, 63.49초. 직접 호출·모델 호출 두 흐름 |
-| 설치본 Qwen3 8B 스킬 실제 추론 | 독립 소비자 **종료 코드 0**, 68.01초. 직접 호출·모델 호출 두 흐름 |
-| 소스·설치본 Qwen2.5 0.5B 스킬 실제 추론 | 각각 **0/1 통과**. 직접 호출 성공, 모델 호출 반복으로 실패 |
-| 설치 API·CLI·공식 MCP stdio/HTTP | **6/6 통과**. 모델 없는 세 경로와 실제 모델을 쓰는 세 경로 |
-| 설치 파일·ABI·로더 | 공개 헤더 35개, 문서·카탈로그, 바이너리 SHA-256·UUID 일치. 실제 stage 라이브러리 로딩 및 얇은 CLI 링크 확인 |
+- 검증: Release 전체 빌드·inference 라벨 제외 CTest; 관측 결과: **39/39 통과**, 79.00초
+- 검증: ASan·UBSan, llama 비활성 Debug; 관측 결과: **37/37 통과**, 69.86초. `ASAN_OPTIONS=malloc_context_size=0`
+- 검증: 새 설치 소비자, 이름 끝의 inference 제외; 관측 결과: **16/16 통과**, 33.95초
+- 검증: 소스 Qwen3 8B 스킬 실제 추론; 관측 결과: **1/1 통과**, 63.49초. 직접 호출·모델 호출 두 흐름
+- 검증: 설치본 Qwen3 8B 스킬 실제 추론; 관측 결과: 독립 소비자 **종료 코드 0**, 68.01초. 직접 호출·모델 호출 두 흐름
+- 검증: 소스·설치본 Qwen2.5 0.5B 스킬 실제 추론; 관측 결과: 각각 **0/1 통과**. 직접 호출 성공, 모델 호출 반복으로 실패
+- 검증: 설치 API·CLI·공식 MCP stdio/HTTP; 관측 결과: **6/6 통과**. 모델 없는 세 경로와 실제 모델을 쓰는 세 경로
+- 검증: 설치 파일·ABI·로더; 관측 결과: 공개 헤더 35개, 문서·카탈로그, 바이너리 SHA-256·UUID 일치. 실제 stage 라이브러리 로딩 및 얇은 CLI 링크 확인
 
-이 Release 범위는 전체 추론 검사의 통과를 뜻하지 않는다. 이번 변경과 직접 관련된 실제 모델 검사는 위 표에 따로 기록했다. Sanitizer는 할당·해제 스택 이력을 끈 조건이며 ASan·UBSan 계측은 유지한다. 기존 Task·입력 큐·다른 모델의 수락 검사 결과는 이번 실행으로 갱신하지 않는다.
+이 Release 범위는 전체 추론 검사의 통과를 뜻하지 않는다. 이번 변경과 직접 관련된 실제 모델 검사는 위 목록에 따로 기록했다. Sanitizer는 할당·해제 스택 이력을 끈 조건이며 ASan·UBSan 계측은 유지한다. 기존 Task·입력 큐·다른 모델의 수락 검사 결과는 이번 실행으로 갱신하지 않는다.
 
 스킬 단위 검사는 10개 동작 사례이며 Qt 초기화·정리를 포함해 12 passed이다. 중복 이름·canonical 경로 우선순위, 다음 탐색의 파일 변경 반영, 호출 주체별 제한, 미지원 실행 속성, 잘못된 YAML·UTF-8·자원 한도·취소, 경로 이탈, 리터럴 인자 치환을 검사했다. 엔진 검사는 같은 턴 결과의 순서, 재시작·분기의 원본 보존, 관찰자 오류 뒤 한 번 복원, 압축 뒤 중복 주입 방지, 다른 도구가 스킬 메타데이터를 흉내 내는 경우를 포함한다. API·MCP 검사는 앱·연결별 대화 격리와 목록에 본문을 넣지 않는 계약, 호스트 비활성화, 큐에서 미지원 스킬 필드 거절을 확인한다.
 
@@ -1207,7 +1117,7 @@ Qwen3 8B Q4_K_M 가중치는 5,027,783,488 bytes, SHA-256 `d98cdcbd03e17ce476814
 
 0.5B의 직접 호출은 실제 파일을 읽고 값을 최종 답에 포함했다. 모델 호출 경로는 `Skill`을 반복 호출하고 `Read`를 수행하지 않아 턴 한도에 도달했다. 이미 로딩된 스킬이라는 표시와 간결한 도구 결과를 적용한 뒤에도 소스·설치본에서 같은 실패를 관측했다. 이 실패 검사를 유지하며 작은 모델의 일반적인 스킬 실행 신뢰성을 보증하지 않는다. 최초 직접 호출에서는 스킬 리소스 디렉터리를 작업 디렉터리로 오해해 존재하지 않는 경로를 읽었다. 주입 메시지에 두 디렉터리와 도구의 상대 경로 기준을 명확히 한 뒤 직접 호출이 통과했다. 난수 값이나 필수 `Read` 조건을 프롬프트·호스트 답변으로 대체하지 않았다.
 
-첫 회귀 묶음은 Release 38/39, Sanitizer 37/37이었다. Release의 `iiLocalLLM.mcp_official`은 기본 10초의 initialize 기한을 넘겨 실패했고, 위 표의 마지막 직렬 검사에서는 통과했다. 기존 간헐 초기화 지연의 근본 원인이 해결됐다고 해석하지 않는다. 새 API 단위 시험의 초기 충돌은 임시 JSON 객체에서 얻은 `QJsonValueRef`의 수명 문제를 `.value()` 복사로 고쳤다. 당시 ASan 대조에서는 충돌이 재현되지 않았다. YAML 구분자 뒤 공백·탭이 있으면 frontmatter를 본문으로 취급해 호출 제한 필드를 놓치는 경우도 새 시험으로 실패를 재현한 후 수정했다. 첫 설치 API 실제 모델 검사는 추가된 스킬 세션까지 성공했지만 마지막 세션 수를 3으로 기대해 실패했으며, 실제 4개 세션을 검사하도록 시험을 바로잡았다. 이 시험 작성 오류들을 제품의 추론 실패와 구분한다.
+첫 회귀 묶음은 Release 38/39, Sanitizer 37/37이었다. Release의 `iiLocalLLM.mcp_official`은 기본 10초의 initialize 기한을 넘겨 실패했고, 위 목록의 마지막 직렬 검사에서는 통과했다. 기존 간헐 초기화 지연의 근본 원인이 해결됐다고 해석하지 않는다. 새 API 단위 시험의 초기 충돌은 임시 JSON 객체에서 얻은 `QJsonValueRef`의 수명 문제를 `.value()` 복사로 고쳤다. 당시 ASan 대조에서는 충돌이 재현되지 않았다. YAML 구분자 뒤 공백·탭이 있으면 frontmatter를 본문으로 취급해 호출 제한 필드를 놓치는 경우도 새 시험으로 실패를 재현한 후 수정했다. 첫 설치 API 실제 모델 검사는 추가된 스킬 세션까지 성공했지만 마지막 세션 수를 3으로 기대해 실패했으며, 실제 4개 세션을 검사하도록 시험을 바로잡았다. 이 시험 작성 오류들을 제품의 추론 실패와 구분한다.
 
 설치 API 검사는 스킬 목록을 HTTP·native IPC·일반 RPC CLI·사용자용 CLI에서 대조하고 다른 앱의 세션 접근 거절 및 실패 실행의 종료 코드 1을 확인했다. 실제 모델 검사에서는 사용자용 CLI의 스킬 호출 뒤 파일 값과 저장된 스킬 메타데이터를 확인했다. 공식 Python MCP 1.26.0의 stdio·HTTP 검사도 `iiLocalLLM.agent.skills.list`와 `iiLocalLLM.agent.run`의 직접 스킬 인자를 사용해 실제 `Read`와 난수 관측을 확인했다. 실제 Society·Dreamscapes UI에서 스킬을 사용하는 제품 검증은 아직 수행하지 않았다.
 
@@ -1219,16 +1129,14 @@ Qwen3 8B Q4_K_M 가중치는 5,027,783,488 bytes, SHA-256 `d98cdcbd03e17ce476814
 
 C++ `mcp::RequestTimeoutError`에 요청 메서드·적용 기한·단조 시계 경과 시간·전송 계층 제출 여부를 보존했다. 기존 ErrorCode::Timeout 처리는 유지한다. 연결 관리자의 실패 상태는 connect/discover_tools 단계와 해당 단계의 경과 시간을 제공하고 로컬 RPC 시간 초과인 경우에만 request_timeout을 덧붙인다. 성공하면 이전 실패 정보를 지운다. 기본 기한 10초를 유지하며, 이 변경은 재현된 간헐 실패를 해결했다는 뜻이 아니다. Qt와 기존 C++ 계층을 재사용했고 새 생산 의존성이나 Python 런타임을 도입하지 않았다. 공개 오류 형식은 추가했으며 기존 구조체 레이아웃과 SOVERSION 0.13은 유지한다. 서버 정의의 initializeTimeoutMs·requestTimeoutMs로 호스트 기본값을 개별 재정의하며, ms 단위 양의 32비트 정수만 연결 전에 허용한다. 기한 변경은 reload에서 새 연결에 반영하고 삭제하면 호스트 설정을 복원한다.
 
-| 검증 | 관측 결과 |
-|---|---|
-| Release 전체 빌드·비추론 CTest | **38/38 통과**, 52.03초 |
-| ASan·UBSan 전체 | **36/36 통과**, 62.37초 |
-| 새 설치 소비자, inference 이름 제외 | **15/15 통과**, 31.25초 |
-| 소스 configured MCP 실제 추론 | **1/1 통과**, 7.18초 |
-| 설치본 configured MCP 실제 추론 | **1/1 통과**, 7.20초 |
-| 설치 API·CLI·공식 MCP stdio/HTTP | **3/3 통과** |
+- 검증: Release 전체 빌드·비추론 CTest; 관측 결과: **38/38 통과**, 52.03초
+- 검증: ASan·UBSan 전체; 관측 결과: **36/36 통과**, 62.37초
+- 검증: 새 설치 소비자, inference 이름 제외; 관측 결과: **15/15 통과**, 31.25초
+- 검증: 소스 configured MCP 실제 추론; 관측 결과: **1/1 통과**, 7.18초
+- 검증: 설치본 configured MCP 실제 추론; 관측 결과: **1/1 통과**, 7.20초
+- 검증: 설치 API·CLI·공식 MCP stdio/HTTP; 관측 결과: **3/3 통과**
 
-실패 기록: 이 표의 실행에서는 없음. 기한 필드 추가 후 최초 검사는 Release 36/38·Sanitizer 35/36였으며 수정 전 회귀의 프로세스 시작/RPC 구분 실패가 양쪽에 있었다. Release agent_transport의 세션 생성도 기존 HTTP 기한을 넘어 실패했다. 수정 후 단독 대조는 Release 2/2·Sanitizer 2/2였으며 위 표의 마지막 직렬 검사와 별도 결과이다. HTTP 제품 기한은 바꾸지 않았다. 이번 Release CTest는 inference 라벨을 제외한 범위이며 전체 59개 검사 통과로 해석하지 않는다. Sanitizer는 llama 비활성 Debug와 `ASAN_OPTIONS=malloc_context_size=0` 조건이며 할당·해제 스택 이력은 꺼져 있다. 이전 0.13.1의 모델 실패 기록은 아래에 유지한다. 이번에 다시 실행하지 않은 Qwen3 입력 큐·Task 등 모델 검사의 결과를 갱신하지 않는다.
+실패 기록: 이 목록의 실행에서는 없음. 기한 필드 추가 후 최초 검사는 Release 36/38·Sanitizer 35/36였으며 수정 전 회귀의 프로세스 시작/RPC 구분 실패가 양쪽에 있었다. Release agent_transport의 세션 생성도 기존 HTTP 기한을 넘어 실패했다. 수정 후 단독 대조는 Release 2/2·Sanitizer 2/2였으며 위 목록의 마지막 직렬 검사와 별도 결과이다. HTTP 제품 기한은 바꾸지 않았다. 이번 Release CTest는 inference 라벨을 제외한 범위이며 전체 59개 검사 통과로 해석하지 않는다. Sanitizer는 llama 비활성 Debug와 `ASAN_OPTIONS=malloc_context_size=0` 조건이며 할당·해제 스택 이력은 꺼져 있다. 이전 0.13.1의 모델 실패 기록은 아래에 유지한다. 이번에 다시 실행하지 않은 Qwen3 입력 큐·Task 등 모델 검사의 결과를 갱신하지 않는다.
 
 initializeTimeoutMs=300을 지정한 응답 없는 loopback HTTP MCP 서버를 새 설치 daemon에 연결한 별도 시험에서는 인증된 HTTP·native IPC·CLI 세 경로의 실패 정보가 일치했다. 실제 단계 경과 시간은 315ms, initialize RPC 기한은 300ms, 경과 시간은 303ms, submitted=true였다. 인증 없는 HTTP 조회는 401로 거부됐고 토큰은 응답과 daemon 로그에 없었다. 이 시험은 모델을 로드하지 않는다. 증거는 build/mcp-deadlines-failure-wire-result.json이다. 기한 필드 추가 전 진단 설치본에서는 기본 10,000ms·요청 경과 10,011ms·단계 경과 10,029ms도 같은 세 경로에서 관측했다. 그 기록은 build/mcp-diagnostics-failure-wire-result.json에 보존한다.
 
@@ -1250,13 +1158,11 @@ TDD의 초기화·일반 stdio 요청·HTTP 요청·관리자 단계 진단 4개
 
 ServiceModel이 도구의 text만 모델에 전달해 data를 누락하던 결함을 수정했다. 이제 tool content는 text·data·is_error를 담은 JSON 관측이며 구조화 결과만 있는 앱 도구, 부분 읽기·검색 잘림·셸 종료 코드·중단 여부가 모델 입력에 포함된다. 원문 공백·줄바꿈·따옴표와 중첩 값은 보존하고 Message.metadata는 제외하며 도구가 data 안에 포함한 metadata 값은 보존한다. 측정과 생성이 같은 변환을 사용하여 구조화 결과가 실제 컨텍스트 예산에 반영된다. 기존 Qt JSON과 C++ 어댑터를 사용하며 새 생산 의존성은 없다.
 
-| 검증 | 관측 결과 |
-|---|---|
-| Release 전체 빌드·CTest | 빌드 성공, **54/59 통과**, 742.57초 |
-| ASan·UBSan 전체 | llama 비활성 Debug **36/36 통과**, 92.79초. ASAN_OPTIONS=malloc_context_size=0 |
-| 새 설치 소비자 | observation-stage 및 observation-consumer/build, **23/25 통과**, 516.98초 |
-| 설치 API·CLI·공식 MCP | 5/5 통과. API·CLI 35개 조건 및 Python MCP 1.26.0 stdio/HTTP 왕복 |
-| 설치·로더 | 공개 헤더 34개 일치, 소스/설치 라이브러리 SHA-256·UUID 일치, 실제 0.13.1 stage 로드, 세 실행 파일 버전과 얇은 CLI 링크 확인 |
+- 검증: Release 전체 빌드·CTest; 관측 결과: 빌드 성공, **54/59 통과**, 742.57초
+- 검증: ASan·UBSan 전체; 관측 결과: llama 비활성 Debug **36/36 통과**, 92.79초. ASAN_OPTIONS=malloc_context_size=0
+- 검증: 새 설치 소비자; 관측 결과: observation-stage 및 observation-consumer/build, **23/25 통과**, 516.98초
+- 검증: 설치 API·CLI·공식 MCP; 관측 결과: 5/5 통과. API·CLI 35개 조건 및 Python MCP 1.26.0 stdio/HTTP 왕복
+- 검증: 설치·로더; 관측 결과: 공개 헤더 34개 일치, 소스/설치 라이브러리 SHA-256·UUID 일치, 실제 0.13.1 stage 로드, 세 실행 파일 버전과 얇은 CLI 링크 확인
 
 Release 실패: `iiLocalLLM.mcp_official` · `iiLocalLLM.tasks_inference` · `iiLocalLLM.tasks_catalog_thinking_control` · `iiLocalLLM.configured_mcp_inference` · `iiLocalLLM.discovery_inference`. 설치 소비자 실패: `iiLocalLLM.installed_tasks_inference` · `iiLocalLLM.installed_discovery_inference`. Sanitizer 실패: 없음. 단독 대조를 전체 검사 결과에 합치지 않는다. ASAN_OPTIONS는 할당·해제 스택 이력을 끄는 이전 검증 조건이며 ASan·UBSan 계측 자체는 유지한다. 기본 ASan 설정의 통과로 해석하지 않는다.
 
@@ -1290,15 +1196,13 @@ TDD에서는 구조화 결과 누락과 그 데이터가 토큰 측정에서 제
 
 C++ `InputQueue`에 대화별 prompt/notification 저장, now/next/later 우선순위와 같은 종류의 묶음 전달을 구현했다. Engine은 현재 모델·도구 연산의 취소와 전체 실행 취소를 구분하며 미완료 도구 결과를 중단 기록으로 짝지은 뒤 후속 입력을 처리한다. 인증 API·native IPC·HTTP·CLI·MCP를 연결했고 유휴 큐는 명시적 runQueued로 시작한다. Qt의 QLockFile·QSaveFile과 기존 C++ 실행 계층을 재사용하며 새 생산 의존성은 없다.
 
-| 검증 | 관측 결과 |
-|---|---|
-| Release 전체 빌드·CTest | 빌드 성공, **53/59 통과**, 752.05초. 기존 모델 검사 포함 |
-| ASan·UBSan 전체 | llama 비활성 Debug **35/36 통과**, 95.50초. 아래 명시적 실행 조건 |
-| sanitizer 실패 항목 단독 대조 | **1/1 통과**, 2.05초. 전체 결과와 별도 |
-| 새 설치 소비자 | input-stage와 input-consumer/build에서 **20/25 통과**, 457.30초 |
-| 실제 Qwen3 8B 입력 큐 | 소스 실패, 65.35초, 설치본 실패, 65.57초. next/now의 실제 호출·프로세스·최종 답을 함께 판정 |
-| 설치 API·CLI·공식 MCP | 5/5 통과. API·CLI 35개 조건, 공식 Python MCP 1.26.0 stdio/HTTP 입력 제어와 기존 서버 동작 |
-| 설치·ABI·로더 | 공개 헤더 34개 일치, 소스/설치 라이브러리 SHA-256·UUID 일치, 실제 0.13.0 stage 로드, 세 실행 파일 버전 확인 및 얇은 iillm 링크 검사 |
+- 검증: Release 전체 빌드·CTest; 관측 결과: 빌드 성공, **53/59 통과**, 752.05초. 기존 모델 검사 포함
+- 검증: ASan·UBSan 전체; 관측 결과: llama 비활성 Debug **35/36 통과**, 95.50초. 아래 명시적 실행 조건
+- 검증: sanitizer 실패 항목 단독 대조; 관측 결과: **1/1 통과**, 2.05초. 전체 결과와 별도
+- 검증: 새 설치 소비자; 관측 결과: input-stage와 input-consumer/build에서 **20/25 통과**, 457.30초
+- 검증: 실제 Qwen3 8B 입력 큐; 관측 결과: 소스 실패, 65.35초, 설치본 실패, 65.57초. next/now의 실제 호출·프로세스·최종 답을 함께 판정
+- 검증: 설치 API·CLI·공식 MCP; 관측 결과: 5/5 통과. API·CLI 35개 조건, 공식 Python MCP 1.26.0 stdio/HTTP 입력 제어와 기존 서버 동작
+- 검증: 설치·ABI·로더; 관측 결과: 공개 헤더 34개 일치, 소스/설치 라이브러리 SHA-256·UUID 일치, 실제 0.13.0 stage 로드, 세 실행 파일 버전 확인 및 얇은 iillm 링크 검사
 
 Release 실패는 `iiLocalLLM.tasks_inference` · `iiLocalLLM.tasks_catalog_inference` · `iiLocalLLM.tasks_catalog_discovery` · `iiLocalLLM.input_queue_inference` · `iiLocalLLM.configured_mcp_inference` · `iiLocalLLM.discovery_inference`이다. 설치 소비자 실패는 `iiLocalLLM.installed_tasks_inference` · `iiLocalLLM.installed_tasks_discovery` · `iiLocalLLM.installed_input_queue_inference` · `iiLocalLLM.installed_configured_mcp_inference` · `iiLocalLLM.installed_discovery_inference`이다. 기존 모델·전송 실패와 이번 입력 큐 검사의 결과를 분리하며 단독 통과를 전체 실행의 통과로 합치지 않는다.
 
@@ -1334,18 +1238,16 @@ llama 원본은 CMake에 고정된 5202104b59ada9005db079eea43882a2b7bf5802 아�
 
 llama.cpp 모델 로딩의 `options.enable_thinking` boolean을 기존 네이티브 Jinja 입력에 연결했다. 명시적 설정은 일반 text/chat과 구조화 conversation에 함께 적용한다. 옵션을 생략하면 기존 동작을 유지한다. 에이전트가 추론 내용만 받았을 때는 빈 응답과 구분하는 `protocol_error`를 반환한다. 기존 C++ llama.cpp 의존성을 재사용하며 가중치·템플릿 원본 수정이나 새 Python 추론 단계는 없다.
 
-| 검증 | 최종 관측 결과 |
-|---|---|
-| Release 전체 빌드·CTest | 빌드 성공, **50/55 통과**, 717.29초. 기존 모델 검사도 그대로 포함 |
-| Release MCP 연결 실패의 단독 대조 | **2/2 통과**, 97.36초. 전체 실행과 별도 관측 |
-| ASan·UBSan 전체 | llama 비활성 Debug **32/33 통과**, 127.92초. 공식 MCP stdio 초기화 시간 초과 1건은 아래에 구분 |
-| 해당 sanitizer 단독 대조 | **1/1 통과**, 1.11초. 전체 실행의 실패를 통과로 덮어쓰지 않음 |
-| 새 설치 소비자 | `thinking-stage`와 `thinking-consumer/build`에서 **20/23 통과**, 362.50초 |
-| 실제 Qwen3 8B 지연 Task 도구 | 소스 통과, 68.15초, 설치본 통과, 67.42초. ToolSearch 후 실제 조회·생성·수정 및 저장 값 검증 |
-| 실제 Qwen3 8B 지연 MCP 도구 | 소스 전체 실패, 67.99초, 연결 실패 후 별도 대조 통과, 80.32초. 설치본 통과, 60.02초. 통과한 각 실행의 고정/임의 파일 값 두 대화에서 검색·원격 호출·진행 이벤트·최종 값·호출/결과 쌍 검증 |
-| 네이티브 템플릿 계약 | 실제 llama runtime의 제어용 Jinja fixture로 boolean 타입, 명시적 true/false, 생략 기본값 및 두 프롬프트 경로 검사. 모델 응답 생성 없이 입력 토큰을 검증 |
-| 설치 API·CLI·공식 MCP | 3/3 통과. API·CLI 28개 조건, 실제 daemon/얇은 CLI 및 공식 MCP Python 1.26.0의 stdio/HTTP 왕복 |
-| 설치·로더 | 소스/설치 라이브러리 SHA-256·UUID `0A1D0C46-8200-3C8A-96BA-213B0D8C5A52` 일치. 실제 0.12.1 stage 로드, 세 실행 파일 0.12.1, iillm의 추론 라이브러리 미링크 확인 |
+- 검증: Release 전체 빌드·CTest; 최종 관측 결과: 빌드 성공, **50/55 통과**, 717.29초. 기존 모델 검사도 그대로 포함
+- 검증: Release MCP 연결 실패의 단독 대조; 최종 관측 결과: **2/2 통과**, 97.36초. 전체 실행과 별도 관측
+- 검증: ASan·UBSan 전체; 최종 관측 결과: llama 비활성 Debug **32/33 통과**, 127.92초. 공식 MCP stdio 초기화 시간 초과 1건은 아래에 구분
+- 검증: 해당 sanitizer 단독 대조; 최종 관측 결과: **1/1 통과**, 1.11초. 전체 실행의 실패를 통과로 덮어쓰지 않음
+- 검증: 새 설치 소비자; 최종 관측 결과: `thinking-stage`와 `thinking-consumer/build`에서 **20/23 통과**, 362.50초
+- 검증: 실제 Qwen3 8B 지연 Task 도구; 최종 관측 결과: 소스 통과, 68.15초, 설치본 통과, 67.42초. ToolSearch 후 실제 조회·생성·수정 및 저장 값 검증
+- 검증: 실제 Qwen3 8B 지연 MCP 도구; 최종 관측 결과: 소스 전체 실패, 67.99초, 연결 실패 후 별도 대조 통과, 80.32초. 설치본 통과, 60.02초. 통과한 각 실행의 고정/임의 파일 값 두 대화에서 검색·원격 호출·진행 이벤트·최종 값·호출/결과 쌍 검증
+- 검증: 네이티브 템플릿 계약; 최종 관측 결과: 실제 llama runtime의 제어용 Jinja fixture로 boolean 타입, 명시적 true/false, 생략 기본값 및 두 프롬프트 경로 검사. 모델 응답 생성 없이 입력 토큰을 검증
+- 검증: 설치 API·CLI·공식 MCP; 최종 관측 결과: 3/3 통과. API·CLI 28개 조건, 실제 daemon/얇은 CLI 및 공식 MCP Python 1.26.0의 stdio/HTTP 왕복
+- 검증: 설치·로더; 최종 관측 결과: 소스/설치 라이브러리 SHA-256·UUID `0A1D0C46-8200-3C8A-96BA-213B0D8C5A52` 일치. 실제 0.12.1 stage 로드, 세 실행 파일 0.12.1, iillm의 추론 라이브러리 미링크 확인
 
 기존 조건의 원인을 별도 C++ Runtime 관측기로 재현했다. 첫 모델 출력은 닫힌 추론 구간 뒤의 ToolSearch였고 파싱된 호출을 실제 수행했다. 다음 입력에는 TaskGet과 ToolSearch 정의가 들어갔지만, 다음 출력은 `<think>` 뒤에 닫는 `</think>` 없이 TaskGet 모양의 JSON을 포함했다. 네이티브 파서는 그 문자열을 reasoning으로 반환하고 실행 가능한 호출은 반환하지 않았다. 따라서 이전 기록의 “빈 모델 턴”은 호출을 아예 생성하지 않았다는 뜻이 아니라 ServiceModel이 실행할 응답이 없었다는 뜻이다. 원문은 `build/discovery-diagnosis/build/native-trace.jsonl`과 `baseline.log`에 보존한다.
 
@@ -1371,15 +1273,13 @@ sanitizer는 `ASAN_OPTIONS=malloc_context_size=0`을 명시했다. 아래 0.12.0
 
 C++ `ShellTasks`에 실제 백그라운드 Bash, TaskOutput·TaskStop·ShellTaskList, 소유 대화 격리, 원시 출력 보존·바이트 페이징, 시간/출력/동시 실행 상한과 정상 종료·재시작 복구를 구현했다. 매 모델 턴의 현재 상태, 인증된 HTTP/native IPC, 얇은 CLI와 MCP에 연결한다. 기존 Qt QProcess·QLockFile·QSaveFile과 표준 C++ 스레드를 재사용하며 생산 Python 실행기나 새 런타임 의존성을 추가하지 않았다.
 
-| 검증 | 최종 관측 결과 |
-|---|---|
-| Release 전체 빌드·CTest | 빌드 성공, **49/52 통과**, 370.22초. 실패 항목은 아래에 그대로 기록 |
-|ASan·UBSan| llama 비활성 Debug 전체 **33/33 통과**, 67.15초. 아래의 명시적 ASan 실행 조건 적용 |
-| 셸 C++ 회귀 | 실제 프로세스와 자식 그룹 종료, 완료/중단 중 최종 출력, 조회만 취소, 시간/출력/용량 제한, 세션 격리, 파일 보호·페이지화, 손상 거부·복구, 비정상 종료 코드의 null 처리. 9개 동작 사례 |
-| 새 설치 소비자 | 별도 `shell-stage`와 `shell-consumer/build`에서 **17/20 통과**, 232.28초. 설치된 C++ 셸 실행·출력·중단·재시작 기록 포함 |
-| 설치된 API·CLI·공식 MCP | **3/3 통과**. API·CLI 28개 수락 조건. 공식 Python MCP 1.26.0의 stdio/HTTP에서 16개 도구, 백그라운드 시작·출력·중단, 연결 격리와 호스트 비활성화 확인 |
-| 실제 Qwen3 8B 셸 실행 | 소스 **통과, 62.91초**. 설치본 **통과, 62.87초**. 아래 eager 조건에서 실제 Bash→TaskOutput→임의 파일 값 답변 확인 |
-| 설치·ABI·로더 | 실제 `shell-stage/lib/libiiLocalLLM.0.12.0.dylib` 로드. 소스/설치 UUID `302A6AC5-F8FA-35F1-B279-35A1B78A442A` 및 SHA-256 일치. daemon·CLI·MCP 버전 0.12.0. iillm은 iiLocalLLM/llama/ggml을 링크하지 않음 |
+- 검증: Release 전체 빌드·CTest; 최종 관측 결과: 빌드 성공, **49/52 통과**, 370.22초. 실패 항목은 아래에 그대로 기록
+- 검증: ASan·UBSan; 최종 관측 결과: llama 비활성 Debug 전체 **33/33 통과**, 67.15초. 아래의 명시적 ASan 실행 조건 적용
+- 검증: 셸 C++ 회귀; 최종 관측 결과: 실제 프로세스와 자식 그룹 종료, 완료/중단 중 최종 출력, 조회만 취소, 시간/출력/용량 제한, 세션 격리, 파일 보호·페이지화, 손상 거부·복구, 비정상 종료 코드의 null 처리. 9개 동작 사례
+- 검증: 새 설치 소비자; 최종 관측 결과: 별도 `shell-stage`와 `shell-consumer/build`에서 **17/20 통과**, 232.28초. 설치된 C++ 셸 실행·출력·중단·재시작 기록 포함
+- 검증: 설치된 API·CLI·공식 MCP; 최종 관측 결과: **3/3 통과**. API·CLI 28개 수락 조건. 공식 Python MCP 1.26.0의 stdio/HTTP에서 16개 도구, 백그라운드 시작·출력·중단, 연결 격리와 호스트 비활성화 확인
+- 검증: 실제 Qwen3 8B 셸 실행; 최종 관측 결과: 소스 **통과, 62.91초**. 설치본 **통과, 62.87초**. 아래 eager 조건에서 실제 Bash→TaskOutput→임의 파일 값 답변 확인
+- 검증: 설치·ABI·로더; 최종 관측 결과: 실제 `shell-stage/lib/libiiLocalLLM.0.12.0.dylib` 로드. 소스/설치 UUID `302A6AC5-F8FA-35F1-B279-35A1B78A442A` 및 SHA-256 일치. daemon·CLI·MCP 버전 0.12.0. iillm은 iiLocalLLM/llama/ggml을 링크하지 않음
 
 최종 Release 실패는 `iiLocalLLM.tasks_inference`, `iiLocalLLM.tasks_catalog_discovery`, `iiLocalLLM.discovery_inference`이다. 설치 소비자 실패는 `iiLocalLLM.installed_tasks_inference`, `iiLocalLLM.installed_tasks_discovery`, `iiLocalLLM.installed_discovery_inference`이다. 전체 결과와 별도 재실행은 서로 다른 관측이며 합쳐서 전체 통과로 표시하지 않는다. 모델별 실제 도구 실행과 의도한 저장 값·출력 소비를 검증하며, 잘못된 답이나 빈 모델 턴을 호스트가 대신 만들어 통과시키지 않는다.
 
@@ -1403,16 +1303,14 @@ TDD에서는 공개 헤더 부재, 손상된 종료 코드의 재수용, API 대
 
 C++ `TaskStore`에 일곱 작업·Todo 도구, 양방향 의존 관계의 원자적 갱신·삭제, 순환 검사, 담당자 선점, revision 충돌 검사와 재시작 보존을 구현했다. Engine의 현재 작업 컨텍스트와 게시 전 TaskCreated/TaskCompleted 훅, 인증된 HTTP/native IPC, 얇은 CLI 및 MCP 서버에 연결했다. Qt의 잠금·원자적 파일 저장과 기존 JSON Schema/ToolRunner를 재사용하며 새 생산 의존성은 없다.
 
-| 검증 | 최종 관측 결과 |
-|---|---|
-| Release 전체 빌드·CTest | 빌드 성공, **44/50 통과**, 525.60초. 실패 6건과 후속 대조 결과는 아래에 구분 |
-|ASan·UBSan| llama 비활성 Debug 전체 **32/32 통과**, 53.42초. Unicode 보존 및 아래 테스트 격리 수정 포함 |
-| 테스트 격리 수정 후 Release | 전송·공식 MCP stdio/HTTP·실제 MCP 추론의 영향 범위 **5/5 통과**, 27.76초. 전체 50개 실행과 별도 기록 |
-| 작업 C++ 회귀 | 7개 동작 사례. 스레드 16개 생성·12개 선점 경쟁, 별도 프로세스 8개 생성·선점 경쟁, 의존 관계·취소·손상 파일·훅 차단·Plan 정책·resume·fork·Unicode 담당자 재조회 포함 |
-| 새 설치 소비자 | 전체 **13/18 통과**, 271.62초. RAM 보호로 기동이 거절된 8B eager와 MCP 연결 검사의 별도 재실행 **2/2 통과**, 142.08초. 모델 응답/검색 실패와 원래 전체 결과는 유지 |
-| 설치된 API·CLI·공식 MCP | 최종 설치본에서 **3/3 통과**. API·CLI 20개 수락 조건, 공식 Python MCP 1.26.0의 stdio/HTTP에서 작업 생성·선점·완료·Todo·revision 충돌·연결 격리·호스트 비활성화 검증 |
-| Qwen3 8B 실제 작업 실행 | eager에서 TaskGet→임의 설명 답변, TaskCreate 한 건, TaskUpdate의 담당자·상태와 기존 제목·설명 보존 **통과**, 166.61초. 아래의 명시적 운용 조건 사용 |
-| 설치·ABI·로더 | `task-stage`의 0.11.0 라이브러리 실제 로드. 소스/설치 UUID `B2C82223-4256-3693-8594-FAD3616FACD4` 및 SHA-256 일치. 세 실행 파일 모두 0.11.0. iillm은 iiLocalLLM/llama/ggml을 링크하지 않음 |
+- 검증: Release 전체 빌드·CTest; 최종 관측 결과: 빌드 성공, **44/50 통과**, 525.60초. 실패 6건과 후속 대조 결과는 아래에 구분
+- 검증: ASan·UBSan; 최종 관측 결과: llama 비활성 Debug 전체 **32/32 통과**, 53.42초. Unicode 보존 및 아래 테스트 격리 수정 포함
+- 검증: 테스트 격리 수정 후 Release; 최종 관측 결과: 전송·공식 MCP stdio/HTTP·실제 MCP 추론의 영향 범위 **5/5 통과**, 27.76초. 전체 50개 실행과 별도 기록
+- 검증: 작업 C++ 회귀; 최종 관측 결과: 7개 동작 사례. 스레드 16개 생성·12개 선점 경쟁, 별도 프로세스 8개 생성·선점 경쟁, 의존 관계·취소·손상 파일·훅 차단·Plan 정책·resume·fork·Unicode 담당자 재조회 포함
+- 검증: 새 설치 소비자; 최종 관측 결과: 전체 **13/18 통과**, 271.62초. RAM 보호로 기동이 거절된 8B eager와 MCP 연결 검사의 별도 재실행 **2/2 통과**, 142.08초. 모델 응답/검색 실패와 원래 전체 결과는 유지
+- 검증: 설치된 API·CLI·공식 MCP; 최종 관측 결과: 최종 설치본에서 **3/3 통과**. API·CLI 20개 수락 조건, 공식 Python MCP 1.26.0의 stdio/HTTP에서 작업 생성·선점·완료·Todo·revision 충돌·연결 격리·호스트 비활성화 검증
+- 검증: Qwen3 8B 실제 작업 실행; 최종 관측 결과: eager에서 TaskGet→임의 설명 답변, TaskCreate 한 건, TaskUpdate의 담당자·상태와 기존 제목·설명 보존 **통과**, 166.61초. 아래의 명시적 운용 조건 사용
+- 검증: 설치·ABI·로더; 최종 관측 결과: `task-stage`의 0.11.0 라이브러리 실제 로드. 소스/설치 UUID `B2C82223-4256-3693-8594-FAD3616FACD4` 및 SHA-256 일치. 세 실행 파일 모두 0.11.0. iillm은 iiLocalLLM/llama/ggml을 링크하지 않음
 
 고정 Qwen2.5 0.5B Q4_K_M은 TaskGet을 호출하지 않고 미리보기 제목을 설명이라고 답했다. 기존 ToolSearch 다음 실제 MCP 도구 호출을 생략하는 실패도 유지한다. 이 모델의 검사 조건이나 관측값을 바꾸지 않았다.
 
@@ -1442,16 +1340,14 @@ TDD에서 누락 Engine 인터페이스의 빌드 실패를 확인했다. 이후
 
 현재 단계는 데스크톱 POSIX 앱 등록·발견·인증·Qt 주 스레드 도구 호출이다. Society·Dreamscapes의 실제 컨트롤러를 연결한다. 전체 하네스와 모든 앱/플랫폼의 완료를 뜻하지 않는다.
 
-| 검증 | 최종 결과 |
-|---|---|
-|SDK 출시 CTest| 45/46, 176.01초. 기존 `iiLocalLLM.discovery_inference` 한 건 실패 유지 |
-| ASan + UBSan, llama 비활성 | 31/31, 53.64초 |
-| 새 stage의 외부 C++ consumer | 13/14, 33.68초. 동일한 `installed_discovery_inference` 실패 유지. 새 앱 등록·HTTP·QObject 호출·삭제 consumer 통과 |
-| Society 현재 작업 트리 | 전체 20/20, 140.98초. 실제 앱 탐색·범위 거절·자동 발견·제거·비활성 및 네이티브 Qwen 호출 포함 |
-| Dreamscapes 현재 작업 트리 | 전체 9/9, 135.16초. 구조화 결과 수정 후 실제 MCP 테스트도 3.76초에 통과 |
-| 커밋할 코드만 추출한 독립 앱 빌드 | Society MCP 14.00초, Dreamscapes MCP 7.80초에 각각 통과. 기존 미커밋 제품 변경에 의존하지 않음 |
-| 모델이 실제 앱 값을 소비하는지 | Qwen2.5 0.5B Q4_K_M이 발견한 Society status 도구를 호출하고 새 컨테이너 ID를 최종 응답에 포함. ID는 프롬프트에 주지 않음. eager 도구 하나와 명시 허용 정책으로 검증 |
-| 설치·ABI·로더 | SDK/daemon/CLI 0.10.0. 소스와 stage의 UUID `B1E9F032-0C61-32E7-B9A9-17E8372ADFEA`, SHA-256 일치. 외부 consumer가 실제 `local-app-stage/lib/libiiLocalLLM.0.10.0.dylib`를 로드. 얇은 iillm은 iiLocalLLM/llama/ggml을 링크하지 않음 |
+- 검증: SDK 출시 CTest; 최종 결과: 45/46, 176.01초. 기존 `iiLocalLLM.discovery_inference` 한 건 실패 유지
+- 검증: ASan + UBSan, llama 비활성; 최종 결과: 31/31, 53.64초
+- 검증: 새 stage의 외부 C++ consumer; 최종 결과: 13/14, 33.68초. 동일한 `installed_discovery_inference` 실패 유지. 새 앱 등록·HTTP·QObject 호출·삭제 consumer 통과
+- 검증: Society 현재 작업 트리; 최종 결과: 전체 20/20, 140.98초. 실제 앱 탐색·범위 거절·자동 발견·제거·비활성 및 네이티브 Qwen 호출 포함
+- 검증: Dreamscapes 현재 작업 트리; 최종 결과: 전체 9/9, 135.16초. 구조화 결과 수정 후 실제 MCP 테스트도 3.76초에 통과
+- 검증: 커밋할 코드만 추출한 독립 앱 빌드; 최종 결과: Society MCP 14.00초, Dreamscapes MCP 7.80초에 각각 통과. 기존 미커밋 제품 변경에 의존하지 않음
+- 검증: 모델이 실제 앱 값을 소비하는지; 최종 결과: Qwen2.5 0.5B Q4_K_M이 발견한 Society status 도구를 호출하고 새 컨테이너 ID를 최종 응답에 포함. ID는 프롬프트에 주지 않음. eager 도구 하나와 명시 허용 정책으로 검증
+- 검증: 설치·ABI·로더; 최종 결과: SDK/daemon/CLI 0.10.0. 소스와 stage의 UUID `B1E9F032-0C61-32E7-B9A9-17E8372ADFEA`, SHA-256 일치. 외부 consumer가 실제 `local-app-stage/lib/libiiLocalLLM.0.10.0.dylib`를 로드. 얇은 iillm은 iiLocalLLM/llama/ggml을 링크하지 않음
 
 실제 Qwen 검사에서 최초에는 MCP 호출이 성공해도 모델이 `Society state`라는 설명만 읽었다. `structuredContent`가 모델용 텍스트에서 누락된 원인이었다. 서버의 JSON text block과 클라이언트의 구조화 결과 전달을 수정했다. stdio/HTTP 회귀의 실패를 먼저 재현하고 통과시켰으며, 같은 JSON이 이미 있으면 공백 형식과 무관하게 중복하지 않는다. 공식 Python MCP 1.26 클라이언트는 파일 본문과 추가 JSON block을 각각 검증한다.
 
@@ -1465,15 +1361,13 @@ Dreamscapes의 검사는 기존 생성 프로세스 fixture로 실제 앱 큐·�
 
 C++ `McpConnections`에 호스트가 지정한 stdio/Streamable HTTP 설정 연결, 환경변수 치환, 서버별 실패 격리, 도구 목록 변경 알림·연결 복구, 명시적 설정 reload를 구현했다. `ToolSearch`는 대화별 선택·원본 JSONL 복구·턴 snapshot·스키마/연결 변경 무효화를 제공한다. 인증된 상태 API, 얇은 CLI, MCP 서버의 설정 기반 도구 중계도 연결했다. 기존 Qt와 MCP/Schema 코드를 재사용하며 새 생산 런타임 의존성은 없다. 환경은 Apple M1 Max / macOS 27 / Qt 6.8.3이다.
 
-| 검증 | 최종 관측 결과 |
-|---|---|
-| Release 전체 빌드·CTest | 전체 타깃 빌드 성공, **44/45 통과**, 150.27초. 실제 추론 14개 항목 포함. 검색 후 연속 호출 1건 실패 |
-| ASAN/UBSAN | llama 비활성화 Debug 전체 빌드 및 **30/30 통과**, 44.67초. sanitizer 오류 없음 |
-| C++ 검색·연결 회귀 | 10개 동작 사례 통과(QTest 초기화·정리 포함 12 passed). 선택 격리·resume/fork·압축·한 턴 조기 호출·변경 스키마·권한·원자적 교체·설정 검증·HTTP 알림·stdio 재연결·호스트 토큰 보존 검사 |
-| 실제 설정 기반 MCP 추론 | Qwen2.5 0.5B Q4_K_M + 공식 Python MCP SDK 1.26.0 서버. eager 모드에서 고정/임의 파일 값 2개 모두 실제 도구 호출·진행 이벤트·최종 답 검증. 소스와 설치본 모두 통과 |
-| 별도 설치 소비자 | `build/discovery-stage`, `build/discovery-consumer/build`에서 **12/13 통과**, 29.13초. 설치본에서도 동일한 검색 연속 호출 1건 실패 |
-| API·CLI·중계 | 실제 daemon의 HTTP/native IPC/CLI 상태 조회·인증 거부·원격 reload 거부, 공식 SDK의 stdio/HTTP MCP 도구 중계·허가 없는 도구 거부 통과. 설치된 daemon/CLI/HTTP MCP 중계도 별도 통과 |
-| 설치·로더·ABI | 실제 `discovery-stage/lib/libiiLocalLLM.0.9.0.dylib` 로딩, 소스/설치 UUID 일치. iillm·iiLocalLLMD·iillm-mcp 0.9.0 확인. 얇은 iillm은 iiLocalLLM/llama/ggml을 링크하지 않음 |
+- 검증: Release 전체 빌드·CTest; 최종 관측 결과: 전체 타깃 빌드 성공, **44/45 통과**, 150.27초. 실제 추론 14개 항목 포함. 검색 후 연속 호출 1건 실패
+- 검증: ASAN/UBSAN; 최종 관측 결과: llama 비활성화 Debug 전체 빌드 및 **30/30 통과**, 44.67초. sanitizer 오류 없음
+- 검증: C++ 검색·연결 회귀; 최종 관측 결과: 10개 동작 사례 통과(QTest 초기화·정리 포함 12 passed). 선택 격리·resume/fork·압축·한 턴 조기 호출·변경 스키마·권한·원자적 교체·설정 검증·HTTP 알림·stdio 재연결·호스트 토큰 보존 검사
+- 검증: 실제 설정 기반 MCP 추론; 최종 관측 결과: Qwen2.5 0.5B Q4_K_M + 공식 Python MCP SDK 1.26.0 서버. eager 모드에서 고정/임의 파일 값 2개 모두 실제 도구 호출·진행 이벤트·최종 답 검증. 소스와 설치본 모두 통과
+- 검증: 별도 설치 소비자; 최종 관측 결과: `build/discovery-stage`, `build/discovery-consumer/build`에서 **12/13 통과**, 29.13초. 설치본에서도 동일한 검색 연속 호출 1건 실패
+- 검증: API·CLI·중계; 최종 관측 결과: 실제 daemon의 HTTP/native IPC/CLI 상태 조회·인증 거부·원격 reload 거부, 공식 SDK의 stdio/HTTP MCP 도구 중계·허가 없는 도구 거부 통과. 설치된 daemon/CLI/HTTP MCP 중계도 별도 통과
+- 검증: 설치·로더·ABI; 최종 관측 결과: 실제 `discovery-stage/lib/libiiLocalLLM.0.9.0.dylib` 로딩, 소스/설치 UUID 일치. iillm·iiLocalLLMD·iillm-mcp 0.9.0 확인. 얇은 iillm은 iiLocalLLM/llama/ggml을 링크하지 않음
 
 **남은 실패:** `iiLocalLLM.discovery_inference`와 설치본의 대응 검사다. 고정 Qwen2.5 0.5B 모델은 ToolSearch를 호출하고 도구를 선택하지만 두 번째 모델 턴에서 검색 안내를 최종 답으로 끝낸다. 실제 `mcp__fixture__read_secret` 호출을 하지 않으므로 검사 실패를 유지했다. 첫 구현은 긴 검색 스키마 JSON을 답에 복사했다. 전체 스키마를 구조화 데이터와 다음 턴 tools에 보존하고 모델 본문을 짧게 바꾼 뒤에도 연속 호출 능력 검증은 통과하지 못했다. 모델 답을 대신 만들거나 검색 이후 호출을 호스트가 강제로 삽입하지 않았으며, 검사를 성공으로 표시하지 않았다.
 
@@ -1487,19 +1381,17 @@ TDD의 누락 헤더 빌드 실패, Bearer 헤더 연결 실패와 네이티브 
 
 C++ `mcp::HttpServer`와 `iillm-mcp --http-port`를 추가했다. 인증 principal에 묶인 세션, 요청별 SSE·재개 기록, 독립 알림 GET, 명시적 취소, 역방향 요청, 구형 배열, 용량·수명 제한을 기존 ServerSession에 연결했다. cpp-httplib 0.54.1과 Qt Core를 재사용하며 생산 Python 서버를 추가하지 않았다. 검증 환경은 Apple arm64 / macOS 27 / Qt 6.8.3이다.
 
-| 구분 | 최종 관측 결과 |
-|---|---|
-| Release 전체 빌드·CTest | 빌드 성공, **39/40 통과**, 132.81초. 실패 1건은 아래 모델 원문 재현 검사 |
-| 새 HTTP 서버 검사 | 서버·독립 wire·CLI·공식 SDK·실제 HTTP 추론 **5개 CTest 항목 모두 통과** |
-| 독립 stdlib HTTP peer | **7개 사례 통과**. 인증·Origin·Host·UTF-8·상한·CORS, POST 재실행 없는 GET 복원, 동일 progressToken 분리, 역방향 취소, 구형 배열 오류 보존, 기록/세션 만료 |
-| C++ HTTP 서버 검사 | 앱·대화 분리, 8개 동시 역방향 RPC와 중첩 ping, SSE 용량 2에서도 취소, 바인딩 충돌·8회 즉시 종료/재시작·콜백 합류 통과 |
-| CLI 자격 증명 | 비공개 파일·ID/토큰 전체 문자열·중복 토큰·symlink·작업 폴더 경계·state 잠금·다른 앱의 세션 사용 거부 통과. 잘못된 인증 설정은 Service 생성 전에 실패 |
-| 공식 Python SDK | **MCP 1.26.0**. 실제 C++ HTTP CLI에서 파일 읽기/쓰기, 정책·스키마·경로 거부, Bash와 자식 프로세스 취소, 이후 연결 사용 통과 |
-| ASAN/UBSAN | llama 비활성화 Debug 전체 **27/27 통과**, 42.73초. sanitizer 오류 및 SDK 빌드 경고 없음 |
-| 새 설치 소비자 | `build/mcp-http-server-stage`, 독립 `build/mcp-http-server-consumer/build`에서 **10/10 통과**, 35.15초. 공개 HttpServer ABI와 앱별 ToolRegistry factory 포함 |
-| 소스 HTTP 실제 추론 | Qwen2.5 0.5B Q4_K_M → Read → 임의 파일 값 `LOCAL_9c8944191291` 포함 답변. 2턴, 45 생성 토큰, 진행 이벤트 11개, 대화 기록 검증 |
-| 설치 HTTP 실제 추론 | 새 설치 iillm-mcp → 같은 모델 → Read → 다른 임의 값 `LOCAL_53737beba11c` 포함 답변. 2턴, 41 생성 토큰, 진행 이벤트 11개, 대화 기록 검증 |
-| 로딩·CLI | 경로 override 제거 후 stage의 `libiiLocalLLM.0.8.0.dylib` 로딩 확인. 소스/설치 UUID `EDD90334-2406-361B-B1B0-7B95C7946FD5` 일치. 세 실행 파일 모두 0.8.0이며 iillm의 Core/Network 전용 링크 유지 |
+- 구분: Release 전체 빌드·CTest; 최종 관측 결과: 빌드 성공, **39/40 통과**, 132.81초. 실패 1건은 아래 모델 원문 재현 검사
+- 구분: 새 HTTP 서버 검사; 최종 관측 결과: 서버·독립 wire·CLI·공식 SDK·실제 HTTP 추론 **5개 CTest 항목 모두 통과**
+- 구분: 독립 stdlib HTTP peer; 최종 관측 결과: **7개 사례 통과**. 인증·Origin·Host·UTF-8·상한·CORS, POST 재실행 없는 GET 복원, 동일 progressToken 분리, 역방향 취소, 구형 배열 오류 보존, 기록/세션 만료
+- 구분: C++ HTTP 서버 검사; 최종 관측 결과: 앱·대화 분리, 8개 동시 역방향 RPC와 중첩 ping, SSE 용량 2에서도 취소, 바인딩 충돌·8회 즉시 종료/재시작·콜백 합류 통과
+- 구분: CLI 자격 증명; 최종 관측 결과: 비공개 파일·ID/토큰 전체 문자열·중복 토큰·symlink·작업 폴더 경계·state 잠금·다른 앱의 세션 사용 거부 통과. 잘못된 인증 설정은 Service 생성 전에 실패
+- 구분: 공식 Python SDK; 최종 관측 결과: **MCP 1.26.0**. 실제 C++ HTTP CLI에서 파일 읽기/쓰기, 정책·스키마·경로 거부, Bash와 자식 프로세스 취소, 이후 연결 사용 통과
+- 구분: ASAN/UBSAN; 최종 관측 결과: llama 비활성화 Debug 전체 **27/27 통과**, 42.73초. sanitizer 오류 및 SDK 빌드 경고 없음
+- 구분: 새 설치 소비자; 최종 관측 결과: `build/mcp-http-server-stage`, 독립 `build/mcp-http-server-consumer/build`에서 **10/10 통과**, 35.15초. 공개 HttpServer ABI와 앱별 ToolRegistry factory 포함
+- 구분: 소스 HTTP 실제 추론; 최종 관측 결과: Qwen2.5 0.5B Q4_K_M → Read → 임의 파일 값 `LOCAL_9c8944191291` 포함 답변. 2턴, 45 생성 토큰, 진행 이벤트 11개, 대화 기록 검증
+- 구분: 설치 HTTP 실제 추론; 최종 관측 결과: 새 설치 iillm-mcp → 같은 모델 → Read → 다른 임의 값 `LOCAL_53737beba11c` 포함 답변. 2턴, 41 생성 토큰, 진행 이벤트 11개, 대화 기록 검증
+- 구분: 로딩·CLI; 최종 관측 결과: 경로 override 제거 후 stage의 `libiiLocalLLM.0.8.0.dylib` 로딩 확인. 소스/설치 UUID `EDD90334-2406-361B-B1B0-7B95C7946FD5` 일치. 세 실행 파일 모두 0.8.0이며 iillm의 Core/Network 전용 링크 유지
 
 처음에는 헤더가 없어 테스트 빌드가 실패했다. 독립 HTTP peer는 이후 취소 직후 스트림을 닫으면 구형 배열에 남은 오류 응답과 역방향 취소 알림이 사라지는 두 실패를 재현했다. JSON-RPC 밖의 channel과 cancelledRequestId를 보존하고, 핸들러 종료 시 앞선 메시지 뒤에 스트림 종료 이벤트를 전달하도록 고쳤다. wire 검사 조건을 완화하지 않았다.
 
@@ -1515,22 +1407,20 @@ C++ `mcp::HttpServer`와 `iillm-mcp --http-port`를 추가했다. 인증 princip
 
 C++ 공통 `mcp::Client`에 stdio와 Streamable HTTP 전송을 연결했다. HTTP JSON/SSE, 호스트 자격 증명 공급자, 진행·취소, SSE GET 복원, 세션 404 재초기화와 연결 세대에 묶인 에이전트 도구를 구현했다. Qt 6.8.3 Network를 재사용하며 생산 패키지에 새 런타임 의존성을 추가하지 않았다. 검증 장비는 Apple M1 Max / macOS 27 / Qt 6.8.3이다.
 
-| 구분 | 최종 관측 결과 |
-|---|---|
-| Release 빌드·전체 CTest | 전체 타깃 빌드 성공, **35/35 통과**, 158.67초. 실제 GGUF·MLX CPU/Metal 및 에이전트·압축 추론 11개 포함 |
-| ASAN/UBSAN | llama 비활성화 Debug 빌드에서 **23/23 통과**, 37.86초. stdio/HTTP 클라이언트, MCP 서버, 공식 SDK, API·CLI·daemon 검사 포함. SDK 빌드 경고·sanitizer 오류 없음 |
-| 독립 HTTP peer | 12개 동작 사례, QTest 초기화·정리 포함 **14 passed / 0 skipped**. 8개씩 5회, 총 40개 요청에서 역방향 sampling·roots와 sampling 콜백 안의 중첩 ping 검증 |
-| 복원·오류 경계 | 초기화 중 SSE 복원, POST 재실행 없는 Last-Event-ID GET, 긴 retry 지연, 개별 요청 기한, 취소·단절, 404 세션 갱신과 이전 도구 차단 통과 |
-| 인증·입력 | 401 challenge, 리다이렉트 미추적, 독립 클라이언트 세션, 잘못된 헤더 이름·값, 큰 응답·잘못된 SSE ID, 신뢰하지 않는 인증서 거부 통과. 호스트의 전역 VerifyNone 설정에서도 인증서를 거부 |
-| 공식 SDK | Python MCP SDK **1.26.0**의 실제 stdio/Streamable HTTP 서버와 도구·구조화 결과·진행·리소스·프롬프트·역방향 roots 검증. 소스·설치 소비자 모두 통과 |
-| 새 설치 소비자 | `build/mcp-http-stage`와 독립 `build/mcp-http-consumer/build`에서 **9/9 통과**, 18.39초. 공개 ABI, HTTP MCP, 실제 로컬 요약·재개 포함 |
-| 로더·실행 파일 | 경로 override 제거 후 `build/mcp-http-stage/lib/libiiLocalLLM.0.7.0.dylib` 로딩 확인. 소스·설치 라이브러리 UUID 일치. iillm·iiLocalLLMD·iillm-mcp 모두 0.7.0. 얇은 iillm은 Qt Core/Network·시스템 라이브러리만 링크 |
+- 구분: Release 빌드·전체 CTest; 최종 관측 결과: 전체 타깃 빌드 성공, **35/35 통과**, 158.67초. 실제 GGUF·MLX CPU/Metal 및 에이전트·압축 추론 11개 포함
+- 구분: ASAN/UBSAN; 최종 관측 결과: llama 비활성화 Debug 빌드에서 **23/23 통과**, 37.86초. stdio/HTTP 클라이언트, MCP 서버, 공식 SDK, API·CLI·daemon 검사 포함. SDK 빌드 경고·sanitizer 오류 없음
+- 구분: 독립 HTTP peer; 최종 관측 결과: 12개 동작 사례, QTest 초기화·정리 포함 **14 passed / 0 skipped**. 8개씩 5회, 총 40개 요청에서 역방향 sampling·roots와 sampling 콜백 안의 중첩 ping 검증
+- 구분: 복원·오류 경계; 최종 관측 결과: 초기화 중 SSE 복원, POST 재실행 없는 Last-Event-ID GET, 긴 retry 지연, 개별 요청 기한, 취소·단절, 404 세션 갱신과 이전 도구 차단 통과
+- 구분: 인증·입력; 최종 관측 결과: 401 challenge, 리다이렉트 미추적, 독립 클라이언트 세션, 잘못된 헤더 이름·값, 큰 응답·잘못된 SSE ID, 신뢰하지 않는 인증서 거부 통과. 호스트의 전역 VerifyNone 설정에서도 인증서를 거부
+- 구분: 공식 SDK; 최종 관측 결과: Python MCP SDK **1.26.0**의 실제 stdio/Streamable HTTP 서버와 도구·구조화 결과·진행·리소스·프롬프트·역방향 roots 검증. 소스·설치 소비자 모두 통과
+- 구분: 새 설치 소비자; 최종 관측 결과: `build/mcp-http-stage`와 독립 `build/mcp-http-consumer/build`에서 **9/9 통과**, 18.39초. 공개 ABI, HTTP MCP, 실제 로컬 요약·재개 포함
+- 구분: 로더·실행 파일; 최종 관측 결과: 경로 override 제거 후 `build/mcp-http-stage/lib/libiiLocalLLM.0.7.0.dylib` 로딩 확인. 소스·설치 라이브러리 UUID 일치. iillm·iiLocalLLMD·iillm-mcp 모두 0.7.0. 얇은 iillm은 Qt Core/Network·시스템 라이브러리만 링크
 
 초기 구현은 서버가 POST 본문을 처리하고 응답 헤더 전에 연결을 끊을 때 같은 요청을 **두 번** 보냈다. 독립 peer의 `droppedPosts == 1` 검사가 먼저 실패했다. Qt의 버퍼링된 업로드 재전송을 피하도록 sequential `QIODevice`와 `DoNotBufferUploadDataAttribute`를 사용하고, 이미 읽힌 업로드의 되감기를 거부했다. 최종 검사에서는 본문 처리 후 단절·응답 헤더 후 단절 모두 POST가 한 번만 관측된다. 원격 작업의 성공 여부는 단절만으로 확정하지 않는다.
 
 동시성 시험 중에는 별도의 시험 서버 한계도 확인했다. Python 표준 HTTP 서버의 TCP 대기열 기본값 5가 동시 RPC·역방향 응답·중첩 요청의 연결 급증을 감당하지 못했다. 서버 기록과 연결 거부를 확인하고 peer 대기열을 128로 설정했다. 요청 수·결과·POST 횟수 조건은 유지했다. 최종 구현은 제한된 HTTP 관리자 풀을 재사용하며, 임시로 도입했던 매 요청 관리자 재생성과 전송 신호 기반 되감기 판정은 제거했다.
 
-최종 입력 검토에서는 이름 끝에 개행이 있는 헤더가 SDK 검증을 통과하고 Qt에서 경고와 함께 제거되는 문제를 재현했다. 전체 문자열을 검사하는 정규식 경계로 바꿔 `InvalidArgument`를 반환한다. 보완 전 전체 실행도 35/35, sanitizer 23/23, 설치 소비자 9/9였지만, 위 표는 이 보완까지 반영한 마지막 전체 실행이다. 최초 누락·중복 POST·동시 연결 실패·개행 헤더 실패 로그를 보존했다.
+최종 입력 검토에서는 이름 끝에 개행이 있는 헤더가 SDK 검증을 통과하고 Qt에서 경고와 함께 제거되는 문제를 재현했다. 전체 문자열을 검사하는 정규식 경계로 바꿔 `InvalidArgument`를 반환한다. 보완 전 전체 실행도 35/35, sanitizer 23/23, 설치 소비자 9/9였지만, 위 목록은 이 보완까지 반영한 마지막 전체 실행이다. 최초 누락·중복 POST·동시 연결 실패·개행 헤더 실패 로그를 보존했다.
 
 이번 실행의 소형 모델 원문 답변 검사는 통과했지만, 아래 0.5/0.6 기록의 임의 문자열 재현 실패를 해결한 변경은 아니다. 모델 답변을 관측값으로 덮어쓰거나 검사 조건을 완화하지 않았다. 전체 하네스, legacy SSE·OAuth·2026 규격, MCP HTTP 서버와 실제 Society/Dreamscapes 발견·연동은 미완료로 유지한다. 이번 stage 설치는 전역 SDK 설치나 제품 앱 재배포를 뜻하지 않는다.
 
@@ -1540,17 +1430,15 @@ C++ 공통 `mcp::Client`에 stdio와 Streamable HTTP 전송을 연결했다. HTT
 
 C++ Service의 실제 템플릿·토크나이저 측정, 자동 도구 결과 축소, 여러 묶음의 로컬 모델 요약, 원본 JSONL 보존 체크포인트, 재개·분기, 원문 조회 및 C++/API/MCP 수동 압축을 연결했다. Apple M1 Max / Qt 6.8.3에서 검증했으며 새 런타임 의존성은 없다. 전체 하네스 및 Society·Dreamscapes 제품 앱 통합 완료를 의미하지 않는다.
 
-| 구분 | 관측 결과 |
-|---|---|
-| Release 빌드 | 전체 타깃 성공. 최종 전체 Release·대상 sanitizer 빌드 성공·경고 없음 |
-| 전체 CTest | **32/33 통과**, 112.13초. `iiLocalLLM.agent_local_inference`의 소형 모델 원문 답변 검사 1개 실패 |
-| 추가 변경 검증 | 반환값 경고 정리 후 Service 1/1, 수동 압축 HTTP/native/CLI 검사 2/2 통과. 최종 전체 실행은 중복 요약·즉시 모델 해제 회귀 검사도 포함 |
-| ASAN/UBSAN | **9/9 통과**, 18.75초. 압축·프로젝트 지침·에이전트·Service·HTTP·API·native transport·MCP stdio·MCP server |
-| 설치 소비자 | fresh CMake 구성에서 **8/8 통과**, 17.05초. 공개 압축/체크포인트 ABI와 실제 로컬 요약·재개 포함 |
-| 로딩·CLI | 실제 `build/compaction-stage/lib/libiiLocalLLM.0.6.0.dylib` 로딩 확인. iillm은 Qt Core/Network 링크이며 iiLocalLLM/llama/ggml 링크 없음 |
-| API 전송 | 소스 daemon에서 14개 수락 검사 통과. 수동 압축의 인증·빈 세션 보존을 HTTP/native IPC/얇은 CLI에서 확인; 프로젝트 지침·실제 Read·재시작·분기 경로 포함 |
-| 실제 Qwen 요약 | 창 4,096토큰, 원본 사전 측정 11,186토큰, 요약 4회·생성 136토큰. 저장된 최종 입력 1,378토큰. 원본 13개 메시지 보존, 요약문과 재개 응답에서 임의 식별자 일치 |
-| ABI·저장 | SDK/SOVERSION 0.6.0/0.6. JSONL v2, v1 읽기 및 첫 압축 시 원자적 헤더 이행, 후속 체크포인트 append/flush |
+- 구분: Release 빌드; 관측 결과: 전체 타깃 성공. 최종 전체 Release·대상 sanitizer 빌드 성공·경고 없음
+- 구분: 전체 CTest; 관측 결과: **32/33 통과**, 112.13초. `iiLocalLLM.agent_local_inference`의 소형 모델 원문 답변 검사 1개 실패
+- 구분: 추가 변경 검증; 관측 결과: 반환값 경고 정리 후 Service 1/1, 수동 압축 HTTP/native/CLI 검사 2/2 통과. 최종 전체 실행은 중복 요약·즉시 모델 해제 회귀 검사도 포함
+- 구분: ASAN/UBSAN; 관측 결과: **9/9 통과**, 18.75초. 압축·프로젝트 지침·에이전트·Service·HTTP·API·native transport·MCP stdio·MCP server
+- 구분: 설치 소비자; 관측 결과: fresh CMake 구성에서 **8/8 통과**, 17.05초. 공개 압축/체크포인트 ABI와 실제 로컬 요약·재개 포함
+- 구분: 로딩·CLI; 관측 결과: 실제 `build/compaction-stage/lib/libiiLocalLLM.0.6.0.dylib` 로딩 확인. iillm은 Qt Core/Network 링크이며 iiLocalLLM/llama/ggml 링크 없음
+- 구분: API 전송; 관측 결과: 소스 daemon에서 14개 수락 검사 통과. 수동 압축의 인증·빈 세션 보존을 HTTP/native IPC/얇은 CLI에서 확인; 프로젝트 지침·실제 Read·재시작·분기 경로 포함
+- 구분: 실제 Qwen 요약; 관측 결과: 창 4,096토큰, 원본 사전 측정 11,186토큰, 요약 4회·생성 136토큰. 저장된 최종 입력 1,378토큰. 원본 13개 메시지 보존, 요약문과 재개 응답에서 임의 식별자 일치
+- 구분: ABI·저장; 관측 결과: SDK/SOVERSION 0.6.0/0.6. JSONL v2, v1 읽기 및 첫 압축 시 원자적 헤더 이행, 후속 체크포인트 append/flush
 
 원본 사전 측정은 원문 조회 도구를 추가하기 전의 입력이며, 체크포인트의 최종 측정은 그 도구 스키마를 포함한다. 실제 Qwen 검사는 하나의 임의 식별자 유지와 재개를 검증한다. 모든 사실의 충실성을 증명하지 않는다. 설치 소비자에서도 같은 검사에 통과했다.
 
@@ -1570,16 +1458,14 @@ TDD에서 네이티브 측정 1건, 체크포인트 보존·검증·v1 이행 3�
 
 Apple M1 Max / Qt 6.8.3에서 C++ 프로젝트 지침 로더를 실제 Engine 입력에 연결했다. CLAUDE.md·AGENTS.md, Markdown import, YAML 경로 규칙, 중복·순환·루트 경계·상한, 매 모델 호출 전 갱신, 인증된 HTTP/native IPC 조회, MCP 실행 경로를 검증했다. MD4C 0.5.3·LibYAML 0.2.5를 private C object로 포함하며 원본 해시와 라이선스를 고정했다. 전체 하네스 완료나 제품 앱 연동 완료를 뜻하지 않는다.
 
-| 검증 | 최종 관측 결과 |
-|---|---|
-| Release 빌드 | 성공. 최종 변경 빌드 로그에 경고·오류 없음 |
-| 전체 CTest | **29/31 통과**, 96.02초. 실패는 `agent_local_inference`, `mcp_server_inference`의 소형 모델 원문 답변 검사 |
-| 새 컨텍스트 검사 | Markdown 코드·주석 구분, import 순서·중복·symlink·깊이, glob·YAML 조건, UTF-8 BOM·CRLF·한국어 파일명, 크기·개수·스캔 상한, 갱신·삭제·resume·fork·편집 선행 읽기 유지 통과 |
-| 실제 API·Qwen | 지침 파일에만 적힌 코드 답변, 경로별 조회·해시·앱 격리, Read 관측값, HTTP SSE 이벤트, daemon 재시작·CLI 분기 이어가기 통과. 42 생성 토큰·이벤트 11개는 파일 읽기 실행 기준 |
-|ASan + UBSan| **8/8 통과**, 11.94초. C++뿐 아니라 새 C 파서도 sanitizer 플래그로 빌드. src/agent/context/service/http/API/transport/MCP 서버/daemon 검사 |
-| 새 설치 패키지 | `build/context-stage`와 독립 `build/context-consumer/build`에서 **6/6 통과**, 3.99초. 공개 ProjectContext·Engine API 링크·실행 포함 |
-| 설치본 실제 추론 | 별도 지침 코드 `CTX_bcbff7b5c2` 답변, Read 관측값·HTTP/native/CLI·재시작·분기 통과. 파일 읽기 44 생성 토큰·이벤트 11개 |
-| ABI·배포 | 공개 EngineOptions·RunRequest 변경으로 SOVERSION 0.5. CLI·MCP 구현 버전도 0.5.0. 얇은 iillm은 Core/Network 전용 링크 유지 |
+- 검증: Release 빌드; 최종 관측 결과: 성공. 최종 변경 빌드 로그에 경고·오류 없음
+- 검증: 전체 CTest; 최종 관측 결과: **29/31 통과**, 96.02초. 실패는 `agent_local_inference`, `mcp_server_inference`의 소형 모델 원문 답변 검사
+- 검증: 새 컨텍스트 검사; 최종 관측 결과: Markdown 코드·주석 구분, import 순서·중복·symlink·깊이, glob·YAML 조건, UTF-8 BOM·CRLF·한국어 파일명, 크기·개수·스캔 상한, 갱신·삭제·resume·fork·편집 선행 읽기 유지 통과
+- 검증: 실제 API·Qwen; 최종 관측 결과: 지침 파일에만 적힌 코드 답변, 경로별 조회·해시·앱 격리, Read 관측값, HTTP SSE 이벤트, daemon 재시작·CLI 분기 이어가기 통과. 42 생성 토큰·이벤트 11개는 파일 읽기 실행 기준
+- 검증: ASan + UBSan; 최종 관측 결과: **8/8 통과**, 11.94초. C++뿐 아니라 새 C 파서도 sanitizer 플래그로 빌드. src/agent/context/service/http/API/transport/MCP 서버/daemon 검사
+- 검증: 새 설치 패키지; 최종 관측 결과: `build/context-stage`와 독립 `build/context-consumer/build`에서 **6/6 통과**, 3.99초. 공개 ProjectContext·Engine API 링크·실행 포함
+- 검증: 설치본 실제 추론; 최종 관측 결과: 별도 지침 코드 `CTX_bcbff7b5c2` 답변, Read 관측값·HTTP/native/CLI·재시작·분기 통과. 파일 읽기 44 생성 토큰·이벤트 11개
+- 검증: ABI·배포; 최종 관측 결과: 공개 EngineOptions·RunRequest 변경으로 SOVERSION 0.5. CLI·MCP 구현 버전도 0.5.0. 얇은 iillm은 Core/Network 전용 링크 유지
 
 로더 미구현 상태에서 4개 동작 검사 실패, Engine 연결 전 실제 입력 검사 실패를 먼저 확인했다. UTF-8 BOM이 있는 rules frontmatter가 조건 없이 적용되는 문제도 별도의 실패 재현 뒤 수정했다. BOM은 파싱에서 제거하되 원본 SHA-256에는 포함한다. C 파서 추가 후 macOS `.m` 파일이 Objective-C++로 분류되던 빌드 오류는 Objective-C/Objective-C++ 언어를 명시해 수정했으며 llama.cpp 원본을 바꾸지 않았다.
 
@@ -1593,17 +1479,15 @@ Apple M1 Max / Qt 6.8.3에서 C++ 프로젝트 지침 로더를 실제 Engine �
 
 Apple M1 Max / Qt 6.8.3에서 `agent::Api`, 전송 공통 `RpcHandler`, daemon 설정과 얇은 CLI의 인증된 RPC 호출을 구현·검증했다. 동일 앱의 HTTP/native IPC 세션·실행을 공유하는 범위이며, 전체 하네스 및 Society/Dreamscapes 제품 연결 완료를 뜻하지 않는다.
 
-| 검증 | 관측 결과 |
-|---|---|
-| 최종 Release 빌드·전체 CTest | **30/30 통과**, 123.31초. GGUF/MLX CPU·Metal, 기존 CLI/HTTP/MCP 및 새 API 실제 추론 포함 |
-| API·전송 회귀 | 잘못된 키, 앱 간 세션·요청 차단, 고정 workspace, state 소유 잠금, 큐·기한·세션 상한, 페이지·재시작·분기, 이벤트 순서, HTTP에서 IPC 실행 취소, 연결 해제·출력 초과·종료 검사 |
-| 실제 daemon·CLI | 키 파일 소유·권한 검사, 로그/CLI 출력에서 키 미노출, HTTP/native/CLI의 동일 세션, 다른 앱 차단, daemon 재시작 후 원본·분기 기록 복원 통과 |
-| 소스 빌드의 실제 모델 | HTTP SSE → Qwen2.5 0.5B Q4_K_M → Read → 관측값 답변. **41 생성 토큰·이벤트 9개**, 재시작 후 CLI에서 분기 세션 이어가기 통과 |
-|ASan + UBSan| Debug·llama 비활성화 빌드에서 기존 src/agent/service/http 및 새 API/전송/daemon **6/6 통과**, 9.01초 |
-| 새 설치 패키지 | `build/agent-api-stage`를 이용한 별도 공개 헤더·CMake 소비자 **6/6 통과**, 52.77초. 새 RpcHandler/Api·두 transport setter 링크·실행 포함 |
-| 설치본 실제 모델 | 설치된 daemon·iillm으로 별도 임의 파일 값을 Read하고 답변, 분기·재시작·이어서 실행 통과. **40 생성 토큰·이벤트 9개** |
-| 설치본 로더·CLI 경계 | DYLD/QT/QML 경로 override 제거. `build/agent-api-stage/lib/libiiLocalLLM.0.4.0.dylib` 로딩 확인. 설치된 iillm에는 SDK/llama/ggml 링크 없음 |
-| 제어 카탈로그 | Unauthorized 오류 추가에 맞춰 src/core/Types.h provenance 해시만 재생성. **391그룹·9,183필드**와 설정 내용 유지, catalog 검사 통과 |
+- 검증: 최종 Release 빌드·전체 CTest; 관측 결과: **30/30 통과**, 123.31초. GGUF/MLX CPU·Metal, 기존 CLI/HTTP/MCP 및 새 API 실제 추론 포함
+- 검증: API·전송 회귀; 관측 결과: 잘못된 키, 앱 간 세션·요청 차단, 고정 workspace, state 소유 잠금, 큐·기한·세션 상한, 페이지·재시작·분기, 이벤트 순서, HTTP에서 IPC 실행 취소, 연결 해제·출력 초과·종료 검사
+- 검증: 실제 daemon·CLI; 관측 결과: 키 파일 소유·권한 검사, 로그/CLI 출력에서 키 미노출, HTTP/native/CLI의 동일 세션, 다른 앱 차단, daemon 재시작 후 원본·분기 기록 복원 통과
+- 검증: 소스 빌드의 실제 모델; 관측 결과: HTTP SSE → Qwen2.5 0.5B Q4_K_M → Read → 관측값 답변. **41 생성 토큰·이벤트 9개**, 재시작 후 CLI에서 분기 세션 이어가기 통과
+- 검증: ASan + UBSan; 관측 결과: Debug·llama 비활성화 빌드에서 기존 src/agent/service/http 및 새 API/전송/daemon **6/6 통과**, 9.01초
+- 검증: 새 설치 패키지; 관측 결과: `build/agent-api-stage`를 이용한 별도 공개 헤더·CMake 소비자 **6/6 통과**, 52.77초. 새 RpcHandler/Api·두 transport setter 링크·실행 포함
+- 검증: 설치본 실제 모델; 관측 결과: 설치된 daemon·iillm으로 별도 임의 파일 값을 Read하고 답변, 분기·재시작·이어서 실행 통과. **40 생성 토큰·이벤트 9개**
+- 검증: 설치본 로더·CLI 경계; 관측 결과: DYLD/QT/QML 경로 override 제거. `build/agent-api-stage/lib/libiiLocalLLM.0.4.0.dylib` 로딩 확인. 설치된 iillm에는 SDK/llama/ggml 링크 없음
+- 검증: 제어 카탈로그; 관측 결과: Unauthorized 오류 추가에 맞춰 src/core/Types.h provenance 해시만 재생성. **391그룹·9,183필드**와 설정 내용 유지, catalog 검사 통과
 
 새 API 및 transport setter가 없는 상태에서 링크 실패, 이전 daemon에서 새 옵션 미인식을 먼저 확인했다. 취소 시험의 초기 충돌은 임시 QJsonObject에 대한 QJsonValueRef를 테스트가 보관한 원인이었고 값 복사로 고쳤다. Python 수락 시험의 HTTP 모듈 이름 가림도 수정했다. 새 코드의 최종 빌드는 경고 없이 통과했다. 최초 전체 재빌드에는 기존 `tests/service_tests.cpp`의 nodiscard 경고 4개가 있었으며 해당 테스트는 이번 변경 범위가 아니다.
 
@@ -1617,18 +1501,16 @@ Apple M1 Max / Qt 6.8.3에서 `agent::Api`, 전송 공통 `RpcHandler`, daemon �
 
 Apple M1 Max / Qt 6.8.3에서 0.4.0의 `mcp::ServerSession`, POSIX `serveStdio`, `agent::mcpServerOptions`와 `iillm-mcp`를 검증했다. 외부 MCP 클라이언트가 앱 도구와 연결별 로컬 에이전트를 실행하는 범위다. 전체 하네스 및 실제 Society/Dreamscapes 연결 완료를 뜻하지 않는다.
 
-| 검증 | 관측 결과 |
-|---|---|
-| 최종 Release 빌드·전체 CTest | **26/26 통과**, 113.72초. GGUF Metal/CPU, MLX Metal/CPU, CLI·HTTP와 MCP 실제 추론 포함. 최종 빌드 경고 없음 |
-| C++ 프로토콜 시험 | 클라이언트 QTest 20 passed, 서버 QTest 15 passed(각 초기화·정리 포함). 연결 격리, 초기화·기능 협상, 진행·취소·시간 제한, 역방향 요청, 목록 스냅샷, 리소스 구독, 구형 배열 및 용량 오류 검사 |
-| 앱 도구 브리지 | 실제 스키마·권한·원본 콘텐츠, 연결 간 파일 읽기 이력 격리, 병렬 읽기/배타 쓰기, 로컬 대화 격리·새 대화 생성 검증 |
-| 실제 stdio 실행 파일 | 독립 바이트 단위 peer로 UTF-8 분할, 잘못된 입력 복구, 버전별 배열 처리, 배열 내 취소, EOF·큰 입력·끊어진 stdout 종료 검사 |
-| 공식 SDK 교차 검증 | Python MCP SDK **1.26.0**과 양방향 검증. 실제 파일 읽기·쓰기, 기본 거부와 명시 허용, 스키마·경로 제한, Bash와 자식 프로세스 취소 및 이후 연결 사용 통과 |
-| 실제 모델을 제공하는 MCP 서버 | 공식 클라이언트 → C++ 서버 → Qwen2.5 0.5B Q4_K_M → Read → 최종 답변. **2턴·41 생성 토큰·진행 알림 9개**, 임의 파일 값 및 도구 호출/결과 ID·영속 transcript 확인 |
-|ASan + UBSan| 최종 Debug·llama 비활성화 빌드에서 에이전트·MCP 클라이언트·서버·stdio **4/4 통과**, 12.71초 |
-| 새 설치 패키지 | `build/mcp-server-stage`의 공개 패키지만 사용해 별도 소비자를 구성·빌드. **5/5 통과**, 28.61초 |
-| 설치본 실행·로딩 | DYLD/QT/QML 경로 override를 제거했다. 로더에서 `build/mcp-server-stage/lib/libiiLocalLLM.0.4.0.dylib` 확인. 설치된 `iillm-mcp`도 공식 클라이언트의 파일/취소 시험 및 별도 임의 값으로 실제 모델 2턴 실행 통과 |
-| CLI 링크 경계 | 설치된 iillm은 Qt Core/Network 및 시스템 라이브러리만 링크. 별도 iillm-mcp 실행 파일은 의도대로 SDK를 링크 |
+- 검증: 최종 Release 빌드·전체 CTest; 관측 결과: **26/26 통과**, 113.72초. GGUF Metal/CPU, MLX Metal/CPU, CLI·HTTP와 MCP 실제 추론 포함. 최종 빌드 경고 없음
+- 검증: C++ 프로토콜 시험; 관측 결과: 클라이언트 QTest 20 passed, 서버 QTest 15 passed(각 초기화·정리 포함). 연결 격리, 초기화·기능 협상, 진행·취소·시간 제한, 역방향 요청, 목록 스냅샷, 리소스 구독, 구형 배열 및 용량 오류 검사
+- 검증: 앱 도구 브리지; 관측 결과: 실제 스키마·권한·원본 콘텐츠, 연결 간 파일 읽기 이력 격리, 병렬 읽기/배타 쓰기, 로컬 대화 격리·새 대화 생성 검증
+- 검증: 실제 stdio 실행 파일; 관측 결과: 독립 바이트 단위 peer로 UTF-8 분할, 잘못된 입력 복구, 버전별 배열 처리, 배열 내 취소, EOF·큰 입력·끊어진 stdout 종료 검사
+- 검증: 공식 SDK 교차 검증; 관측 결과: Python MCP SDK **1.26.0**과 양방향 검증. 실제 파일 읽기·쓰기, 기본 거부와 명시 허용, 스키마·경로 제한, Bash와 자식 프로세스 취소 및 이후 연결 사용 통과
+- 검증: 실제 모델을 제공하는 MCP 서버; 관측 결과: 공식 클라이언트 → C++ 서버 → Qwen2.5 0.5B Q4_K_M → Read → 최종 답변. **2턴·41 생성 토큰·진행 알림 9개**, 임의 파일 값 및 도구 호출/결과 ID·영속 transcript 확인
+- 검증: ASan + UBSan; 관측 결과: 최종 Debug·llama 비활성화 빌드에서 에이전트·MCP 클라이언트·서버·stdio **4/4 통과**, 12.71초
+- 검증: 새 설치 패키지; 관측 결과: `build/mcp-server-stage`의 공개 패키지만 사용해 별도 소비자를 구성·빌드. **5/5 통과**, 28.61초
+- 검증: 설치본 실행·로딩; 관측 결과: DYLD/QT/QML 경로 override를 제거했다. 로더에서 `build/mcp-server-stage/lib/libiiLocalLLM.0.4.0.dylib` 확인. 설치된 `iillm-mcp`도 공식 클라이언트의 파일/취소 시험 및 별도 임의 값으로 실제 모델 2턴 실행 통과
+- 검증: CLI 링크 경계; 관측 결과: 설치된 iillm은 Qt Core/Network 및 시스템 라이브러리만 링크. 별도 iillm-mcp 실행 파일은 의도대로 SDK를 링크
 
 최초 서버·브리지 테스트는 아직 없는 공개 심볼 때문에 링크 실패했다. 구현 후 stdio 시험은 macOS에서 유휴 출력 파이프의 종료를 감지하지 못하는 문제를 드러냈다. 실제 `poll` 실험에서 events=0은 종료를 보고하지 않고 POLLOUT은 POLLHUP을 반환하는 것을 확인했다. 별도 즉시 상태 확인으로 고치고 쓰기 시 SIGPIPE 차단 범위를 제한했다. 구형 배열의 큰 응답이 오류로 바뀔 때 배열에서 이탈하던 결함도 실패 테스트를 먼저 추가한 뒤 수정했다.
 
@@ -1644,16 +1526,14 @@ Apple M1 Max / Qt 6.8.3에서 0.4.0의 `mcp::ServerSession`, POSIX `serveStdio`,
 
 아래는 서버 구현 전 클라이언트 단계의 기록이다. 0.4.0의 `mcp::StdioClient`와 `agent::mcpTools`를 Apple M1 Max / Qt 6.8.3에서 검증했다. 외부 서버 프로세스를 실행해 도구·자료·프롬프트를 사용하고 기존 C++ 에이전트에 도구를 연결하는 범위다. 당시 MCP 서버 제공, HTTP 전송·인증, 자동 앱 발견과 실제 iisacc 제품 연동은 미완료였다. 이후 서버 검증은 위 절을 참조한다.
 
-| 검증 | 관측 결과 |
-|---|---|
-| 당시 전체 Release 빌드·CTest | **22/22 통과**, 81.51초. 기존 GGUF Metal/CPU·MLX Metal/CPU 추론 및 새 MCP 시험 포함 |
-| 독립 stdio peer | 17개 동작 사례 통과(QTest 초기화·정리 포함 19 passed). UTF-8 분할, 응답 순서 역전, 협상, 역방향 요청·재진입·취소, 진행 콜백 실패, 잘못된 프레임, 목록 중복·페이지 전체 용량 제한, 큐·종료 및 세션 보존 검사 |
-| 공식 SDK 교차 검증 | 별도 Python MCP SDK **1.26.0** 서버와 초기화, 도구·리소스·프롬프트 조회, 구조화 결과, 진행 알림 2개, 역방향 roots 요청 통과. 공식 SDK는 시험용 환경에만 설치 |
-| 실제 로컬 모델 → MCP 도구 → 답변 | Qwen2.5 0.5B Q4_K_M이 `mcp__fixture__read_secret`를 호출하고 프롬프트에 없는 임의 파일 값을 최종 답변으로 반환. 실제 토큰 생성, 최소 2턴, 진행 알림 및 도구 호출/결과 정합성 확인 |
-| AddressSanitizer + UndefinedBehaviorSanitizer | Debug·llama 비활성화 빌드에서 에이전트와 MCP **2/2 통과**, 7.36초 |
-| 새 설치 패키지 소비자 | `build/mcp-stage`로 설치한 공개 패키지에서 독립 소비자를 다시 빌드해 **4/4 통과**, 25.40초. 기존 API·서비스·에이전트와 공식 MCP 서버 교차 검증 포함 |
-| 설치본 실제 로딩 | DYLD/QT/QML 경로 환경변수를 제거하고 실행. 동적 로더 기록에서 `build/mcp-stage/lib/libiiLocalLLM.0.4.0.dylib` 확인 |
-| CLI 링크 경계 | 설치된 iillm은 Qt Core/Network·시스템 라이브러리에만 연결. iiLocalLLM·llama·ggml 링크 없음 |
+- 검증: 당시 전체 Release 빌드·CTest; 관측 결과: **22/22 통과**, 81.51초. 기존 GGUF Metal/CPU·MLX Metal/CPU 추론 및 새 MCP 시험 포함
+- 검증: 독립 stdio peer; 관측 결과: 17개 동작 사례 통과(QTest 초기화·정리 포함 19 passed). UTF-8 분할, 응답 순서 역전, 협상, 역방향 요청·재진입·취소, 진행 콜백 실패, 잘못된 프레임, 목록 중복·페이지 전체 용량 제한, 큐·종료 및 세션 보존 검사
+- 검증: 공식 SDK 교차 검증; 관측 결과: 별도 Python MCP SDK **1.26.0** 서버와 초기화, 도구·리소스·프롬프트 조회, 구조화 결과, 진행 알림 2개, 역방향 roots 요청 통과. 공식 SDK는 시험용 환경에만 설치
+- 검증: 실제 로컬 모델 → MCP 도구 → 답변; 관측 결과: Qwen2.5 0.5B Q4_K_M이 `mcp__fixture__read_secret`를 호출하고 프롬프트에 없는 임의 파일 값을 최종 답변으로 반환. 실제 토큰 생성, 최소 2턴, 진행 알림 및 도구 호출/결과 정합성 확인
+- 검증: AddressSanitizer + UndefinedBehaviorSanitizer; 관측 결과: Debug·llama 비활성화 빌드에서 에이전트와 MCP **2/2 통과**, 7.36초
+- 검증: 새 설치 패키지 소비자; 관측 결과: `build/mcp-stage`로 설치한 공개 패키지에서 독립 소비자를 다시 빌드해 **4/4 통과**, 25.40초. 기존 API·서비스·에이전트와 공식 MCP 서버 교차 검증 포함
+- 검증: 설치본 실제 로딩; 관측 결과: DYLD/QT/QML 경로 환경변수를 제거하고 실행. 동적 로더 기록에서 `build/mcp-stage/lib/libiiLocalLLM.0.4.0.dylib` 확인
+- 검증: CLI 링크 경계; 관측 결과: 설치된 iillm은 Qt Core/Network·시스템 라이브러리에만 연결. iiLocalLLM·llama·ggml 링크 없음
 
 새 테스트의 최초 링크 실패를 확인한 뒤 구현했다. 독립 peer는 동시 요청에서 클라이언트가 누락된 `_meta`를 `null`로 삽입하는 오류를 드러냈다. 클라이언트의 JSON 조회 방식을 수정했으며 peer의 입력 허용 범위를 넓히지 않았다. 이후 위 회귀 시험 전체가 통과했다.
 
@@ -1665,17 +1545,15 @@ Apple M1 Max / Qt 6.8.3에서 0.4.0의 `mcp::ServerSession`, POSIX `serveStdio`,
 
 Apple M1 Max / Qt 6.8.3 / Release 빌드에서 `agent::Engine`, 도구 스키마·권한·훅, JSONL 세션 복구, llama.cpp 구조화 대화와 외부 HTTP 함수 호출을 검증했다. 전체 하네스 완료와 iisacc 제품 실제 연동을 뜻하지 않는다. 미완료 영역은 [HarnessParity.md](HarnessParity.md)에 유지한다.
 
-| 검증 | 관측 결과 |
-|---|---|
-| 전체 Release CTest | **19/19 통과**, 69.79초. GGUF Metal/CPU 및 MLX Metal/CPU의 기존 추론도 포함 |
-| 에이전트 코어 | 13개 동작 테스트 통과. 도구 루프, 정책/스키마, 훅 입력 재검증, 취소, 병렬/배타 순서, 잠금/중단 복원, registry 교체 중 스냅샷 일관성 포함 |
-| 실제 C++ 모델/도구 루프 | Qwen2.5 0.5B Q4_K_M이 Read를 스스로 선택하고 프롬프트에 없는 무작위 파일 값을 최종 답변에 반환. 서로 다른 값으로 **3회 연속 통과**, 이후 전체 suite에서도 통과 |
-| 실제 daemon HTTP 도구 왕복 | SSE로 Read 호출 수신 → 외부 클라이언트가 픽스처 파일을 실제 읽음 → 동일 ID의 tool 결과 입력 → JSON 최종 답변에서 파일 값 확인. CLI/HTTP 전체 과정 model_loads=1, 종료 후 sessions=0 |
-| 구조화 API 오류/캐시 | 잘못된 역할·호출 ID, required 도구 누락, 호출 재사용, 잘린 출력 거부. 모델별 contextId 격리 및 재사용, 소비자 실패 시 실행 가능한 호출 제거 |
-| HTTP 프로토콜 | tool_choice/parallel_tool_calls 전달, content:null, tool_calls 종료 이유, SSE 호출 index/ID/인자, usage, [DONE] 검증 |
-| 외부 설치 소비자 | `build/agent-stage`의 공개 패키지로 새 consumer를 빌드해 **3/3 통과**. DYLD_LIBRARY_PATH를 제거한 상태에서 앱 도구/모델/세션 ABI 실행 |
-| CLI 링크 경계 | 설치된 iillm의 의존성은 Qt Core/Network와 시스템 라이브러리. iiLocalLLM/llama/ggml 링크 없음 |
-| 파라미터 출처 | src/core/Types.h 변경 후 고정된 원본에서 카탈로그 재생성. native 소스 해시와 줄 번호를 제외한 전체 카탈로그의 의미 내용은 이전 설치본과 동일 |
+- 검증: 전체 Release CTest; 관측 결과: **19/19 통과**, 69.79초. GGUF Metal/CPU 및 MLX Metal/CPU의 기존 추론도 포함
+- 검증: 에이전트 코어; 관측 결과: 13개 동작 테스트 통과. 도구 루프, 정책/스키마, 훅 입력 재검증, 취소, 병렬/배타 순서, 잠금/중단 복원, registry 교체 중 스냅샷 일관성 포함
+- 검증: 실제 C++ 모델/도구 루프; 관측 결과: Qwen2.5 0.5B Q4_K_M이 Read를 스스로 선택하고 프롬프트에 없는 무작위 파일 값을 최종 답변에 반환. 서로 다른 값으로 **3회 연속 통과**, 이후 전체 suite에서도 통과
+- 검증: 실제 daemon HTTP 도구 왕복; 관측 결과: SSE로 Read 호출 수신 → 외부 클라이언트가 픽스처 파일을 실제 읽음 → 동일 ID의 tool 결과 입력 → JSON 최종 답변에서 파일 값 확인. CLI/HTTP 전체 과정 model_loads=1, 종료 후 sessions=0
+- 검증: 구조화 API 오류/캐시; 관측 결과: 잘못된 역할·호출 ID, required 도구 누락, 호출 재사용, 잘린 출력 거부. 모델별 contextId 격리 및 재사용, 소비자 실패 시 실행 가능한 호출 제거
+- 검증: HTTP 프로토콜; 관측 결과: tool_choice/parallel_tool_calls 전달, content:null, tool_calls 종료 이유, SSE 호출 index/ID/인자, usage, [DONE] 검증
+- 검증: 외부 설치 소비자; 관측 결과: `build/agent-stage`의 공개 패키지로 새 consumer를 빌드해 **3/3 통과**. DYLD_LIBRARY_PATH를 제거한 상태에서 앱 도구/모델/세션 ABI 실행
+- 검증: CLI 링크 경계; 관측 결과: 설치된 iillm의 의존성은 Qt Core/Network와 시스템 라이브러리. iiLocalLLM/llama/ggml 링크 없음
+- 검증: 파라미터 출처; 관측 결과: src/core/Types.h 변경 후 고정된 원본에서 카탈로그 재생성. native 소스 해시와 줄 번호를 제외한 전체 카탈로그의 의미 내용은 이전 설치본과 동일
 
 처음 JSON-envelope 방식에서는 소형 모델이 도구를 생략했고, 네이티브 템플릿 연결 후에는 읽은 값을 예문으로 치환한 실패도 관측했다. 실패를 숨기거나 fixture 값을 프롬프트에 넣지 않았다. upstream Jinja/문법/PEG 경로를 연결하고 실제 관측값을 그대로 사용하도록 시스템 지침을 보완한 뒤 위 검증을 통과했다. 이 제한된 수락 테스트는 모든 모델·작업에서의 정확도 보증이 아니다.
 
@@ -1687,18 +1565,16 @@ Apple M1 Max / Qt 6.8.3 / Release 빌드에서 `agent::Engine`, 도구 스키마
 
 Apple M1 Max / RAM 32 GiB / Qt 6.8.3에서 현재 소스를 Release로 빌드하고 다음을 검증했다.
 
-| 검증 | 결과 |
-| --- | --- |
-| 새 CMake 구성 | `IILOCALLLM_WITH_LLAMA`를 지정하지 않은 `build/default/build`의 값이 ON. 기존 고정 llama.cpp 소스를 재사용한 구성 검사 |
-| 변경 전 회귀 재현 | 새 CLI 테스트가 `Unknown option 'temperature'`로 실패하는 것을 확인 후 구현 |
-| 변경 후 서비스·CLI | 2/2 통과. 잘못된 온도 입력 거부, greedy 반복성, `/clear`, 신호 취소·세션 정리 포함 |
-| 전체 Release CTest | **14/14 통과**, 226.14초. GGUF Metal/CPU, MLX Metal/CPU, 실제 대화 수락 테스트 포함 |
-| 공식 모델 pull | 실제 `iillm pull qwen2.5:0.5b`로 HTTPS 다운로드·491,400,032 bytes 및 SHA-256 검증·원자적 설치 완료 |
-| 실제 CLI 대화 | 내장 chat template 사용, `2 + 2`에 `4` 응답. 한국어 자기소개 29 tokens 생성 후 stop 종료 |
-| 대화 이력·캐시 | 이름을 Mira라고 전달한 다음 턴에 `Mira` 응답, 37 tokens 재사용. `/clear` 후 cached_tokens=0, system prompt 유지 |
-| HTTP 및 공유 모델 | JSON/SSE 모두 `4`, 종료 마커·finish_reason 확인. CLI/HTTP 전 과정 model_loads=1, 완료 후 sessions=0 |
-| 설치 소비자 | Workspace `build/minimum-stage`만 찾는 새 C++ 소비자 **2/2 통과**. 라이브러리 경로 환경변수 없이 공개 API·새 registry 별칭 사용 |
-| 설치 실행 파일 | DYLD_LIBRARY_PATH·DYLD_FRAMEWORK_PATH·LIBRARY_PATH·CMAKE_PREFIX_PATH 없이 설치 daemon/CLI의 동일 실제 대화·이력·초기화·HTTP 검증 통과 |
+- 검증: 새 CMake 구성; 결과: `IILOCALLLM_WITH_LLAMA`를 지정하지 않은 `build/default/build`의 값이 ON. 기존 고정 llama.cpp 소스를 재사용한 구성 검사
+- 검증: 변경 전 회귀 재현; 결과: 새 CLI 테스트가 `Unknown option 'temperature'`로 실패하는 것을 확인 후 구현
+- 검증: 변경 후 서비스·CLI; 결과: 2/2 통과. 잘못된 온도 입력 거부, greedy 반복성, `/clear`, 신호 취소·세션 정리 포함
+- 검증: 전체 Release CTest; 결과: **14/14 통과**, 226.14초. GGUF Metal/CPU, MLX Metal/CPU, 실제 대화 수락 테스트 포함
+- 검증: 공식 모델 pull; 결과: 실제 `iillm pull qwen2.5:0.5b`로 HTTPS 다운로드·491,400,032 bytes 및 SHA-256 검증·원자적 설치 완료
+- 검증: 실제 CLI 대화; 결과: 내장 chat template 사용, `2 + 2`에 `4` 응답. 한국어 자기소개 29 tokens 생성 후 stop 종료
+- 검증: 대화 이력·캐시; 결과: 이름을 Mira라고 전달한 다음 턴에 `Mira` 응답, 37 tokens 재사용. `/clear` 후 cached_tokens=0, system prompt 유지
+- 검증: HTTP 및 공유 모델; 결과: JSON/SSE 모두 `4`, 종료 마커·finish_reason 확인. CLI/HTTP 전 과정 model_loads=1, 완료 후 sessions=0
+- 검증: 설치 소비자; 결과: Workspace `build/minimum-stage`만 찾는 새 C++ 소비자 **2/2 통과**. 라이브러리 경로 환경변수 없이 공개 API·새 registry 별칭 사용
+- 검증: 설치 실행 파일; 결과: DYLD_LIBRARY_PATH·DYLD_FRAMEWORK_PATH·LIBRARY_PATH·CMAKE_PREFIX_PATH 없이 설치 daemon/CLI의 동일 실제 대화·이력·초기화·HTTP 검증 통과
 
 공식 모델은 revision `9217f5db79a29953eb74d5343926648285ec7e67`, SHA-256 `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db`를 사용했다. 모델 품질 전체를 보증하는 평가가 아니라 최소 대화 경로의 실제 동작 검증이다.
 
@@ -1720,18 +1596,16 @@ Apple M1 Max / RAM 32 GiB / Qt 6.8.3에서 현재 소스를 Release로 빌드하
 
 2026-09-07, Apple M1 Max / 32 GiB 통합 메모리의 macOS, AppleClang 21, C++20, Qt 6.8.3 환경에서 실행했다. 테스트는 실제 저장소 소스와 build/ 아래 산출물을 사용했다.
 
-| 검증 | 결과 |
-| --- | --- |
-|Release CTest| 13/13 통과: 레거시 API, 서비스/IPC, 상주 정책, CLI, HTTP, 모델 카탈로그, 하드웨어 정책, MLX 정책, llama Metal/CPU 추론, 독립 daemon, MLX Metal/CPU 추론 |
-| 서비스 테스트 상세 | 20개 동작 테스트 통과; Qt init/cleanup 포함 22 passed |
-| 모델 카탈로그 상세 | 8개 동작 테스트 통과; Qt init/cleanup 포함 10 passed |
-| HTTP 상세 | 7개 동작 테스트 통과; Qt init/cleanup 포함 9 passed |
-| 하드웨어 정책 상세 | 데이터 행 포함 23개 검증 통과; Qt init/cleanup 포함 25 passed |
-| MLX 캐시·장치·CPU 스트리밍 | 10개 Python 테스트 통과; prefix/trim, 장치 명시, Metal 불가, EOS/최대 토큰 종료 |
-| AddressSanitizer + UndefinedBehaviorSanitizer | 기본 CTest 8/8 통과; C++/Objective-C++·HTTP 검사, llama 비활성화, leak detection 비활성화 |
-| 설치 패키지 소비 | 2/2 통과: 기존 API 및 manifest/catalog/URI/pull/residency/Service/Hardware/런타임/IPC/HTTP 공개 API, HTTP 리스너 시작·종료 |
-| 독립 서비스 프로세스 | 패키지 설치 → URI로 GGUF 로드 → Native IPC와 HTTP 동시 추론 → 재시작 후 같은 URI 사용 → 언로드·제거 및 SIGTERM 정리, HTTP 단독 실행 통과 |
-| 설치 후 실행 경로 | DYLD_LIBRARY_PATH, DYLD_FRAMEWORK_PATH, LIBRARY_PATH, CMAKE_PREFIX_PATH 없이 설치 daemon의 실제 추론과 소비자 2/2 통과 |
+- 검증: Release CTest; 결과: 13/13 통과: 레거시 API, 서비스/IPC, 상주 정책, CLI, HTTP, 모델 카탈로그, 하드웨어 정책, MLX 정책, llama Metal/CPU 추론, 독립 daemon, MLX Metal/CPU 추론
+- 검증: 서비스 테스트 상세; 결과: 20개 동작 테스트 통과; Qt init/cleanup 포함 22 passed
+- 검증: 모델 카탈로그 상세; 결과: 8개 동작 테스트 통과; Qt init/cleanup 포함 10 passed
+- 검증: HTTP 상세; 결과: 7개 동작 테스트 통과; Qt init/cleanup 포함 9 passed
+- 검증: 하드웨어 정책 상세; 결과: 데이터 행 포함 23개 검증 통과; Qt init/cleanup 포함 25 passed
+- 검증: MLX 캐시·장치·CPU 스트리밍; 결과: 10개 Python 테스트 통과; prefix/trim, 장치 명시, Metal 불가, EOS/최대 토큰 종료
+- 검증: AddressSanitizer + UndefinedBehaviorSanitizer; 결과: 기본 CTest 8/8 통과; C++/Objective-C++·HTTP 검사, llama 비활성화, leak detection 비활성화
+- 검증: 설치 패키지 소비; 결과: 2/2 통과: 기존 API 및 manifest/catalog/URI/pull/residency/Service/Hardware/런타임/IPC/HTTP 공개 API, HTTP 리스너 시작·종료
+- 검증: 독립 서비스 프로세스; 결과: 패키지 설치 → URI로 GGUF 로드 → Native IPC와 HTTP 동시 추론 → 재시작 후 같은 URI 사용 → 언로드·제거 및 SIGTERM 정리, HTTP 단독 실행 통과
+- 검증: 설치 후 실행 경로; 결과: DYLD_LIBRARY_PATH, DYLD_FRAMEWORK_PATH, LIBRARY_PATH, CMAKE_PREFIX_PATH 없이 설치 daemon의 실제 추론과 소비자 2/2 통과
 
 서비스 테스트는 다중 턴, 캐시 재사용, 실패·취소 rollback, FIFO, 큐 상한, LRU, 예약 토큰 상한, 모델 언로드 제한, 컨텍스트 초과, 청크 경계 stop, 종료 중 진행/대기 작업 취소, UTF-8 경계, IPC 프레임 분할, 기존 endpoint 보호, 포화 상태 cancel, 연결 종료, 출력 버퍼 초과를 검증한다. hardware.get의 실제 응답, 모델 요청에서 runtime/backend/device/gpu_layers 지정 거부, 런타임을 지정하지 않는 모델 로드도 확인했다.
 

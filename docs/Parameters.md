@@ -6,13 +6,11 @@
 
 ## 객체와 데이터 계약
 
-| 객체 | 역할 |
-| --- | --- |
-| `ParameterCatalog` | 내장 정의 또는 외부 JSON 정의의 불변 스냅샷. 그룹·필드 조회, 타입·선언 제약 검증 |
-| `ParameterGroupDefinition` | 원본 namespace/class, 설명, 단계, 기반 클래스, 상속을 펼친 필드 목록 |
-| `ParameterDefinition` | 원본 이름·타입·설명, JSON 스키마, 기본값/기본값 표현식, 필수 여부, 읽기 전용·민감 필드, 실행 바인딩, 소스 증거 |
-| `ParameterObject` | 한 설정 그룹의 값. 검증 후 수정, 기본값 조회, 원본 필드명의 JSON 가져오기/내보내기 |
-| `ControlParameters` | 여러 제공자의 설정 객체를 `schema_version: 1` 문서에 함께 저장 |
+- 객체: `ParameterCatalog`; 역할: 내장 정의 또는 외부 JSON 정의의 불변 스냅샷. 그룹·필드 조회, 타입·선언 제약 검증
+- 객체: `ParameterGroupDefinition`; 역할: 원본 namespace/class, 설명, 단계, 기반 클래스, 상속을 펼친 필드 목록
+- 객체: `ParameterDefinition`; 역할: 원본 이름·타입·설명, JSON 스키마, 기본값/기본값 표현식, 필수 여부, 읽기 전용·민감 필드, 실행 바인딩, 소스 증거
+- 객체: `ParameterObject`; 역할: 한 설정 그룹의 값. 검증 후 수정, 기본값 조회, 원본 필드명의 JSON 가져오기/내보내기
+- 객체: `ControlParameters`; 역할: 여러 제공자의 설정 객체를 `schema_version: 1` 문서에 함께 저장
 
 `ParameterPhase`는 generation/loading/training/fine_tuning/quantization/serving/infrastructure이다. 종류는 boolean/integer/number/string/array/object/union/enum/null/external/opaque로 구분한다. 수치 범위, 선택값, nullable, 배열 원소와 튜플 길이, 중첩 객체 참조, 필수 필드, 문자열 길이·패턴을 검증한다. 알려지지 않은 필드와 지원하지 않는 스키마 키는 오류다.
 
@@ -76,21 +74,19 @@ const auto loraArguments = restored.object("peft.LoraConfig").toNativeJson();
 
 `iiLocalLLM.GenerationOptions`의 16개 필드는 SDK, IPC의 `chat.options`, HTTP의 `/v1/chat/completions`에서 사용한다.
 
-| JSON 필드 | 기본값 | 의미·제약 |
-| --- | --- | --- |
-| max_tokens | 256 | 생성 한도 1..1,048,576; 모델 컨텍스트 예산을 별도 적용 |
-|온도| 0.7 | 0..10, 0=greedy. HTTP 호환 인터페이스는 0..2 |
-| top_p / top_k | 0.9 / 40 | nucleus 확률 (0,1] / 상위 후보 수, K=0은 끔 |
-|시드| 0 | uint32 난수 시드. 다른 엔진·장치의 동일 출력을 보장하지 않음 |
-|정지| [] | 최대 16개, 각 1..1024자; 중지 문자열을 출력에서 제외 |
-| min_p | 0 | 최대 후보 대비 최소 상대 확률 0..1 |
-| typical_p | 1 | typical sampling (0,1]. 활성화는 llama.cpp만 지원 |
-| min_keep | 1 | 최소 후보 수. MLX에서는 min-p에 적용; 실제 어휘 크기 검사 |
-| repetition_penalty | 1 | 부호를 고려한 반복 패널티 (0,100], 1=끔 |
-| repetition_context_size | 64 | 패널티 기록 토큰 수; -1=전체, 0=끔 |
-| presence_penalty / frequency_penalty | 0 / 0 | 존재·출현 빈도에 대한 가산 패널티, 각각 -2..2 |
-| xtc_probability / xtc_threshold | 0 / 0.1 | XTC 적용 확률 0..1 / 후보 임계값 0..0.5 |
-| logit_bias | {} | 십진수 int32 토큰 ID → -100..100 가산 로짓. 어휘 범위 밖 ID 거부 |
+- JSON 필드: max_tokens; 기본값: 256; 의미·제약: 생성 한도 1..1,048,576; 모델 컨텍스트 예산을 별도 적용
+- JSON 필드: 온도; 기본값: 0.7; 의미·제약: 0..10, 0=greedy. HTTP 호환 인터페이스는 0..2
+- JSON 필드: top_p / top_k; 기본값: 0.9 / 40; 의미·제약: nucleus 확률 (0,1] / 상위 후보 수, K=0은 끔
+- JSON 필드: 시드; 기본값: 0; 의미·제약: uint32 난수 시드. 다른 엔진·장치의 동일 출력을 보장하지 않음
+- JSON 필드: 정지; 기본값: []; 의미·제약: 최대 16개, 각 1..1024자; 중지 문자열을 출력에서 제외
+- JSON 필드: min_p; 기본값: 0; 의미·제약: 최대 후보 대비 최소 상대 확률 0..1
+- JSON 필드: typical_p; 기본값: 1; 의미·제약: typical sampling (0,1]. 활성화는 llama.cpp만 지원
+- JSON 필드: min_keep; 기본값: 1; 의미·제약: 최소 후보 수. MLX에서는 min-p에 적용; 실제 어휘 크기 검사
+- JSON 필드: repetition_penalty; 기본값: 1; 의미·제약: 부호를 고려한 반복 패널티 (0,100], 1=끔
+- JSON 필드: repetition_context_size; 기본값: 64; 의미·제약: 패널티 기록 토큰 수; -1=전체, 0=끔
+- JSON 필드: presence_penalty / frequency_penalty; 기본값: 0 / 0; 의미·제약: 존재·출현 빈도에 대한 가산 패널티, 각각 -2..2
+- JSON 필드: xtc_probability / xtc_threshold; 기본값: 0 / 0.1; 의미·제약: XTC 적용 확률 0..1 / 후보 임계값 0..0.5
+- JSON 필드: logit_bias; 기본값: {}; 의미·제약: 십진수 int32 토큰 ID → -100..100 가산 로짓. 어휘 범위 밖 ID 거부
 
 ```cpp
 GenerationOptions options = generationOptionsFromJson({

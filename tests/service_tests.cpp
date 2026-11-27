@@ -390,6 +390,10 @@ public:
         CTEST_CHECK(service.verifyModel(QStringLiteral("model://small")).get().valid);
         CTEST_THROWS(Error, (void)service.loadModel({"/model.test"}).get());
         CTEST_THROWS(Error, (void)service.loadModel({"model://small", 129}).get());
+        ModelLoadRequest untrusted{"model://small"};
+        untrusted.options={{"__iilocal_gguf_offset",0},{"__iilocal_gguf_size",4}};
+        CTEST_THROWS(Error, (void)service.loadModel(untrusted).get());
+        CTEST_COMPARE(p->loads.load(),0);
         auto loaded = service.loadModel({"model://small"}).get();
         CTEST_COMPARE(loaded.contextTokens, 128);
         CTEST_CHECK(service.installedModels().get().models.first().loaded);

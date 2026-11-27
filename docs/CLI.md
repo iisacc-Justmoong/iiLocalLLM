@@ -28,12 +28,10 @@ export IILLM_SOCKET="$PWD/build/llm.sock"
 ./build/iillm ps
 ```
 
-| 명령 | 의미 |
-| --- | --- |
-|pull MODEL| daemon이 registry 원본을 다운로드·검증·설치한다. 정상 설치가 있으면 검증 후 재사용한다 |
-|모델| 설치 모델 목록과 loaded/unloaded를 표시한다 |
-|는 MODEL [PROMPT]| daemon 세션에서 생성하며 delta를 stdout으로 출력한다. PROMPT가 없고 터미널이면 대화, 파이프이면 stdin 전체를 한 prompt로 처리한다 |
-|ps| 현재 상주한 모델, 예약 메모리 추정 GiB, 선택한 backend, 활성 여부 또는 만료까지 시간을 표시한다. 추론 중에도 응답한다 |
+- 명령: pull MODEL; 의미: daemon이 registry 원본을 다운로드·검증·설치한다. 정상 설치가 있으면 검증 후 재사용한다
+- 명령: 모델; 의미: 설치 모델 목록과 loaded/unloaded를 표시한다
+- 명령: 는 MODEL [PROMPT]; 의미: daemon 세션에서 생성하며 delta를 stdout으로 출력한다. PROMPT가 없고 터미널이면 대화, 파이프이면 stdin 전체를 한 prompt로 처리한다
+- 명령: ps; 의미: 현재 상주한 모델, 예약 메모리 추정 GiB, 선택한 backend, 활성 여부 또는 만료까지 시간을 표시한다. 추론 중에도 응답한다
 
 `--json`은 models/pull/ps 결과와 run의 최종 GenerationResult를 JSON으로 출력한다. 대화 모드에서도 매 턴 JSON 한 줄을 즉시 flush하며 안내와 프롬프트는 stderr로 출력한다. `run --max-tokens 128 --temperature 0 --system "..." --keep-alive 5m`을 지원한다. temperature는 유한한 0~10 값이며 기본 0.7, 0은 greedy 생성이다. 잘못된 값은 세션 생성 전에 거부한다.
 

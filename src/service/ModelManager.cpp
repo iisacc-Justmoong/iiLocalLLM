@@ -41,6 +41,9 @@ ModelInfo ModelManager::load(const ModelLoadRequest& input, const CancellationTo
     for (const auto* key : {"runtime", "backend", "device", "device_id", "gpu_layers", "n_gpu_layers"})
         if (request.options.contains(QString::fromLatin1(key)))
             throw Error(ErrorCode::InvalidArgument, QStringLiteral("Execution device is selected by the service"));
+    for (auto it=request.options.begin();it!=request.options.end();++it)
+        if (it.key().startsWith(QStringLiteral("__iilocal_")))
+            throw Error(ErrorCode::InvalidArgument,QStringLiteral("Internal model source options are host-owned"));
     const auto id = modelId(request.model);
     if (request.contextTokens < 0) throw Error(ErrorCode::InvalidArgument, QStringLiteral("contextTokens must be zero or positive"));
     if (request.keepAliveMs < -1 || request.keepAliveMs > 7LL * 86400000)

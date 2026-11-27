@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/Parameters.md",
-    "sha256": "f2381c3f6ced940ac2b7823e81919676cb47dd4fdc7c7431e658a6fddb88c744",
-    "bytes": 12105,
-    "line_count": 152,
+    "sha256": "392c9318a6f119b3be3ba45a30b0c8587cbe331140b198faa4b117a6fa78b045",
+    "bytes": 12545,
+    "line_count": 148,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -84,91 +84,92 @@
     },
     {
       "id": "b000009",
-      "kind": "table",
       "start_line": 9,
-      "end_line": 15,
-      "raw": "| 객체 | 역할 |\n| --- | --- |\n| `ParameterCatalog` | 내장 정의 또는 외부 JSON 정의의 불변 스냅샷. 그룹·필드 조회, 타입·선언 제약 검증 |\n| `ParameterGroupDefinition` | 원본 namespace/class, 설명, 단계, 기반 클래스, 상속을 펼친 필드 목록 |\n| `ParameterDefinition` | 원본 이름·타입·설명, JSON 스키마, 기본값/기본값 표현식, 필수 여부, 읽기 전용·민감 필드, 실행 바인딩, 소스 증거 |\n| `ParameterObject` | 한 설정 그룹의 값. 검증 후 수정, 기본값 조회, 원본 필드명의 JSON 가져오기/내보내기 |\n| `ControlParameters` | 여러 제공자의 설정 객체를 `schema_version: 1` 문서에 함께 저장 |\n",
-      "columns": [
-        "객체",
-        "역할"
-      ],
-      "rows": [
-        [
-          "`ParameterCatalog`",
-          "내장 정의 또는 외부 JSON 정의의 불변 스냅샷. 그룹·필드 조회, 타입·선언 제약 검증"
-        ],
-        [
-          "`ParameterGroupDefinition`",
-          "원본 namespace/class, 설명, 단계, 기반 클래스, 상속을 펼친 필드 목록"
-        ],
-        [
-          "`ParameterDefinition`",
-          "원본 이름·타입·설명, JSON 스키마, 기본값/기본값 표현식, 필수 여부, 읽기 전용·민감 필드, 실행 바인딩, 소스 증거"
-        ],
-        [
-          "`ParameterObject`",
-          "한 설정 그룹의 값. 검증 후 수정, 기본값 조회, 원본 필드명의 JSON 가져오기/내보내기"
-        ],
-        [
-          "`ControlParameters`",
-          "여러 제공자의 설정 객체를 `schema_version: 1` 문서에 함께 저장"
-        ]
+      "end_line": 13,
+      "raw": "- 객체: `ParameterCatalog`; 역할: 내장 정의 또는 외부 JSON 정의의 불변 스냅샷. 그룹·필드 조회, 타입·선언 제약 검증\n- 객체: `ParameterGroupDefinition`; 역할: 원본 namespace/class, 설명, 단계, 기반 클래스, 상속을 펼친 필드 목록\n- 객체: `ParameterDefinition`; 역할: 원본 이름·타입·설명, JSON 스키마, 기본값/기본값 표현식, 필수 여부, 읽기 전용·민감 필드, 실행 바인딩, 소스 증거\n- 객체: `ParameterObject`; 역할: 한 설정 그룹의 값. 검증 후 수정, 기본값 조회, 원본 필드명의 JSON 가져오기/내보내기\n- 객체: `ControlParameters`; 역할: 여러 제공자의 설정 객체를 `schema_version: 1` 문서에 함께 저장\n",
+      "kind": "list",
+      "items": [
+        {
+          "marker": "-",
+          "text": "객체: `ParameterCatalog`; 역할: 내장 정의 또는 외부 JSON 정의의 불변 스냅샷. 그룹·필드 조회, 타입·선언 제약 검증",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "객체: `ParameterGroupDefinition`; 역할: 원본 namespace/class, 설명, 단계, 기반 클래스, 상속을 펼친 필드 목록",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "객체: `ParameterDefinition`; 역할: 원본 이름·타입·설명, JSON 스키마, 기본값/기본값 표현식, 필수 여부, 읽기 전용·민감 필드, 실행 바인딩, 소스 증거",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "객체: `ParameterObject`; 역할: 한 설정 그룹의 값. 검증 후 수정, 기본값 조회, 원본 필드명의 JSON 가져오기/내보내기",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "객체: `ControlParameters`; 역할: 여러 제공자의 설정 객체를 `schema_version: 1` 문서에 함께 저장",
+          "checked": null
+        }
       ]
     },
     {
       "id": "b000010",
+      "kind": "blank",
+      "start_line": 14,
+      "end_line": 14,
+      "raw": "\n"
+    },
+    {
+      "id": "b000011",
+      "kind": "paragraph",
+      "start_line": 15,
+      "end_line": 15,
+      "raw": "`ParameterPhase`는 generation/loading/training/fine_tuning/quantization/serving/infrastructure이다. 종류는 boolean/integer/number/string/array/object/union/enum/null/external/opaque로 구분한다. 수치 범위, 선택값, nullable, 배열 원소와 튜플 길이, 중첩 객체 참조, 필수 필드, 문자열 길이·패턴을 검증한다. 알려지지 않은 필드와 지원하지 않는 스키마 키는 오류다.\n"
+    },
+    {
+      "id": "b000012",
       "kind": "blank",
       "start_line": 16,
       "end_line": 16,
       "raw": "\n"
     },
     {
-      "id": "b000011",
+      "id": "b000013",
       "kind": "paragraph",
       "start_line": 17,
       "end_line": 17,
-      "raw": "`ParameterPhase`는 generation/loading/training/fine_tuning/quantization/serving/infrastructure이다. 종류는 boolean/integer/number/string/array/object/union/enum/null/external/opaque로 구분한다. 수치 범위, 선택값, nullable, 배열 원소와 튜플 길이, 중첩 객체 참조, 필수 필드, 문자열 길이·패턴을 검증한다. 알려지지 않은 필드와 지원하지 않는 스키마 키는 오류다.\n"
+      "raw": "`external`은 Tensor·Callable·Optimizer처럼 실행 중인 외부 객체가 필요한 타입이다. JSON 값으로 가장하여 전달할 수 없다. `opaque`는 원본이 Any 등으로 열려 있거나 정적으로 타입을 복원하지 못한 값이며 JSON 표현을 보존한다. Opaque 필드 목록은 coverage 파일에 공개한다. 타입 주석과 Field/Arg 메타데이터에 선언된 제약을 검사하며, 원본 라이브러리의 임의 Python 검증 코드나 하드웨어 조건을 실행하지 않는다. 실제 학습·서빙 전에 해당 도구의 검증이 이어져야 한다.\n"
     },
     {
-      "id": "b000012",
+      "id": "b000014",
       "kind": "blank",
       "start_line": 18,
       "end_line": 18,
       "raw": "\n"
     },
     {
-      "id": "b000013",
+      "id": "b000015",
       "kind": "paragraph",
       "start_line": 19,
       "end_line": 19,
-      "raw": "`external`은 Tensor·Callable·Optimizer처럼 실행 중인 외부 객체가 필요한 타입이다. JSON 값으로 가장하여 전달할 수 없다. `opaque`는 원본이 Any 등으로 열려 있거나 정적으로 타입을 복원하지 못한 값이며 JSON 표현을 보존한다. Opaque 필드 목록은 coverage 파일에 공개한다. 타입 주석과 Field/Arg 메타데이터에 선언된 제약을 검사하며, 원본 라이브러리의 임의 Python 검증 코드나 하드웨어 조건을 실행하지 않는다. 실제 학습·서빙 전에 해당 도구의 검증이 이어져야 한다.\n"
+      "raw": "값의 세 상태를 구분한다.\n"
     },
     {
-      "id": "b000014",
+      "id": "b000016",
       "kind": "blank",
       "start_line": 20,
       "end_line": 20,
       "raw": "\n"
     },
     {
-      "id": "b000015",
-      "kind": "paragraph",
-      "start_line": 21,
-      "end_line": 21,
-      "raw": "값의 세 상태를 구분한다.\n"
-    },
-    {
-      "id": "b000016",
-      "kind": "blank",
-      "start_line": 22,
-      "end_line": 22,
-      "raw": "\n"
-    },
-    {
       "id": "b000017",
       "kind": "list",
-      "start_line": 23,
-      "end_line": 25,
+      "start_line": 21,
+      "end_line": 23,
       "raw": "- unset: 사용자가 지정하지 않음. `isSet()`은 false이고 기본 내보내기에 나타나지 않는다.\n- null: 원본이 허용한 명시적 null. 기본값 자동 선택 등의 의미를 원본 도구에 맡긴다.\n- default: `value()`가 반환하는 선언의 리터럴 기본값. 함수 호출·환경 의존 기본값은 `defaultExpression`으로 보관하며 평가하지 않는다.\n",
       "items": [
         {
@@ -191,43 +192,43 @@
     {
       "id": "b000018",
       "kind": "blank",
-      "start_line": 26,
-      "end_line": 26,
+      "start_line": 24,
+      "end_line": 24,
       "raw": "\n"
     },
     {
       "id": "b000019",
       "kind": "paragraph",
-      "start_line": 27,
-      "end_line": 27,
+      "start_line": 25,
+      "end_line": 25,
       "raw": "`toNativeJson(true)`는 리터럴 기본값만 추가한다. 원본의 `__post_init__`를 실행한 최종 설정이 아니며 학습 기기, 경로, 분산 환경 등을 자동 결정하지 않는다. `set()`은 필드 단위 검증을 통과해야 값을 바꾸고, 전체 가져오기·내보내기는 교차 조건도 검사한다. 필수 필드 검사는 `validate(true)`로 요청한다. `fp16`과 `bf16` 동시 활성화는 Transformers/TRL 객체에서 거부한다. 실수 setter는 NaN/Infinity를 JSON null로 바꾸기 전에 거부한다.\n"
     },
     {
       "id": "b000020",
+      "kind": "blank",
+      "start_line": 26,
+      "end_line": 26,
+      "raw": "\n"
+    },
+    {
+      "id": "b000021",
+      "kind": "paragraph",
+      "start_line": 27,
+      "end_line": 27,
+      "raw": "객체는 값으로 복사된다. `ControlParameters::object()`로 가져온 복사본을 수정한 후 `set()`으로 다시 넣어야 컬렉션이 바뀐다. 동시 읽기는 불변 카탈로그를 공유하며, 같은 값 객체를 여러 스레드에서 수정할 때는 호출자가 동기화한다.\n"
+    },
+    {
+      "id": "b000022",
       "kind": "blank",
       "start_line": 28,
       "end_line": 28,
       "raw": "\n"
     },
     {
-      "id": "b000021",
-      "kind": "paragraph",
-      "start_line": 29,
-      "end_line": 29,
-      "raw": "객체는 값으로 복사된다. `ControlParameters::object()`로 가져온 복사본을 수정한 후 `set()`으로 다시 넣어야 컬렉션이 바뀐다. 동시 읽기는 불변 카탈로그를 공유하며, 같은 값 객체를 여러 스레드에서 수정할 때는 호출자가 동기화한다.\n"
-    },
-    {
-      "id": "b000022",
-      "kind": "blank",
-      "start_line": 30,
-      "end_line": 30,
-      "raw": "\n"
-    },
-    {
       "id": "b000023",
       "kind": "heading",
-      "start_line": 31,
-      "end_line": 31,
+      "start_line": 29,
+      "end_line": 29,
       "raw": "## 학습·파인튜닝 예제\n",
       "level": 2,
       "title": "학습·파인튜닝 예제"
@@ -235,15 +236,15 @@
     {
       "id": "b000024",
       "kind": "blank",
-      "start_line": 32,
-      "end_line": 32,
+      "start_line": 30,
+      "end_line": 30,
       "raw": "\n"
     },
     {
       "id": "b000025",
       "kind": "fenced_code",
-      "start_line": 33,
-      "end_line": 58,
+      "start_line": 31,
+      "end_line": 56,
       "raw": "```cpp\n#include <iiLocalLLM.h>\n#include <QtCore/QJsonArray>\n#include <QtCore/QJsonDocument>\n\nusing namespace iiLocalLLM;\nParameterObject training(\"transformers.TrainingArguments\");\ntraining.set(\"output_dir\", \"build/training-output\");\ntraining.set(\"learning_rate\", 0.0002);\ntraining.set(\"per_device_train_batch_size\", 2);\ntraining.set(\"gradient_accumulation_steps\", 8);\ntraining.set(\"bf16\", true);\n\nParameterObject lora(\"peft.LoraConfig\");\nlora.set(\"r\", 16);\nlora.set(\"lora_alpha\", 32);\nlora.set(\"target_modules\", QJsonArray{\"q_proj\", \"v_proj\"});\n\nControlParameters settings;\nsettings.set(training);\nsettings.set(lora);\nconst auto document = settings.toJson();\nconst auto restored = ControlParameters::fromJson(document);\nconst auto trainerArguments = restored.object(\"transformers.TrainingArguments\").toNativeJson();\nconst auto loraArguments = restored.object(\"peft.LoraConfig\").toNativeJson();\n```\n",
       "language": "cpp",
       "code": "#include <iiLocalLLM.h>\n#include <QtCore/QJsonArray>\n#include <QtCore/QJsonDocument>\n\nusing namespace iiLocalLLM;\nParameterObject training(\"transformers.TrainingArguments\");\ntraining.set(\"output_dir\", \"build/training-output\");\ntraining.set(\"learning_rate\", 0.0002);\ntraining.set(\"per_device_train_batch_size\", 2);\ntraining.set(\"gradient_accumulation_steps\", 8);\ntraining.set(\"bf16\", true);\n\nParameterObject lora(\"peft.LoraConfig\");\nlora.set(\"r\", 16);\nlora.set(\"lora_alpha\", 32);\nlora.set(\"target_modules\", QJsonArray{\"q_proj\", \"v_proj\"});\n\nControlParameters settings;\nsettings.set(training);\nsettings.set(lora);\nconst auto document = settings.toJson();\nconst auto restored = ControlParameters::fromJson(document);\nconst auto trainerArguments = restored.object(\"transformers.TrainingArguments\").toNativeJson();\nconst auto loraArguments = restored.object(\"peft.LoraConfig\").toNativeJson();\n",
@@ -252,29 +253,29 @@
     {
       "id": "b000026",
       "kind": "blank",
-      "start_line": 59,
-      "end_line": 59,
+      "start_line": 57,
+      "end_line": 57,
       "raw": "\n"
     },
     {
       "id": "b000027",
       "kind": "paragraph",
-      "start_line": 60,
-      "end_line": 60,
+      "start_line": 58,
+      "end_line": 58,
       "raw": "저장 형식:\n"
     },
     {
       "id": "b000028",
       "kind": "blank",
-      "start_line": 61,
-      "end_line": 61,
+      "start_line": 59,
+      "end_line": 59,
       "raw": "\n"
     },
     {
       "id": "b000029",
       "kind": "fenced_code",
-      "start_line": 62,
-      "end_line": 71,
+      "start_line": 60,
+      "end_line": 69,
       "raw": "```json\n{\n  \"schema_version\": 1,\n  \"objects\": {\n    \"transformers.TrainingArguments\": {\"learning_rate\": 0.0002, \"per_device_train_batch_size\": 2},\n    \"peft.LoraConfig\": {\"r\": 16, \"lora_alpha\": 32},\n    \"trl.GRPOConfig\": {\"beta\": 0.04, \"num_generations\": 4}\n  }\n}\n```\n",
       "language": "json",
       "code": "{\n  \"schema_version\": 1,\n  \"objects\": {\n    \"transformers.TrainingArguments\": {\"learning_rate\": 0.0002, \"per_device_train_batch_size\": 2},\n    \"peft.LoraConfig\": {\"r\": 16, \"lora_alpha\": 32},\n    \"trl.GRPOConfig\": {\"beta\": 0.04, \"num_generations\": 4}\n  }\n}\n",
@@ -283,29 +284,29 @@
     {
       "id": "b000030",
       "kind": "blank",
-      "start_line": 72,
-      "end_line": 72,
+      "start_line": 70,
+      "end_line": 70,
       "raw": "\n"
     },
     {
       "id": "b000031",
       "kind": "paragraph",
-      "start_line": 73,
-      "end_line": 73,
+      "start_line": 71,
+      "end_line": 71,
       "raw": "학습 객체는 원본 도구에 전달할 설정의 생성·검증·직렬화를 제공한다. iiLocalLLM이 역전파, 데이터셋 전처리, 옵티마이저 실행 또는 학습 작업 실행을 수행하지는 않는다. Python 코드에서 검증된 JSON을 읽고 `TrainingArguments(**values)`나 `LoraConfig(**values)`에 전달할 수 있다. Tensor·콜백·모델·옵티마이저 인스턴스는 실행 애플리케이션에서 별도로 구성한다.\n"
     },
     {
       "id": "b000032",
       "kind": "blank",
-      "start_line": 74,
-      "end_line": 74,
+      "start_line": 72,
+      "end_line": 72,
       "raw": "\n"
     },
     {
       "id": "b000033",
       "kind": "heading",
-      "start_line": 75,
-      "end_line": 75,
+      "start_line": 73,
+      "end_line": 73,
       "raw": "## 실제 생성에 적용\n",
       "level": 2,
       "title": "실제 생성에 적용"
@@ -313,115 +314,110 @@
     {
       "id": "b000034",
       "kind": "blank",
-      "start_line": 76,
-      "end_line": 76,
+      "start_line": 74,
+      "end_line": 74,
       "raw": "\n"
     },
     {
       "id": "b000035",
       "kind": "paragraph",
-      "start_line": 77,
-      "end_line": 77,
+      "start_line": 75,
+      "end_line": 75,
       "raw": "`iiLocalLLM.GenerationOptions`의 16개 필드는 SDK, IPC의 `chat.options`, HTTP의 `/v1/chat/completions`에서 사용한다.\n"
     },
     {
       "id": "b000036",
       "kind": "blank",
-      "start_line": 78,
-      "end_line": 78,
+      "start_line": 76,
+      "end_line": 76,
       "raw": "\n"
     },
     {
       "id": "b000037",
-      "kind": "table",
-      "start_line": 79,
-      "end_line": 93,
-      "raw": "| JSON 필드 | 기본값 | 의미·제약 |\n| --- | --- | --- |\n| max_tokens | 256 | 생성 한도 1..1,048,576; 모델 컨텍스트 예산을 별도 적용 |\n|온도| 0.7 | 0..10, 0=greedy. HTTP 호환 인터페이스는 0..2 |\n| top_p / top_k | 0.9 / 40 | nucleus 확률 (0,1] / 상위 후보 수, K=0은 끔 |\n|시드| 0 | uint32 난수 시드. 다른 엔진·장치의 동일 출력을 보장하지 않음 |\n|정지| [] | 최대 16개, 각 1..1024자; 중지 문자열을 출력에서 제외 |\n| min_p | 0 | 최대 후보 대비 최소 상대 확률 0..1 |\n| typical_p | 1 | typical sampling (0,1]. 활성화는 llama.cpp만 지원 |\n| min_keep | 1 | 최소 후보 수. MLX에서는 min-p에 적용; 실제 어휘 크기 검사 |\n| repetition_penalty | 1 | 부호를 고려한 반복 패널티 (0,100], 1=끔 |\n| repetition_context_size | 64 | 패널티 기록 토큰 수; -1=전체, 0=끔 |\n| presence_penalty / frequency_penalty | 0 / 0 | 존재·출현 빈도에 대한 가산 패널티, 각각 -2..2 |\n| xtc_probability / xtc_threshold | 0 / 0.1 | XTC 적용 확률 0..1 / 후보 임계값 0..0.5 |\n| logit_bias | {} | 십진수 int32 토큰 ID → -100..100 가산 로짓. 어휘 범위 밖 ID 거부 |\n",
-      "columns": [
-        "JSON 필드",
-        "기본값",
-        "의미·제약"
-      ],
-      "rows": [
-        [
-          "max_tokens",
-          "256",
-          "생성 한도 1..1,048,576; 모델 컨텍스트 예산을 별도 적용"
-        ],
-        [
-          "온도",
-          "0.7",
-          "0..10, 0=greedy. HTTP 호환 인터페이스는 0..2"
-        ],
-        [
-          "top_p / top_k",
-          "0.9 / 40",
-          "nucleus 확률 (0,1] / 상위 후보 수, K=0은 끔"
-        ],
-        [
-          "시드",
-          "0",
-          "uint32 난수 시드. 다른 엔진·장치의 동일 출력을 보장하지 않음"
-        ],
-        [
-          "정지",
-          "[]",
-          "최대 16개, 각 1..1024자; 중지 문자열을 출력에서 제외"
-        ],
-        [
-          "min_p",
-          "0",
-          "최대 후보 대비 최소 상대 확률 0..1"
-        ],
-        [
-          "typical_p",
-          "1",
-          "typical sampling (0,1]. 활성화는 llama.cpp만 지원"
-        ],
-        [
-          "min_keep",
-          "1",
-          "최소 후보 수. MLX에서는 min-p에 적용; 실제 어휘 크기 검사"
-        ],
-        [
-          "repetition_penalty",
-          "1",
-          "부호를 고려한 반복 패널티 (0,100], 1=끔"
-        ],
-        [
-          "repetition_context_size",
-          "64",
-          "패널티 기록 토큰 수; -1=전체, 0=끔"
-        ],
-        [
-          "presence_penalty / frequency_penalty",
-          "0 / 0",
-          "존재·출현 빈도에 대한 가산 패널티, 각각 -2..2"
-        ],
-        [
-          "xtc_probability / xtc_threshold",
-          "0 / 0.1",
-          "XTC 적용 확률 0..1 / 후보 임계값 0..0.5"
-        ],
-        [
-          "logit_bias",
-          "{}",
-          "십진수 int32 토큰 ID → -100..100 가산 로짓. 어휘 범위 밖 ID 거부"
-        ]
+      "start_line": 77,
+      "end_line": 89,
+      "raw": "- JSON 필드: max_tokens; 기본값: 256; 의미·제약: 생성 한도 1..1,048,576; 모델 컨텍스트 예산을 별도 적용\n- JSON 필드: 온도; 기본값: 0.7; 의미·제약: 0..10, 0=greedy. HTTP 호환 인터페이스는 0..2\n- JSON 필드: top_p / top_k; 기본값: 0.9 / 40; 의미·제약: nucleus 확률 (0,1] / 상위 후보 수, K=0은 끔\n- JSON 필드: 시드; 기본값: 0; 의미·제약: uint32 난수 시드. 다른 엔진·장치의 동일 출력을 보장하지 않음\n- JSON 필드: 정지; 기본값: []; 의미·제약: 최대 16개, 각 1..1024자; 중지 문자열을 출력에서 제외\n- JSON 필드: min_p; 기본값: 0; 의미·제약: 최대 후보 대비 최소 상대 확률 0..1\n- JSON 필드: typical_p; 기본값: 1; 의미·제약: typical sampling (0,1]. 활성화는 llama.cpp만 지원\n- JSON 필드: min_keep; 기본값: 1; 의미·제약: 최소 후보 수. MLX에서는 min-p에 적용; 실제 어휘 크기 검사\n- JSON 필드: repetition_penalty; 기본값: 1; 의미·제약: 부호를 고려한 반복 패널티 (0,100], 1=끔\n- JSON 필드: repetition_context_size; 기본값: 64; 의미·제약: 패널티 기록 토큰 수; -1=전체, 0=끔\n- JSON 필드: presence_penalty / frequency_penalty; 기본값: 0 / 0; 의미·제약: 존재·출현 빈도에 대한 가산 패널티, 각각 -2..2\n- JSON 필드: xtc_probability / xtc_threshold; 기본값: 0 / 0.1; 의미·제약: XTC 적용 확률 0..1 / 후보 임계값 0..0.5\n- JSON 필드: logit_bias; 기본값: {}; 의미·제약: 십진수 int32 토큰 ID → -100..100 가산 로짓. 어휘 범위 밖 ID 거부\n",
+      "kind": "list",
+      "items": [
+        {
+          "marker": "-",
+          "text": "JSON 필드: max_tokens; 기본값: 256; 의미·제약: 생성 한도 1..1,048,576; 모델 컨텍스트 예산을 별도 적용",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "JSON 필드: 온도; 기본값: 0.7; 의미·제약: 0..10, 0=greedy. HTTP 호환 인터페이스는 0..2",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "JSON 필드: top_p / top_k; 기본값: 0.9 / 40; 의미·제약: nucleus 확률 (0,1] / 상위 후보 수, K=0은 끔",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "JSON 필드: 시드; 기본값: 0; 의미·제약: uint32 난수 시드. 다른 엔진·장치의 동일 출력을 보장하지 않음",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "JSON 필드: 정지; 기본값: []; 의미·제약: 최대 16개, 각 1..1024자; 중지 문자열을 출력에서 제외",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "JSON 필드: min_p; 기본값: 0; 의미·제약: 최대 후보 대비 최소 상대 확률 0..1",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "JSON 필드: typical_p; 기본값: 1; 의미·제약: typical sampling (0,1]. 활성화는 llama.cpp만 지원",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "JSON 필드: min_keep; 기본값: 1; 의미·제약: 최소 후보 수. MLX에서는 min-p에 적용; 실제 어휘 크기 검사",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "JSON 필드: repetition_penalty; 기본값: 1; 의미·제약: 부호를 고려한 반복 패널티 (0,100], 1=끔",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "JSON 필드: repetition_context_size; 기본값: 64; 의미·제약: 패널티 기록 토큰 수; -1=전체, 0=끔",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "JSON 필드: presence_penalty / frequency_penalty; 기본값: 0 / 0; 의미·제약: 존재·출현 빈도에 대한 가산 패널티, 각각 -2..2",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "JSON 필드: xtc_probability / xtc_threshold; 기본값: 0 / 0.1; 의미·제약: XTC 적용 확률 0..1 / 후보 임계값 0..0.5",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "JSON 필드: logit_bias; 기본값: {}; 의미·제약: 십진수 int32 토큰 ID → -100..100 가산 로짓. 어휘 범위 밖 ID 거부",
+          "checked": null
+        }
       ]
     },
     {
       "id": "b000038",
       "kind": "blank",
-      "start_line": 94,
-      "end_line": 94,
+      "start_line": 90,
+      "end_line": 90,
       "raw": "\n"
     },
     {
       "id": "b000039",
       "kind": "fenced_code",
-      "start_line": 95,
-      "end_line": 105,
+      "start_line": 91,
+      "end_line": 101,
       "raw": "```cpp\nGenerationOptions options = generationOptionsFromJson({\n    {\"max_tokens\", 128}, {\"temperature\", 0.7}, {\"min_p\", 0.05},\n    {\"repetition_penalty\", 1.1}, {\"frequency_penalty\", 0.2}\n});\nChatRequest request;\nrequest.sessionId = sessionId;\nrequest.prompt = \"앞의 대화를 이어서 설명해 줘.\";\nrequest.options = options;\nauto response = service.chat(request).result.get();\n```\n",
       "language": "cpp",
       "code": "GenerationOptions options = generationOptionsFromJson({\n    {\"max_tokens\", 128}, {\"temperature\", 0.7}, {\"min_p\", 0.05},\n    {\"repetition_penalty\", 1.1}, {\"frequency_penalty\", 0.2}\n});\nChatRequest request;\nrequest.sessionId = sessionId;\nrequest.prompt = \"앞의 대화를 이어서 설명해 줘.\";\nrequest.options = options;\nauto response = service.chat(request).result.get();\n",
@@ -430,29 +426,29 @@
     {
       "id": "b000040",
       "kind": "blank",
-      "start_line": 106,
-      "end_line": 106,
+      "start_line": 102,
+      "end_line": 102,
       "raw": "\n"
     },
     {
       "id": "b000041",
       "kind": "paragraph",
-      "start_line": 107,
-      "end_line": 107,
+      "start_line": 103,
+      "end_line": 103,
       "raw": "일부 제공자 객체에서도 명시한 필드만 변환할 수 있다.\n"
     },
     {
       "id": "b000042",
       "kind": "blank",
-      "start_line": 108,
-      "end_line": 108,
+      "start_line": 104,
+      "end_line": 104,
       "raw": "\n"
     },
     {
       "id": "b000043",
       "kind": "fenced_code",
-      "start_line": 109,
-      "end_line": 114,
+      "start_line": 105,
+      "end_line": 110,
       "raw": "```cpp\nParameterObject native(\"llama.common_params_sampling\");\nnative.set(\"min_p\", 0.05);\nnative.set(\"penalty_repeat\", 1.1);\nrequest.options = generationOptionsFromParameters(native);\n```\n",
       "language": "cpp",
       "code": "ParameterObject native(\"llama.common_params_sampling\");\nnative.set(\"min_p\", 0.05);\nnative.set(\"penalty_repeat\", 1.1);\nrequest.options = generationOptionsFromParameters(native);\n",
@@ -461,43 +457,43 @@
     {
       "id": "b000044",
       "kind": "blank",
-      "start_line": 115,
-      "end_line": 115,
+      "start_line": 111,
+      "end_line": 111,
       "raw": "\n"
     },
     {
       "id": "b000045",
       "kind": "paragraph",
-      "start_line": 116,
-      "end_line": 116,
+      "start_line": 112,
+      "end_line": 112,
       "raw": "각 필드의 `bindingKey`와 `nativeBindings`로 지원을 조회한다. 바인딩이 없는 필드는 원본 JSON으로 내보낼 수 있지만 생성 옵션 변환 시 `RuntimeUnavailable`을 반환한다. 원본 제공자의 전체 기본값·무제한 토큰 표기·필터 순서·컨텍스트 정책을 복제하지 않으며 iiLocalLLM 공통 제약을 다시 검사한다. `requireNativeBinding(runtime)`은 명시된 필드마다 해당 바인딩 존재를 검사한다.\n"
     },
     {
       "id": "b000046",
       "kind": "blank",
-      "start_line": 117,
-      "end_line": 117,
+      "start_line": 113,
+      "end_line": 113,
       "raw": "\n"
     },
     {
       "id": "b000047",
       "kind": "paragraph",
-      "start_line": 118,
-      "end_line": 118,
+      "start_line": 114,
+      "end_line": 114,
       "raw": "llama.cpp는 prompt 전체로 sampler history를 초기화하고 이후 토큰은 upstream sampler가 반영한다. MLX는 KV 재사용 및 청크 prefill에서 생략된 토큰을 logits processor 앞에 복원한다. 양쪽 모두 이전 대화가 패널티 기록에 포함된다. 샘플러 구현은 해당 엔진을 재사용하며 필터 순서와 결과 분포가 엔진 간 같다는 보장은 없다.\n"
     },
     {
       "id": "b000048",
       "kind": "blank",
-      "start_line": 119,
-      "end_line": 119,
+      "start_line": 115,
+      "end_line": 115,
       "raw": "\n"
     },
     {
       "id": "b000049",
       "kind": "heading",
-      "start_line": 120,
-      "end_line": 120,
+      "start_line": 116,
+      "end_line": 116,
       "raw": "## CLI·IPC\n",
       "level": 2,
       "title": "CLI·IPC"
@@ -505,29 +501,29 @@
     {
       "id": "b000050",
       "kind": "blank",
-      "start_line": 121,
-      "end_line": 121,
+      "start_line": 117,
+      "end_line": 117,
       "raw": "\n"
     },
     {
       "id": "b000051",
       "kind": "paragraph",
-      "start_line": 122,
-      "end_line": 122,
+      "start_line": 118,
+      "end_line": 118,
       "raw": "데몬을 실행한 상태에서 다음과 같이 조회한다. CLI는 Qt Core/Network만 링크하고, 카탈로그 조회·검증도 데몬에 요청한다. 설정 조회에는 모델 설치나 로딩이 필요 없다.\n"
     },
     {
       "id": "b000052",
       "kind": "blank",
-      "start_line": 123,
-      "end_line": 123,
+      "start_line": 119,
+      "end_line": 119,
       "raw": "\n"
     },
     {
       "id": "b000053",
       "kind": "fenced_code",
-      "start_line": 124,
-      "end_line": 130,
+      "start_line": 120,
+      "end_line": 126,
       "raw": "```sh\n./build/iillm --socket \"$PWD/build/chat.sock\" parameters\n./build/iillm --socket \"$PWD/build/chat.sock\" parameters trl.GRPOConfig\n./build/iillm --socket \"$PWD/build/chat.sock\" parameters transformers.TrainingArguments docs/examples/training.json\n./build/iillm --socket \"$PWD/build/chat.sock\" parameters peft.LoraConfig docs/examples/lora.json --defaults\n./build/iillm --socket \"$PWD/build/chat.sock\" run qwen2.5:0.5b \"안녕하세요\" --options docs/examples/generation.json\n```\n",
       "language": "sh",
       "code": "./build/iillm --socket \"$PWD/build/chat.sock\" parameters\n./build/iillm --socket \"$PWD/build/chat.sock\" parameters trl.GRPOConfig\n./build/iillm --socket \"$PWD/build/chat.sock\" parameters transformers.TrainingArguments docs/examples/training.json\n./build/iillm --socket \"$PWD/build/chat.sock\" parameters peft.LoraConfig docs/examples/lora.json --defaults\n./build/iillm --socket \"$PWD/build/chat.sock\" run qwen2.5:0.5b \"안녕하세요\" --options docs/examples/generation.json\n",
@@ -536,57 +532,57 @@
     {
       "id": "b000054",
       "kind": "blank",
-      "start_line": 131,
-      "end_line": 131,
+      "start_line": 127,
+      "end_line": 127,
       "raw": "\n"
     },
     {
       "id": "b000055",
       "kind": "paragraph",
-      "start_line": 132,
-      "end_line": 132,
+      "start_line": 128,
+      "end_line": 128,
       "raw": "`parameters GROUP FILE`은 필수 필드까지 검사한 원본 JSON을 stdout으로 반환한다. `--defaults`는 리터럴 기본값 추가, `--redact`는 민감하다고 표시된 필드와 중첩 참조의 해당 필드를 가린다. 임의 opaque JSON 내부의 비밀을 발견하는 기능은 아니므로 공개 로그에는 원본 설정을 그대로 기록하지 않는다. 가린 출력은 설정 재입력용이 아니다.\n"
     },
     {
       "id": "b000056",
+      "kind": "blank",
+      "start_line": 129,
+      "end_line": 129,
+      "raw": "\n"
+    },
+    {
+      "id": "b000057",
+      "kind": "paragraph",
+      "start_line": 130,
+      "end_line": 130,
+      "raw": "`--options FILE`은 공통 생성 JSON을 읽는다. 명시한 `--temperature`, `--max-tokens`는 파일의 해당 값보다 우선하며, 지정하지 않은 CLI 기본값은 파일 값을 덮어쓰지 않는다. 최대 입력 파일 크기는 1 MiB이다.\n"
+    },
+    {
+      "id": "b000058",
+      "kind": "blank",
+      "start_line": 131,
+      "end_line": 131,
+      "raw": "\n"
+    },
+    {
+      "id": "b000059",
+      "kind": "paragraph",
+      "start_line": 132,
+      "end_line": 132,
+      "raw": "IPC 메서드는 `parameters.list`, `parameters.get {group}`, `parameters.validate {group, values, defaults?, redact?}`이다. 목록은 그룹 요약, get은 상세 정의, validate는 오류 없는 경우 원본 형식의 객체를 반환한다. 기존 프레임·출력 크기 제한이 유지된다.\n"
+    },
+    {
+      "id": "b000060",
       "kind": "blank",
       "start_line": 133,
       "end_line": 133,
       "raw": "\n"
     },
     {
-      "id": "b000057",
-      "kind": "paragraph",
-      "start_line": 134,
-      "end_line": 134,
-      "raw": "`--options FILE`은 공통 생성 JSON을 읽는다. 명시한 `--temperature`, `--max-tokens`는 파일의 해당 값보다 우선하며, 지정하지 않은 CLI 기본값은 파일 값을 덮어쓰지 않는다. 최대 입력 파일 크기는 1 MiB이다.\n"
-    },
-    {
-      "id": "b000058",
-      "kind": "blank",
-      "start_line": 135,
-      "end_line": 135,
-      "raw": "\n"
-    },
-    {
-      "id": "b000059",
-      "kind": "paragraph",
-      "start_line": 136,
-      "end_line": 136,
-      "raw": "IPC 메서드는 `parameters.list`, `parameters.get {group}`, `parameters.validate {group, values, defaults?, redact?}`이다. 목록은 그룹 요약, get은 상세 정의, validate는 오류 없는 경우 원본 형식의 객체를 반환한다. 기존 프레임·출력 크기 제한이 유지된다.\n"
-    },
-    {
-      "id": "b000060",
-      "kind": "blank",
-      "start_line": 137,
-      "end_line": 137,
-      "raw": "\n"
-    },
-    {
       "id": "b000061",
       "kind": "heading",
-      "start_line": 138,
-      "end_line": 138,
+      "start_line": 134,
+      "end_line": 134,
       "raw": "## 재생성·배포\n",
       "level": 2,
       "title": "재생성·배포"
@@ -594,15 +590,15 @@
     {
       "id": "b000062",
       "kind": "blank",
-      "start_line": 139,
-      "end_line": 139,
+      "start_line": 135,
+      "end_line": 135,
       "raw": "\n"
     },
     {
       "id": "b000063",
       "kind": "fenced_code",
-      "start_line": 140,
-      "end_line": 146,
+      "start_line": 136,
+      "end_line": 142,
       "raw": "```sh\npython3 -B scripts/fetch_parameter_sources.py\npython3 -B scripts/generate_parameter_catalog.py\ncmake -S . -B build\ncmake --build build -j 8\nctest --test-dir build --output-on-failure\n```\n",
       "language": "sh",
       "code": "python3 -B scripts/fetch_parameter_sources.py\npython3 -B scripts/generate_parameter_catalog.py\ncmake -S . -B build\ncmake --build build -j 8\nctest --test-dir build --output-on-failure\n",
@@ -611,43 +607,43 @@
     {
       "id": "b000064",
       "kind": "blank",
-      "start_line": 147,
-      "end_line": 147,
+      "start_line": 143,
+      "end_line": 143,
       "raw": "\n"
     },
     {
       "id": "b000065",
       "kind": "paragraph",
-      "start_line": 148,
-      "end_line": 148,
+      "start_line": 144,
+      "end_line": 144,
       "raw": "공식 소스는 `build/parameter-sources`에만 다운로드하며 커밋과 SHA-256을 검사한다. 모든 소스가 캐시되어 있으면 재생성에 네트워크가 필요 없다. 평상시 CMake 빌드·실행은 내장 카탈로그를 사용하며 학습 프레임워크 설치나 네트워크 접근을 요구하지 않는다. 잠금 파일, 생성기, 카탈로그, coverage, 테스트를 함께 갱신한다. 내보내기에 필요한 상세 카탈로그·출처 목록·문서·외부 고지는 설치 패키지에도 포함한다.\n"
     },
     {
       "id": "b000066",
       "kind": "blank",
-      "start_line": 149,
-      "end_line": 149,
+      "start_line": 145,
+      "end_line": 145,
       "raw": "\n"
     },
     {
       "id": "b000067",
       "kind": "paragraph",
-      "start_line": 150,
-      "end_line": 150,
+      "start_line": 146,
+      "end_line": 146,
       "raw": "0.3.0에서 `GenerationOptions`의 공개 레이아웃이 변경되었다. 공유 라이브러리 ABI는 `0.3`이며 0.2 소비자는 다시 빌드해야 한다. CMake 버전 호환성은 같은 minor 버전으로 제한한다. 기존 JSON의 여섯 생성 필드는 그대로 사용 가능하며 잘못되거나 알 수 없는 옵션은 오류로 반환한다.\n"
     },
     {
       "id": "b000068",
       "kind": "blank",
-      "start_line": 151,
-      "end_line": 151,
+      "start_line": 147,
+      "end_line": 147,
       "raw": "\n"
     },
     {
       "id": "b000069",
       "kind": "paragraph",
-      "start_line": 152,
-      "end_line": 152,
+      "start_line": 148,
+      "end_line": 148,
       "raw": "MLX 샘플링 헬퍼는 공식 커밋 `dcbcf786c0cf56f9a12fabe9468c887781431ae2`의 원본 파일을 포함한다. 배포판 mlx-lm 0.31.3의 min-p/최소 후보 수 API 충돌을 수정한 파일이며, 모델 생성·캐시는 mlx-lm 0.31.3을 유지한다. 파일 해시를 CMake와 카탈로그 테스트에서 검사하고 최소 후보 수 및 기록 패널티를 수치 테스트한다.\n"
     }
   ],
@@ -674,7 +670,7 @@
       "level": 2,
       "title": "학습·파인튜닝 예제",
       "anchor": "학습파인튜닝-예제",
-      "start_line": 31
+      "start_line": 29
     },
     {
       "block_id": "b000033",
@@ -682,7 +678,7 @@
       "level": 2,
       "title": "실제 생성에 적용",
       "anchor": "실제-생성에-적용",
-      "start_line": 75
+      "start_line": 73
     },
     {
       "block_id": "b000049",
@@ -690,7 +686,7 @@
       "level": 2,
       "title": "CLI·IPC",
       "anchor": "cliipc",
-      "start_line": 120
+      "start_line": 116
     },
     {
       "block_id": "b000061",
@@ -698,7 +694,7 @@
       "level": 2,
       "title": "재생성·배포",
       "anchor": "재생성배포",
-      "start_line": 138
+      "start_line": 134
     }
   ],
   "indexes": {
@@ -712,56 +708,56 @@
       },
       {
         "block_id": "b000009",
-        "line": 13,
-        "text": "| `ParameterDefinition` | 원본 이름·타입·설명, JSON 스키마, 기본값/기본값 표현식, 필수 여부, 읽기 전용·민감 필드, 실행 바인딩, 소스 증거 |",
+        "line": 11,
+        "text": "- 객체: `ParameterDefinition`; 역할: 원본 이름·타입·설명, JSON 스키마, 기본값/기본값 표현식, 필수 여부, 읽기 전용·민감 필드, 실행 바인딩, 소스 증거",
         "basis": "lexical_match",
-        "context": "table"
+        "context": "list"
       },
       {
         "block_id": "b000011",
-        "line": 17,
+        "line": 15,
         "text": "`ParameterPhase`는 generation/loading/training/fine_tuning/quantization/serving/infrastructure이다. 종류는 boolean/integer/number/string/array/object/union/enum/null/external/opaque로 구분한다. 수치 범위, 선택값, nullable, 배열 원소와 튜플 길이, 중첩 객체 참조, 필수 필드, 문자열 길이·패턴을 검증한다. 알려지지 않은 필드와 지원하지 않는 스키마 키는 오류다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000013",
-        "line": 19,
+        "line": 17,
         "text": "`external`은 Tensor·Callable·Optimizer처럼 실행 중인 외부 객체가 필요한 타입이다. JSON 값으로 가장하여 전달할 수 없다. `opaque`는 원본이 Any 등으로 열려 있거나 정적으로 타입을 복원하지 못한 값이며 JSON 표현을 보존한다. Opaque 필드 목록은 coverage 파일에 공개한다. 타입 주석과 Field/Arg 메타데이터에 선언된 제약을 검사하며, 원본 라이브러리의 임의 Python 검증 코드나 하드웨어 조건을 실행하지 않는다. 실제 학습·서빙 전에 해당 도구의 검증이 이어져야 한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000017",
-        "line": 25,
+        "line": 23,
         "text": "- default: `value()`가 반환하는 선언의 리터럴 기본값. 함수 호출·환경 의존 기본값은 `defaultExpression`으로 보관하며 평가하지 않는다.",
         "basis": "lexical_match",
         "context": "list"
       },
       {
         "block_id": "b000019",
-        "line": 27,
+        "line": 25,
         "text": "`toNativeJson(true)`는 리터럴 기본값만 추가한다. 원본의 `__post_init__`를 실행한 최종 설정이 아니며 학습 기기, 경로, 분산 환경 등을 자동 결정하지 않는다. `set()`은 필드 단위 검증을 통과해야 값을 바꾸고, 전체 가져오기·내보내기는 교차 조건도 검사한다. 필수 필드 검사는 `validate(true)`로 요청한다. `fp16`과 `bf16` 동시 활성화는 Transformers/TRL 객체에서 거부한다. 실수 setter는 NaN/Infinity를 JSON null로 바꾸기 전에 거부한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000055",
-        "line": 132,
+        "line": 128,
         "text": "`parameters GROUP FILE`은 필수 필드까지 검사한 원본 JSON을 stdout으로 반환한다. `--defaults`는 리터럴 기본값 추가, `--redact`는 민감하다고 표시된 필드와 중첩 참조의 해당 필드를 가린다. 임의 opaque JSON 내부의 비밀을 발견하는 기능은 아니므로 공개 로그에는 원본 설정을 그대로 기록하지 않는다. 가린 출력은 설정 재입력용이 아니다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000065",
-        "line": 148,
+        "line": 144,
         "text": "공식 소스는 `build/parameter-sources`에만 다운로드하며 커밋과 SHA-256을 검사한다. 모든 소스가 캐시되어 있으면 재생성에 네트워크가 필요 없다. 평상시 CMake 빌드·실행은 내장 카탈로그를 사용하며 학습 프레임워크 설치나 네트워크 접근을 요구하지 않는다. 잠금 파일, 생성기, 카탈로그, coverage, 테스트를 함께 갱신한다. 내보내기에 필요한 상세 카탈로그·출처 목록·문서·외부 고지는 설치 패키지에도 포함한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000067",
-        "line": 150,
+        "line": 146,
         "text": "0.3.0에서 `GenerationOptions`의 공개 레이아웃이 변경되었다. 공유 라이브러리 ABI는 `0.3`이며 0.2 소비자는 다시 빌드해야 한다. CMake 버전 호환성은 같은 minor 버전으로 제한한다. 기존 JSON의 여섯 생성 필드는 그대로 사용 가능하며 잘못되거나 알 수 없는 옵션은 오류로 반환한다.",
         "basis": "lexical_match",
         "context": "paragraph"
@@ -780,112 +776,7 @@
       }
     ],
     "links": [],
-    "tables": [
-      {
-        "block_id": "b000009",
-        "columns": [
-          "객체",
-          "역할"
-        ],
-        "rows": [
-          [
-            "`ParameterCatalog`",
-            "내장 정의 또는 외부 JSON 정의의 불변 스냅샷. 그룹·필드 조회, 타입·선언 제약 검증"
-          ],
-          [
-            "`ParameterGroupDefinition`",
-            "원본 namespace/class, 설명, 단계, 기반 클래스, 상속을 펼친 필드 목록"
-          ],
-          [
-            "`ParameterDefinition`",
-            "원본 이름·타입·설명, JSON 스키마, 기본값/기본값 표현식, 필수 여부, 읽기 전용·민감 필드, 실행 바인딩, 소스 증거"
-          ],
-          [
-            "`ParameterObject`",
-            "한 설정 그룹의 값. 검증 후 수정, 기본값 조회, 원본 필드명의 JSON 가져오기/내보내기"
-          ],
-          [
-            "`ControlParameters`",
-            "여러 제공자의 설정 객체를 `schema_version: 1` 문서에 함께 저장"
-          ]
-        ]
-      },
-      {
-        "block_id": "b000037",
-        "columns": [
-          "JSON 필드",
-          "기본값",
-          "의미·제약"
-        ],
-        "rows": [
-          [
-            "max_tokens",
-            "256",
-            "생성 한도 1..1,048,576; 모델 컨텍스트 예산을 별도 적용"
-          ],
-          [
-            "온도",
-            "0.7",
-            "0..10, 0=greedy. HTTP 호환 인터페이스는 0..2"
-          ],
-          [
-            "top_p / top_k",
-            "0.9 / 40",
-            "nucleus 확률 (0,1] / 상위 후보 수, K=0은 끔"
-          ],
-          [
-            "시드",
-            "0",
-            "uint32 난수 시드. 다른 엔진·장치의 동일 출력을 보장하지 않음"
-          ],
-          [
-            "정지",
-            "[]",
-            "최대 16개, 각 1..1024자; 중지 문자열을 출력에서 제외"
-          ],
-          [
-            "min_p",
-            "0",
-            "최대 후보 대비 최소 상대 확률 0..1"
-          ],
-          [
-            "typical_p",
-            "1",
-            "typical sampling (0,1]. 활성화는 llama.cpp만 지원"
-          ],
-          [
-            "min_keep",
-            "1",
-            "최소 후보 수. MLX에서는 min-p에 적용; 실제 어휘 크기 검사"
-          ],
-          [
-            "repetition_penalty",
-            "1",
-            "부호를 고려한 반복 패널티 (0,100], 1=끔"
-          ],
-          [
-            "repetition_context_size",
-            "64",
-            "패널티 기록 토큰 수; -1=전체, 0=끔"
-          ],
-          [
-            "presence_penalty / frequency_penalty",
-            "0 / 0",
-            "존재·출현 빈도에 대한 가산 패널티, 각각 -2..2"
-          ],
-          [
-            "xtc_probability / xtc_threshold",
-            "0 / 0.1",
-            "XTC 적용 확률 0..1 / 후보 임계값 0..0.5"
-          ],
-          [
-            "logit_bias",
-            "{}",
-            "십진수 int32 토큰 ID → -100..100 가산 로짓. 어휘 범위 밖 ID 거부"
-          ]
-        ]
-      }
-    ]
+    "tables": []
   },
   "provenance": {
     "generator": "workspace-docs",
