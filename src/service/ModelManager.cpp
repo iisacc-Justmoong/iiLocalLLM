@@ -41,6 +41,9 @@ ModelInfo ModelManager::load(const ModelLoadRequest& input, const CancellationTo
     for (const auto* key : {"runtime", "backend", "device", "device_id", "gpu_layers", "n_gpu_layers"})
         if (request.options.contains(QString::fromLatin1(key)))
             throw Error(ErrorCode::InvalidArgument, QStringLiteral("Execution device is selected by the service"));
+    for (auto it=request.options.begin();it!=request.options.end();++it)
+        if (it.key().startsWith(QStringLiteral("__iilocal_")))
+            throw Error(ErrorCode::InvalidArgument,QStringLiteral("Internal model source options are host-owned"));
     const auto id = modelId(request.model);
     if (request.contextTokens < 0) throw Error(ErrorCode::InvalidArgument, QStringLiteral("contextTokens must be zero or positive"));
     if (request.keepAliveMs < -1 || request.keepAliveMs > 7LL * 86400000)
@@ -94,6 +97,27 @@ ModelInfo ModelManager::load(const ModelLoadRequest& input, const CancellationTo
     publish();
     return loadedInfo(id);
 }
+ModelInfo ModelManager::pin(const ModelLoadRequest& request, const CancellationToken& token)
+{
+    const auto info = load(request, token);
+    token.throwIfCancelled();
+    const auto id = modelId(info.model.uri);
+    residency_.pin(id);
+    publish();
+    return loadedInfo(id);
+}
+void ModelManager::unpin(const QString& uri)
+{
+    const auto id = modelId(canonical(uri));
+    if (!loaded_.contains(id)) return;
+    residency_.unpin(id);
+    publish();
+}
+bool ModelManager::isPinned(const QString& uri) const
+{
+    const auto id = modelId(canonical(uri));
+    return loaded_.contains(id) && residency_.get(id).pinned;
+}
 void ModelManager::unload(const QString& uri)
 {
     const auto id = modelId(canonical(uri));
@@ -116,7 +140,7 @@ ModelInfo ModelManager::loadedInfo(const QString& id) const
     info.memory = entry.memory;
     info.keepAliveMs = entry.keepAliveMs;
     info.activeRequests = entry.active;
-    info.expiresInMs = entry.active ? -1 : std::max(qint64(0), qint64(std::chrono::duration_cast<std::chrono::milliseconds>(
+    info.expiresInMs = (entry.active || entry.pinned) ? -1 : std::max(qint64(0), qint64(std::chrono::duration_cast<std::chrono::milliseconds>(
         entry.expires - ModelResidencyManager::Clock::now()).count()));
     return info;
 }
@@ -136,7 +160,8 @@ void ModelManager::release(const QString& id)
 }
 void ModelManager::evict(const QString& id, bool automatic)
 {
-    if (residency_.get(id).active) throw Error(ErrorCode::ModelInUse, QStringLiteral("Active model cannot be unloaded"));
+    if (residency_.get(id).active || residency_.get(id).pinned)
+        throw Error(ErrorCode::ModelInUse, QStringLiteral("Active or pinned model cannot be unloaded"));
     if (beforeUnload_) beforeUnload_(id);
     runtimes_.unload(id);
     residency_.erased(id, automatic);
