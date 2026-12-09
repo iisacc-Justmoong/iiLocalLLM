@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "THIRD_PARTY_NOTICES.md",
-    "sha256": "3103ff9a2405ddde55a52ecdc062b16de2ed67a8faee329dd12c61d522659bdf",
-    "bytes": 14586,
-    "line_count": 89,
+    "sha256": "6073d23e10cb64564521ae94ffce74d0937f3b2350cee45b649dd0a4848bd905",
+    "bytes": 14812,
+    "line_count": 96,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -239,11 +239,11 @@
       "raw": "\n"
     },
     {
-      "id": "b000021",
       "kind": "paragraph",
       "start_line": 41,
       "end_line": 41,
-      "raw": "llama.cpp 정적 링크 시 원본 MIT 고지를 설치 패키지의 share/iiLocalLLM/licenses/llama.cpp.LICENSE에 포함한다. MLX 환경에는 원본 배포판의 고지를 유지한다. iiLocalLLM의 MIT 선언은 외부 라이선스를 대체하지 않는다.\n"
+      "raw": "llama.cpp 정적 링크 시 원본 MIT 고지를 설치 패키지의 share/iiLocalLLM/licenses/llama.cpp.LICENSE에 포함한다. MLX 환경에는 원본 배포판의 고지를 유지한다. iiLocalLLM의 Apache-2.0 선언은 외부 라이선스를 대체하지 않는다.\n",
+      "id": "b000021"
     },
     {
       "id": "b000022",
@@ -291,11 +291,18 @@
       "id": "b000028",
       "kind": "blank",
       "start_line": 48,
-      "end_line": 49,
-      "raw": "\n\n"
+      "end_line": 48,
+      "raw": "\n"
     },
     {
       "id": "b000029",
+      "kind": "blank",
+      "start_line": 49,
+      "end_line": 49,
+      "raw": "\n"
+    },
+    {
+      "id": "b000030",
       "kind": "heading",
       "start_line": 50,
       "end_line": 50,
@@ -304,42 +311,42 @@
       "title": "0.3.0 제어 카탈로그와 MLX 샘플러"
     },
     {
-      "id": "b000030",
+      "id": "b000031",
       "kind": "blank",
       "start_line": 51,
       "end_line": 51,
       "raw": "\n"
     },
     {
-      "id": "b000031",
+      "id": "b000032",
       "kind": "paragraph",
       "start_line": 52,
       "end_line": 52,
       "raw": "2026-09-13 공식 선언을 커밋·SHA-256으로 잠갔으며 [ParameterSources.md](docs/ParameterSources.md)에 13개 프로젝트의 버전·라이선스·규모를 기록했다. 변환한 주석·타입 선언의 고지는 docs/Parameter-licenses에 보관하고 설치한다. Transformers/PEFT/TRL/Accelerate/DeepSpeed/vLLM/SGLang은 Apache-2.0, llama.cpp/Ollama/LM Studio/MLX/mlx-lm은 MIT, PyTorch는 원본 BSD 계열 고지와 포함된 NOTICE를 따른다. 학습 프레임워크는 링크·실행 의존성으로 추가하지 않았다. 정적 추출에는 Python 표준 AST를, 객체 처리에는 기존 Qt JSON을 재사용한다.\n"
     },
     {
-      "id": "b000032",
+      "id": "b000033",
       "kind": "blank",
       "start_line": 53,
       "end_line": 53,
       "raw": "\n"
     },
     {
-      "id": "b000033",
+      "id": "b000034",
       "kind": "paragraph",
       "start_line": 54,
       "end_line": 54,
       "raw": "MLX 0.32.2 + mlx-lm 0.31.3의 min-p 최소 후보 수 실행 오류를 실제 테스트에서 재현했다. 공식 커밋 `dcbcf786c0cf56f9a12fabe9468c887781431ae2`의 수정된 `sample_utils.py`를 변경 없이 `src/runtimes/mlx_sample_utils.py`에 포함하여 재사용한다. 파일 SHA-256은 `c93c1eef794725f9f7ce77b6212f61eb6d0fe17b9cd87c06cec6470ee12b07f2`이며 CMake에서 확인한다. 유지 중인 MIT 구현의 작은 단일 파일을 사용하며 샘플러 알고리즘을 별도로 재작성하지 않았다. 모델 로딩·생성·캐시는 검증된 기존 mlx-lm 0.31.3 의존성을 유지한다.\n"
     },
     {
-      "id": "b000034",
+      "id": "b000035",
       "kind": "blank",
       "start_line": 55,
       "end_line": 55,
       "raw": "\n"
     },
     {
-      "id": "b000035",
+      "id": "b000036",
       "kind": "heading",
       "start_line": 56,
       "end_line": 56,
@@ -348,42 +355,42 @@
       "title": "llama.cpp common conversation support"
     },
     {
-      "id": "b000036",
+      "id": "b000037",
       "kind": "blank",
       "start_line": 57,
       "end_line": 57,
       "raw": "\n"
     },
     {
-      "id": "b000037",
+      "id": "b000038",
       "kind": "paragraph",
       "start_line": 58,
       "end_line": 58,
       "raw": "The existing pinned llama.cpp source also supplies the native Jinja chat templates, tool grammar sampling and PEG output parser. No new inference process is introduced. The common static library is linked privately; its cpp-httplib symbols use a separate namespace to avoid collisions with the service HTTP server. OpenSSL downloads, LLGuidance and upstream subprocess support are disabled.\n"
     },
     {
-      "id": "b000038",
+      "id": "b000039",
       "kind": "blank",
       "start_line": 59,
       "end_line": 59,
       "raw": "\n"
     },
     {
-      "id": "b000039",
+      "id": "b000040",
       "kind": "paragraph",
       "start_line": 60,
       "end_line": 60,
       "raw": "Its bundled nlohmann/json 3.12.0 is MIT licensed. Copyright notices and the MIT text are preserved in `third_party/llama-common/nlohmann-json.LICENSE`; common/base64.hpp is Unlicense (`third_party/llama-common/base64.UNLICENSE`). The existing llama.cpp and cpp-httplib license notices continue to apply.\n"
     },
     {
-      "id": "b000040",
+      "id": "b000041",
       "kind": "blank",
       "start_line": 61,
       "end_line": 61,
       "raw": "\n"
     },
     {
-      "id": "b000041",
+      "id": "b000042",
       "kind": "heading",
       "start_line": 62,
       "end_line": 62,
@@ -392,28 +399,28 @@
       "title": "프로젝트 지침 파서 (2026-09-14)"
     },
     {
-      "id": "b000042",
+      "id": "b000043",
       "kind": "blank",
       "start_line": 63,
       "end_line": 63,
       "raw": "\n"
     },
     {
-      "id": "b000043",
+      "id": "b000044",
       "kind": "paragraph",
       "start_line": 64,
       "end_line": 64,
       "raw": "Markdown은 [MD4C release-0.5.3](https://github.com/mity/md4c/tree/472c417005c2c71b8617de4f7b8d6b30411d78f4), YAML은 [LibYAML 0.2.5](https://github.com/yaml/libyaml/tree/2c891fc7a770e8ba2fec34fc6b545c672beb37e6)를 사용한다. 둘 다 MIT 라이선스이며 공개 C++ 헤더로 외부 타입을 노출하지 않는다. 원본 C 파서를 private object로 정적 포함하므로 실행 프로세스·Python·추가 공유 라이브러리가 필요하지 않다. 원본 라이선스는 설치된 `share/iiLocalLLM/licenses/md4c.LICENSE`와 `libyaml.LICENSE`에 포함한다.\n"
     },
     {
-      "id": "b000044",
+      "id": "b000045",
       "kind": "blank",
       "start_line": 65,
       "end_line": 65,
       "raw": "\n"
     },
     {
-      "id": "b000045",
+      "id": "b000046",
       "kind": "list",
       "start_line": 66,
       "end_line": 69,
@@ -442,14 +449,14 @@
       ]
     },
     {
-      "id": "b000046",
+      "id": "b000047",
       "kind": "blank",
       "start_line": 70,
       "end_line": 70,
       "raw": "\n"
     },
     {
-      "id": "b000047",
+      "id": "b000048",
       "kind": "heading",
       "start_line": 71,
       "end_line": 71,
@@ -458,56 +465,56 @@
       "title": "MCP HTTP 클라이언트 (0.7.0)"
     },
     {
-      "id": "b000048",
+      "id": "b000049",
       "kind": "blank",
       "start_line": 72,
       "end_line": 72,
       "raw": "\n"
     },
     {
-      "id": "b000049",
+      "id": "b000050",
       "kind": "paragraph",
       "start_line": 73,
       "end_line": 73,
       "raw": "기존 Qt 6.8.3 Network를 재사용하여 HTTPS, HTTP 메시지 프레이밍과 소켓 처리를 맡겼다. Qt의 관리 상태·기존 배포 라이선스·추가 의존성 규모를 검토했으며 생산 패키지에 새 HTTP 또는 언어 런타임 의존성을 추가하지 않았다. 공통 JSON-RPC 처리, MCP 세션 및 SSE 이벤트 처리는 iiLocalLLM의 프로토콜 계약이다.\n"
     },
     {
-      "id": "b000050",
+      "id": "b000051",
       "kind": "blank",
       "start_line": 74,
       "end_line": 74,
       "raw": "\n"
     },
     {
-      "id": "b000051",
+      "id": "b000052",
       "kind": "paragraph",
       "start_line": 75,
       "end_line": 75,
       "raw": "Qt는 응답 헤더 전 EOF에서 POST를 재전송할 수 있으므로, 공개 QIODevice 및 [DoNotBufferUploadDataAttribute](https://doc.qt.io/qt-6.8/qnetworkrequest.html#Attribute-enum)를 사용하여 이미 읽힌 업로드를 되감지 못하게 한다. 중도 종료한 SSE 연결은 캐시에서 정리한다. HTTP 요청 자체의 파서를 복제하거나 Qt private API를 사용하지 않는다. Qt 구현 참조는 [v6.8.3 qhttpnetworkconnectionchannel.cpp](https://github.com/qt/qtbase/blob/v6.8.3/src/network/access/qhttpnetworkconnectionchannel.cpp)이며 이 소스를 패키지에 복사하지 않았다.\n"
     },
     {
-      "id": "b000052",
+      "id": "b000053",
       "kind": "blank",
       "start_line": 76,
       "end_line": 76,
       "raw": "\n"
     },
     {
-      "id": "b000053",
+      "id": "b000054",
       "kind": "paragraph",
       "start_line": 77,
       "end_line": 77,
       "raw": "공식 Python MCP SDK 1.26.0(MIT)와 해당 환경의 uvicorn은 HTTP 상호 운용 시험에만 사용한다. 자체 서명 TLS 거부 시험은 사용 가능한 OpenSSL 명령으로 build/tmp 안에 일회용 시험 인증서를 생성하며 생성된 키를 저장소·생산 패키지에 포함하지 않는다.\n"
     },
     {
-      "id": "b000054",
+      "id": "b000055",
       "kind": "blank",
       "start_line": 78,
       "end_line": 78,
       "raw": "\n"
     },
     {
-      "id": "b000055",
+      "id": "b000056",
       "kind": "heading",
       "start_line": 79,
       "end_line": 79,
@@ -516,28 +523,28 @@
       "title": "MCP HTTP 서버 (0.8.0)"
     },
     {
-      "id": "b000056",
+      "id": "b000057",
       "kind": "blank",
       "start_line": 80,
       "end_line": 80,
       "raw": "\n"
     },
     {
-      "id": "b000057",
+      "id": "b000058",
       "kind": "paragraph",
       "start_line": 81,
       "end_line": 81,
       "raw": "기존 [cpp-httplib 0.54.1](https://github.com/yhirose/cpp-httplib/tree/v0.54.1)의 HTTP 서버·동적 worker pool·chunked content provider를 사용한다. MIT 원문과 기존 고정 해시를 유지한다. 별도 네트워크 파서·TLS 라이브러리·Python 생산 서버를 도입하지 않는다. 연결별 MCP 상태, 인증 principal과 세션 연결, SSE 재개 기록 및 상한은 iiLocalLLM의 고유 전송 계약으로 구현했다. 암호 해시와 UUID에는 기존 Qt Core를 사용한다. 공식 Python MCP SDK 1.26.0 및 httpx는 독립 HTTP 클라이언트 시험에만 사용한다.\n"
     },
     {
-      "id": "b000058",
+      "id": "b000059",
       "kind": "blank",
       "start_line": 82,
       "end_line": 82,
       "raw": "\n"
     },
     {
-      "id": "b000059",
+      "id": "b000060",
       "kind": "heading",
       "start_line": 83,
       "end_line": 83,
@@ -546,32 +553,90 @@
       "title": "0.42.0 WebFetch HTML5 파서"
     },
     {
-      "id": "b000060",
+      "id": "b000061",
       "kind": "blank",
       "start_line": 84,
       "end_line": 84,
       "raw": "\n"
     },
     {
-      "id": "b000061",
+      "id": "b000062",
       "kind": "paragraph",
       "start_line": 85,
       "end_line": 85,
       "raw": "[Lexbor v3.0.0](https://github.com/lexbor/lexbor/releases/tag/v3.0.0)을 2026-09-16 확인했다. 원본 archive SHA-256 `eafaa79ef9871f0bbb1978eda8677d184f7ecdcaa203d7cd25b3f86e32c014c2`, 다운로드 5,777,325바이트이다. 라이선스는 [Apache-2.0](https://github.com/lexbor/lexbor/blob/v3.0.0/LICENSE)이며 LICENSE와 NOTICE를 설치한다. cmake/WebParser.cmake는 core/dom/ns/tag/html/encoding과 플랫폼 ports만 비공개 object로 컴파일한다. C API/심볼/헤더를 SDK에 공개하지 않으며 추가 동적 라이브러리는 없다. 전체 CSS/style/URL 엔진·예제·upstream 테스트를 제품에 링크하지 않는다. 기존 Qt Network를 조회에 재사용한다. 의존성 선정과 구현 차이는 docs/WebFetch.md를 따른다.\n"
     },
     {
-      "id": "b000062",
+      "id": "b000063",
       "kind": "blank",
       "start_line": 86,
       "end_line": 86,
       "raw": "\n"
     },
     {
-      "id": "b000063",
+      "id": "b000064",
       "kind": "paragraph",
       "start_line": 87,
       "end_line": 89,
       "raw": "Nemotron Bolt의 Metal top-k=9 specialization은 MIT 라이선스의 llama.cpp\n[#30699](https://github.com/ggml-org/llama.cpp/pull/30699), 병합 커밋 `704366d`의\n수정이다. 다운로드된 빌드 의존성에만 적용하며 원본 shader 사본을 보존한다.\n"
+    },
+    {
+      "id": "b000065",
+      "kind": "blank",
+      "start_line": 90,
+      "end_line": 90,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 91,
+      "end_line": 91,
+      "raw": "---\n",
+      "id": "b000066"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 92,
+      "end_line": 92,
+      "raw": "수정: Codex (GPT-6) · 2026-12-10 02:20 KST · 병합 충돌과 라이선스 범위 정리\n",
+      "id": "b000067"
+    },
+    {
+      "id": "b000068",
+      "kind": "blank",
+      "start_line": 93,
+      "end_line": 93,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 94,
+      "end_line": 94,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000069"
+    },
+    {
+      "id": "b000070",
+      "kind": "blank",
+      "start_line": 95,
+      "end_line": 95,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 96,
+      "end_line": 96,
+      "raw": "- 변경: Codex | 2026-12-10T02:20:28+09:00 | 병합 충돌과 라이선스 문서 동기화.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-10T02:20:28+09:00 | 병합 충돌과 라이선스 문서 동기화.",
+          "checked": null
+        }
+      ],
+      "id": "b000071"
     }
   ],
   "outline": [
@@ -584,7 +649,7 @@
       "start_line": 1
     },
     {
-      "block_id": "b000029",
+      "block_id": "b000030",
       "parent_id": "b000001",
       "level": 2,
       "title": "0.3.0 제어 카탈로그와 MLX 샘플러",
@@ -592,7 +657,7 @@
       "start_line": 50
     },
     {
-      "block_id": "b000035",
+      "block_id": "b000036",
       "parent_id": "b000001",
       "level": 2,
       "title": "llama.cpp common conversation support",
@@ -600,7 +665,7 @@
       "start_line": 56
     },
     {
-      "block_id": "b000041",
+      "block_id": "b000042",
       "parent_id": "b000001",
       "level": 2,
       "title": "프로젝트 지침 파서 (2026-09-14)",
@@ -608,7 +673,7 @@
       "start_line": 62
     },
     {
-      "block_id": "b000047",
+      "block_id": "b000048",
       "parent_id": "b000001",
       "level": 2,
       "title": "MCP HTTP 클라이언트 (0.7.0)",
@@ -616,7 +681,7 @@
       "start_line": 71
     },
     {
-      "block_id": "b000055",
+      "block_id": "b000056",
       "parent_id": "b000001",
       "level": 2,
       "title": "MCP HTTP 서버 (0.8.0)",
@@ -624,12 +689,20 @@
       "start_line": 79
     },
     {
-      "block_id": "b000059",
+      "block_id": "b000060",
       "parent_id": "b000001",
       "level": 2,
       "title": "0.42.0 WebFetch HTML5 파서",
       "anchor": "0420-webfetch-html5-파서",
       "start_line": 83
+    },
+    {
+      "block_id": "b000069",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 94
     }
   ],
   "indexes": {
@@ -644,7 +717,7 @@
       {
         "block_id": "b000021",
         "line": 41,
-        "text": "llama.cpp 정적 링크 시 원본 MIT 고지를 설치 패키지의 share/iiLocalLLM/licenses/llama.cpp.LICENSE에 포함한다. MLX 환경에는 원본 배포판의 고지를 유지한다. iiLocalLLM의 MIT 선언은 외부 라이선스를 대체하지 않는다.",
+        "text": "llama.cpp 정적 링크 시 원본 MIT 고지를 설치 패키지의 share/iiLocalLLM/licenses/llama.cpp.LICENSE에 포함한다. MLX 환경에는 원본 배포판의 고지를 유지한다. iiLocalLLM의 Apache-2.0 선언은 외부 라이선스를 대체하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
@@ -670,37 +743,44 @@
         "context": "paragraph"
       },
       {
-        "block_id": "b000043",
+        "block_id": "b000044",
         "line": 64,
         "text": "Markdown은 [MD4C release-0.5.3](https://github.com/mity/md4c/tree/472c417005c2c71b8617de4f7b8d6b30411d78f4), YAML은 [LibYAML 0.2.5](https://github.com/yaml/libyaml/tree/2c891fc7a770e8ba2fec34fc6b545c672beb37e6)를 사용한다. 둘 다 MIT 라이선스이며 공개 C++ 헤더로 외부 타입을 노출하지 않는다. 원본 C 파서를 private object로 정적 포함하므로 실행 프로세스·Python·추가 공유 라이브러리가 필요하지 않다. 원본 라이선스는 설치된 `share/iiLocalLLM/licenses/md4c.LICENSE`와 `libyaml.LICENSE`에 포함한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000051",
+        "block_id": "b000052",
         "line": 75,
         "text": "Qt는 응답 헤더 전 EOF에서 POST를 재전송할 수 있으므로, 공개 QIODevice 및 [DoNotBufferUploadDataAttribute](https://doc.qt.io/qt-6.8/qnetworkrequest.html#Attribute-enum)를 사용하여 이미 읽힌 업로드를 되감지 못하게 한다. 중도 종료한 SSE 연결은 캐시에서 정리한다. HTTP 요청 자체의 파서를 복제하거나 Qt private API를 사용하지 않는다. Qt 구현 참조는 [v6.8.3 qhttpnetworkconnectionchannel.cpp](https://github.com/qt/qtbase/blob/v6.8.3/src/network/access/qhttpnetworkconnectionchannel.cpp)이며 이 소스를 패키지에 복사하지 않았다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000053",
+        "block_id": "b000054",
         "line": 77,
         "text": "공식 Python MCP SDK 1.26.0(MIT)와 해당 환경의 uvicorn은 HTTP 상호 운용 시험에만 사용한다. 자체 서명 TLS 거부 시험은 사용 가능한 OpenSSL 명령으로 build/tmp 안에 일회용 시험 인증서를 생성하며 생성된 키를 저장소·생산 패키지에 포함하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000057",
+        "block_id": "b000058",
         "line": 81,
         "text": "기존 [cpp-httplib 0.54.1](https://github.com/yhirose/cpp-httplib/tree/v0.54.1)의 HTTP 서버·동적 worker pool·chunked content provider를 사용한다. MIT 원문과 기존 고정 해시를 유지한다. 별도 네트워크 파서·TLS 라이브러리·Python 생산 서버를 도입하지 않는다. 연결별 MCP 상태, 인증 principal과 세션 연결, SSE 재개 기록 및 상한은 iiLocalLLM의 고유 전송 계약으로 구현했다. 암호 해시와 UUID에는 기존 Qt Core를 사용한다. 공식 Python MCP SDK 1.26.0 및 httpx는 독립 HTTP 클라이언트 시험에만 사용한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000061",
+        "block_id": "b000062",
         "line": 85,
         "text": "[Lexbor v3.0.0](https://github.com/lexbor/lexbor/releases/tag/v3.0.0)을 2026-09-16 확인했다. 원본 archive SHA-256 `eafaa79ef9871f0bbb1978eda8677d184f7ecdcaa203d7cd25b3f86e32c014c2`, 다운로드 5,777,325바이트이다. 라이선스는 [Apache-2.0](https://github.com/lexbor/lexbor/blob/v3.0.0/LICENSE)이며 LICENSE와 NOTICE를 설치한다. cmake/WebParser.cmake는 core/dom/ns/tag/html/encoding과 플랫폼 ports만 비공개 object로 컴파일한다. C API/심볼/헤더를 SDK에 공개하지 않으며 추가 동적 라이브러리는 없다. 전체 CSS/style/URL 엔진·예제·upstream 테스트를 제품에 링크하지 않는다. 기존 Qt Network를 조회에 재사용한다. 의존성 선정과 구현 차이는 docs/WebFetch.md를 따른다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000064",
+        "line": 89,
+        "text": "수정이다. 다운로드된 빌드 의존성에만 적용하며 원본 shader 사본을 보존한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       }
@@ -876,63 +956,63 @@
         "line": 47
       },
       {
-        "block_id": "b000031",
+        "block_id": "b000032",
         "label": "ParameterSources.md",
         "target": "docs/ParameterSources.md",
         "kind": "relative",
         "line": 52
       },
       {
-        "block_id": "b000043",
+        "block_id": "b000044",
         "label": "MD4C release-0.5.3",
         "target": "https://github.com/mity/md4c/tree/472c417005c2c71b8617de4f7b8d6b30411d78f4",
         "kind": "external",
         "line": 64
       },
       {
-        "block_id": "b000043",
+        "block_id": "b000044",
         "label": "LibYAML 0.2.5",
         "target": "https://github.com/yaml/libyaml/tree/2c891fc7a770e8ba2fec34fc6b545c672beb37e6",
         "kind": "external",
         "line": 64
       },
       {
-        "block_id": "b000051",
+        "block_id": "b000052",
         "label": "DoNotBufferUploadDataAttribute",
         "target": "https://doc.qt.io/qt-6.8/qnetworkrequest.html#Attribute-enum",
         "kind": "external",
         "line": 75
       },
       {
-        "block_id": "b000051",
+        "block_id": "b000052",
         "label": "v6.8.3 qhttpnetworkconnectionchannel.cpp",
         "target": "https://github.com/qt/qtbase/blob/v6.8.3/src/network/access/qhttpnetworkconnectionchannel.cpp",
         "kind": "external",
         "line": 75
       },
       {
-        "block_id": "b000057",
+        "block_id": "b000058",
         "label": "cpp-httplib 0.54.1",
         "target": "https://github.com/yhirose/cpp-httplib/tree/v0.54.1",
         "kind": "external",
         "line": 81
       },
       {
-        "block_id": "b000061",
+        "block_id": "b000062",
         "label": "Lexbor v3.0.0",
         "target": "https://github.com/lexbor/lexbor/releases/tag/v3.0.0",
         "kind": "external",
         "line": 85
       },
       {
-        "block_id": "b000061",
+        "block_id": "b000062",
         "label": "Apache-2.0",
         "target": "https://github.com/lexbor/lexbor/blob/v3.0.0/LICENSE",
         "kind": "external",
         "line": 85
       },
       {
-        "block_id": "b000063",
+        "block_id": "b000064",
         "label": "#30699",
         "target": "https://github.com/ggml-org/llama.cpp/pull/30699",
         "kind": "external",
@@ -942,7 +1022,7 @@
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

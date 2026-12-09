@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/ParameterSources.md",
-    "sha256": "8f6f9ecddbf105e6c282b582d747aab24a415010479ac184b0c5c636c0e513e6",
-    "bytes": 5018,
-    "line_count": 27,
+    "sha256": "b1034ea588128a91e39069ca405bfdf83f449e1891e504a5bf3a4d316cf507ac",
+    "bytes": 5477,
+    "line_count": 36,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -53,92 +53,92 @@
       "raw": "\n"
     },
     {
-      "id": "b000005",
+      "kind": "paragraph",
       "start_line": 5,
-      "end_line": 17,
-      "raw": "- 제공자: 가속; 고정 revision: [f13f7c13b64c](https://github.com/huggingface/accelerate/tree/f13f7c13b64c10b6eb7e2d73171ea1b94c748701); 필드 수 (상속 포함): 177; 라이선스: [Apache-2.0](Parameter-licenses/accelerate-LICENSE)\n- 제공자: 딥스피드; 고정 revision: [b5e000c4cd79](https://github.com/deepspeedai/DeepSpeed/tree/b5e000c4cd7952b351026c73a9e7bfd8e52ff0ba); 필드 수 (상속 포함): 198; 라이선스: [Apache-2.0](Parameter-licenses/deepspeed-LICENSE)\n- 제공자: 라마; 고정 revision: [5202104b59ad](https://github.com/ggml-org/llama.cpp/tree/5202104b59ada9005db079eea43882a2b7bf5802); 필드 수 (상속 포함): 395; 라이선스: [MIT](Parameter-licenses/llama-LICENSE)\n- 제공자: lmstudio; 고정 revision: [c47dce0d37a3](https://github.com/lmstudio-ai/lmstudio-js/tree/c47dce0d37a3008d3e4c393e40452825a2a9790b); 필드 수 (상속 포함): 228; 라이선스: [MIT](Parameter-licenses/lmstudio-LICENSE)\n- 제공자: mlx; 고정 revision: [229f5b430df7](https://github.com/ml-explore/mlx/tree/229f5b430df7926743c5b6ac62068cae2ebc8978); 필드 수 (상속 포함): 57; 라이선스: [MIT](Parameter-licenses/mlx-LICENSE)\n- 제공자: mlx-lm; 고정 revision: [dcbcf786c0cf](https://github.com/ml-explore/mlx-lm/tree/dcbcf786c0cf56f9a12fabe9468c887781431ae2); 필드 수 (상속 포함): 164; 라이선스: [MIT](Parameter-licenses/mlx-lm-LICENSE)\n- 제공자: 올라마; 고정 revision: [53fed2611281](https://github.com/ollama/ollama/tree/53fed26112817f7c55f664efb9e3f65f06cab7db); 필드 수 (상속 포함): 69; 라이선스: [MIT](Parameter-licenses/ollama-LICENSE)\n- 제공자: 성능; 고정 revision: [0e8d0ae8ab94](https://github.com/huggingface/peft/tree/0e8d0ae8ab94f189f28b845e293d7452d7892d91); 필드 수 (상속 포함): 815; 라이선스: [Apache-2.0](Parameter-licenses/peft-LICENSE)\n- 제공자: 스글랭; 고정 revision: [14b647cf27d7](https://github.com/sgl-project/sglang/tree/14b647cf27d7f2c1a3764841f7d3770ff9f9e7d6); 필드 수 (상속 포함): 1033; 라이선스: [Apache-2.0](Parameter-licenses/sglang-LICENSE)\n- 제공자: 토치; 고정 revision: [4d2bd99cd03c](https://github.com/pytorch/pytorch/tree/4d2bd99cd03cda454d98ff8c060c1353743c266f); 필드 수 (상속 포함): 234; 라이선스: [BSD 스타일 및 포함된 통지](Parameter-licenses/torch-LICENSE)\n- 제공자: 변압기; 고정 revision: [415e6d2f596e](https://github.com/huggingface/transformers/tree/415e6d2f596ef2bd44fdee4261799200a7fc02bf); 필드 수 (상속 포함): 609; 라이선스: [Apache-2.0](Parameter-licenses/transformers-LICENSE)\n- 제공자: 트럴; 고정 revision: [cd2c52876d99](https://github.com/huggingface/trl/tree/cd2c52876d99b00baa5660328310e940b8360c6c); 필드 수 (상속 포함): 4081; 라이선스: [Apache-2.0](Parameter-licenses/trl-LICENSE)\n- 제공자: vllm; 고정 revision: [fa1b3b1922cc](https://github.com/vllm-project/vllm/tree/fa1b3b1922ccb2d7a597925765c4bec7f358d748); 필드 수 (상속 포함): 1107; 라이선스: [Apache-2.0](Parameter-licenses/vllm-LICENSE)\n",
-      "kind": "list",
-      "items": [
-        {
-          "marker": "-",
-          "text": "제공자: 가속; 고정 revision: [f13f7c13b64c](https://github.com/huggingface/accelerate/tree/f13f7c13b64c10b6eb7e2d73171ea1b94c748701); 필드 수 (상속 포함): 177; 라이선스: [Apache-2.0](Parameter-licenses/accelerate-LICENSE)",
-          "checked": null
-        },
-        {
-          "marker": "-",
-          "text": "제공자: 딥스피드; 고정 revision: [b5e000c4cd79](https://github.com/deepspeedai/DeepSpeed/tree/b5e000c4cd7952b351026c73a9e7bfd8e52ff0ba); 필드 수 (상속 포함): 198; 라이선스: [Apache-2.0](Parameter-licenses/deepspeed-LICENSE)",
-          "checked": null
-        },
-        {
-          "marker": "-",
-          "text": "제공자: 라마; 고정 revision: [5202104b59ad](https://github.com/ggml-org/llama.cpp/tree/5202104b59ada9005db079eea43882a2b7bf5802); 필드 수 (상속 포함): 395; 라이선스: [MIT](Parameter-licenses/llama-LICENSE)",
-          "checked": null
-        },
-        {
-          "marker": "-",
-          "text": "제공자: lmstudio; 고정 revision: [c47dce0d37a3](https://github.com/lmstudio-ai/lmstudio-js/tree/c47dce0d37a3008d3e4c393e40452825a2a9790b); 필드 수 (상속 포함): 228; 라이선스: [MIT](Parameter-licenses/lmstudio-LICENSE)",
-          "checked": null
-        },
-        {
-          "marker": "-",
-          "text": "제공자: mlx; 고정 revision: [229f5b430df7](https://github.com/ml-explore/mlx/tree/229f5b430df7926743c5b6ac62068cae2ebc8978); 필드 수 (상속 포함): 57; 라이선스: [MIT](Parameter-licenses/mlx-LICENSE)",
-          "checked": null
-        },
-        {
-          "marker": "-",
-          "text": "제공자: mlx-lm; 고정 revision: [dcbcf786c0cf](https://github.com/ml-explore/mlx-lm/tree/dcbcf786c0cf56f9a12fabe9468c887781431ae2); 필드 수 (상속 포함): 164; 라이선스: [MIT](Parameter-licenses/mlx-lm-LICENSE)",
-          "checked": null
-        },
-        {
-          "marker": "-",
-          "text": "제공자: 올라마; 고정 revision: [53fed2611281](https://github.com/ollama/ollama/tree/53fed26112817f7c55f664efb9e3f65f06cab7db); 필드 수 (상속 포함): 69; 라이선스: [MIT](Parameter-licenses/ollama-LICENSE)",
-          "checked": null
-        },
-        {
-          "marker": "-",
-          "text": "제공자: 성능; 고정 revision: [0e8d0ae8ab94](https://github.com/huggingface/peft/tree/0e8d0ae8ab94f189f28b845e293d7452d7892d91); 필드 수 (상속 포함): 815; 라이선스: [Apache-2.0](Parameter-licenses/peft-LICENSE)",
-          "checked": null
-        },
-        {
-          "marker": "-",
-          "text": "제공자: 스글랭; 고정 revision: [14b647cf27d7](https://github.com/sgl-project/sglang/tree/14b647cf27d7f2c1a3764841f7d3770ff9f9e7d6); 필드 수 (상속 포함): 1033; 라이선스: [Apache-2.0](Parameter-licenses/sglang-LICENSE)",
-          "checked": null
-        },
-        {
-          "marker": "-",
-          "text": "제공자: 토치; 고정 revision: [4d2bd99cd03c](https://github.com/pytorch/pytorch/tree/4d2bd99cd03cda454d98ff8c060c1353743c266f); 필드 수 (상속 포함): 234; 라이선스: [BSD 스타일 및 포함된 통지](Parameter-licenses/torch-LICENSE)",
-          "checked": null
-        },
-        {
-          "marker": "-",
-          "text": "제공자: 변압기; 고정 revision: [415e6d2f596e](https://github.com/huggingface/transformers/tree/415e6d2f596ef2bd44fdee4261799200a7fc02bf); 필드 수 (상속 포함): 609; 라이선스: [Apache-2.0](Parameter-licenses/transformers-LICENSE)",
-          "checked": null
-        },
-        {
-          "marker": "-",
-          "text": "제공자: 트럴; 고정 revision: [cd2c52876d99](https://github.com/huggingface/trl/tree/cd2c52876d99b00baa5660328310e940b8360c6c); 필드 수 (상속 포함): 4081; 라이선스: [Apache-2.0](Parameter-licenses/trl-LICENSE)",
-          "checked": null
-        },
-        {
-          "marker": "-",
-          "text": "제공자: vllm; 고정 revision: [fa1b3b1922cc](https://github.com/vllm-project/vllm/tree/fa1b3b1922ccb2d7a597925765c4bec7f358d748); 필드 수 (상속 포함): 1107; 라이선스: [Apache-2.0](Parameter-licenses/vllm-LICENSE)",
-          "checked": null
-        }
-      ]
+      "end_line": 5,
+      "raw": "iiLocalLLM 자사 코드·문서·도구·테스트는 Apache-2.0이다. 아래 목록과 `parameter-licenses`의 고지는 파라미터를 추출한 외부 프로젝트의 라이선스이며 모델 가중치 라이선스와 구분한다.\n",
+      "id": "b000005"
     },
     {
       "id": "b000006",
       "kind": "blank",
-      "start_line": 18,
-      "end_line": 18,
+      "start_line": 6,
+      "end_line": 6,
       "raw": "\n"
     },
     {
-      "id": "b000007",
-      "kind": "paragraph",
-      "start_line": 19,
+      "kind": "list",
+      "start_line": 7,
       "end_line": 19,
-      "raw": "공식 파일 214개를 잠갔다. iiLocalLLM 공통 생성 필드 16개는 별도 포함한다. 설정 그룹 수 391, 상속 포함 필드 수 9183, 고유 선언 수 4610이다.\n"
+      "raw": "- 제공자: 가속; 고정 revision: [f13f7c13b64c](https://github.com/huggingface/accelerate/tree/f13f7c13b64c10b6eb7e2d73171ea1b94c748701); 필드 수 (상속 포함): 177; 라이선스: [Apache-2.0](parameter-licenses/accelerate-LICENSE)\n- 제공자: 딥스피드; 고정 revision: [b5e000c4cd79](https://github.com/deepspeedai/DeepSpeed/tree/b5e000c4cd7952b351026c73a9e7bfd8e52ff0ba); 필드 수 (상속 포함): 198; 라이선스: [Apache-2.0](parameter-licenses/deepspeed-LICENSE)\n- 제공자: 라마; 고정 revision: [5202104b59ad](https://github.com/ggml-org/llama.cpp/tree/5202104b59ada9005db079eea43882a2b7bf5802); 필드 수 (상속 포함): 395; 라이선스: [MIT](parameter-licenses/llama-LICENSE)\n- 제공자: lmstudio; 고정 revision: [c47dce0d37a3](https://github.com/lmstudio-ai/lmstudio-js/tree/c47dce0d37a3008d3e4c393e40452825a2a9790b); 필드 수 (상속 포함): 228; 라이선스: [MIT](parameter-licenses/lmstudio-LICENSE)\n- 제공자: mlx; 고정 revision: [229f5b430df7](https://github.com/ml-explore/mlx/tree/229f5b430df7926743c5b6ac62068cae2ebc8978); 필드 수 (상속 포함): 57; 라이선스: [MIT](parameter-licenses/mlx-LICENSE)\n- 제공자: mlx-lm; 고정 revision: [dcbcf786c0cf](https://github.com/ml-explore/mlx-lm/tree/dcbcf786c0cf56f9a12fabe9468c887781431ae2); 필드 수 (상속 포함): 164; 라이선스: [MIT](parameter-licenses/mlx-lm-LICENSE)\n- 제공자: 올라마; 고정 revision: [53fed2611281](https://github.com/ollama/ollama/tree/53fed26112817f7c55f664efb9e3f65f06cab7db); 필드 수 (상속 포함): 69; 라이선스: [MIT](parameter-licenses/ollama-LICENSE)\n- 제공자: 성능; 고정 revision: [0e8d0ae8ab94](https://github.com/huggingface/peft/tree/0e8d0ae8ab94f189f28b845e293d7452d7892d91); 필드 수 (상속 포함): 815; 라이선스: [Apache-2.0](parameter-licenses/peft-LICENSE)\n- 제공자: 스글랭; 고정 revision: [14b647cf27d7](https://github.com/sgl-project/sglang/tree/14b647cf27d7f2c1a3764841f7d3770ff9f9e7d6); 필드 수 (상속 포함): 1033; 라이선스: [Apache-2.0](parameter-licenses/sglang-LICENSE)\n- 제공자: 토치; 고정 revision: [4d2bd99cd03c](https://github.com/pytorch/pytorch/tree/4d2bd99cd03cda454d98ff8c060c1353743c266f); 필드 수 (상속 포함): 234; 라이선스: [BSD 스타일 및 포함된 통지](parameter-licenses/torch-LICENSE)\n- 제공자: 변압기; 고정 revision: [415e6d2f596e](https://github.com/huggingface/transformers/tree/415e6d2f596ef2bd44fdee4261799200a7fc02bf); 필드 수 (상속 포함): 609; 라이선스: [Apache-2.0](parameter-licenses/transformers-LICENSE)\n- 제공자: 트럴; 고정 revision: [cd2c52876d99](https://github.com/huggingface/trl/tree/cd2c52876d99b00baa5660328310e940b8360c6c); 필드 수 (상속 포함): 4081; 라이선스: [Apache-2.0](parameter-licenses/trl-LICENSE)\n- 제공자: vllm; 고정 revision: [fa1b3b1922cc](https://github.com/vllm-project/vllm/tree/fa1b3b1922ccb2d7a597925765c4bec7f358d748); 필드 수 (상속 포함): 1107; 라이선스: [Apache-2.0](parameter-licenses/vllm-LICENSE)\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "제공자: 가속; 고정 revision: [f13f7c13b64c](https://github.com/huggingface/accelerate/tree/f13f7c13b64c10b6eb7e2d73171ea1b94c748701); 필드 수 (상속 포함): 177; 라이선스: [Apache-2.0](parameter-licenses/accelerate-LICENSE)",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "제공자: 딥스피드; 고정 revision: [b5e000c4cd79](https://github.com/deepspeedai/DeepSpeed/tree/b5e000c4cd7952b351026c73a9e7bfd8e52ff0ba); 필드 수 (상속 포함): 198; 라이선스: [Apache-2.0](parameter-licenses/deepspeed-LICENSE)",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "제공자: 라마; 고정 revision: [5202104b59ad](https://github.com/ggml-org/llama.cpp/tree/5202104b59ada9005db079eea43882a2b7bf5802); 필드 수 (상속 포함): 395; 라이선스: [MIT](parameter-licenses/llama-LICENSE)",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "제공자: lmstudio; 고정 revision: [c47dce0d37a3](https://github.com/lmstudio-ai/lmstudio-js/tree/c47dce0d37a3008d3e4c393e40452825a2a9790b); 필드 수 (상속 포함): 228; 라이선스: [MIT](parameter-licenses/lmstudio-LICENSE)",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "제공자: mlx; 고정 revision: [229f5b430df7](https://github.com/ml-explore/mlx/tree/229f5b430df7926743c5b6ac62068cae2ebc8978); 필드 수 (상속 포함): 57; 라이선스: [MIT](parameter-licenses/mlx-LICENSE)",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "제공자: mlx-lm; 고정 revision: [dcbcf786c0cf](https://github.com/ml-explore/mlx-lm/tree/dcbcf786c0cf56f9a12fabe9468c887781431ae2); 필드 수 (상속 포함): 164; 라이선스: [MIT](parameter-licenses/mlx-lm-LICENSE)",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "제공자: 올라마; 고정 revision: [53fed2611281](https://github.com/ollama/ollama/tree/53fed26112817f7c55f664efb9e3f65f06cab7db); 필드 수 (상속 포함): 69; 라이선스: [MIT](parameter-licenses/ollama-LICENSE)",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "제공자: 성능; 고정 revision: [0e8d0ae8ab94](https://github.com/huggingface/peft/tree/0e8d0ae8ab94f189f28b845e293d7452d7892d91); 필드 수 (상속 포함): 815; 라이선스: [Apache-2.0](parameter-licenses/peft-LICENSE)",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "제공자: 스글랭; 고정 revision: [14b647cf27d7](https://github.com/sgl-project/sglang/tree/14b647cf27d7f2c1a3764841f7d3770ff9f9e7d6); 필드 수 (상속 포함): 1033; 라이선스: [Apache-2.0](parameter-licenses/sglang-LICENSE)",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "제공자: 토치; 고정 revision: [4d2bd99cd03c](https://github.com/pytorch/pytorch/tree/4d2bd99cd03cda454d98ff8c060c1353743c266f); 필드 수 (상속 포함): 234; 라이선스: [BSD 스타일 및 포함된 통지](parameter-licenses/torch-LICENSE)",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "제공자: 변압기; 고정 revision: [415e6d2f596e](https://github.com/huggingface/transformers/tree/415e6d2f596ef2bd44fdee4261799200a7fc02bf); 필드 수 (상속 포함): 609; 라이선스: [Apache-2.0](parameter-licenses/transformers-LICENSE)",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "제공자: 트럴; 고정 revision: [cd2c52876d99](https://github.com/huggingface/trl/tree/cd2c52876d99b00baa5660328310e940b8360c6c); 필드 수 (상속 포함): 4081; 라이선스: [Apache-2.0](parameter-licenses/trl-LICENSE)",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "제공자: vllm; 고정 revision: [fa1b3b1922cc](https://github.com/vllm-project/vllm/tree/fa1b3b1922ccb2d7a597925765c4bec7f358d748); 필드 수 (상속 포함): 1107; 라이선스: [Apache-2.0](parameter-licenses/vllm-LICENSE)",
+          "checked": null
+        }
+      ],
+      "id": "b000007"
     },
     {
       "id": "b000008",
@@ -152,7 +152,7 @@
       "kind": "paragraph",
       "start_line": 21,
       "end_line": 21,
-      "raw": "이 목록은 유지보수 중인 대표 런타임·학습 도구의 고정 스냅샷이다. 각 파일의 추출 그룹과 opaque 필드는 `catalog/parameter-coverage.json`에서 확인한다. 특정 하드웨어에서 실행 가능한 설정의 목록은 필드별 nativeBindings 및 실제 런타임 검증으로 구분한다.\n"
+      "raw": "공식 파일 214개를 잠갔다. iiLocalLLM 공통 생성 필드 16개는 별도 포함한다. 설정 그룹 수 391, 상속 포함 필드 수 9183, 고유 선언 수 4610이다.\n"
     },
     {
       "id": "b000010",
@@ -166,7 +166,7 @@
       "kind": "paragraph",
       "start_line": 23,
       "end_line": 23,
-      "raw": "새 런타임 의존성을 추가하지 않았다. Python 표준 AST와 Qt JSON을 재사용하고, C++/Go/TypeScript 선언의 제한된 정적 추출기를 테스트한다. 대규모 학습 프레임워크 전체를 설치·링크하는 비용을 피하면서도 원본 제공자의 객체 이름과 타입을 유지한다. upstream 기본값 표현식·post-init·동적 플러그인 검증은 평가하지 않는다.\n"
+      "raw": "이 목록은 유지보수 중인 대표 런타임·학습 도구의 고정 스냅샷이다. 각 파일의 추출 그룹과 opaque 필드는 `catalog/parameter-coverage.json`에서 확인한다. 특정 하드웨어에서 실행 가능한 설정의 목록은 필드별 nativeBindings 및 실제 런타임 검증으로 구분한다.\n"
     },
     {
       "id": "b000012",
@@ -180,7 +180,7 @@
       "kind": "paragraph",
       "start_line": 25,
       "end_line": 25,
-      "raw": "MLX 샘플링 파일은 위 mlx-lm 커밋의 `mlx_lm/sample_utils.py`를 수정 없이 `src/runtimes/mlx_sample_utils.py`로 포함했다. SHA-256은 `c93c1eef794725f9f7ce77b6212f61eb6d0fe17b9cd87c06cec6470ee12b07f2`이며 Apple의 MIT 고지를 보존한다. 이 파일은 min-p에서 bool 대신 MLX array를 전달하는 공식 수정을 포함한다.\n"
+      "raw": "새 런타임 의존성을 추가하지 않았다. Python 표준 AST와 Qt JSON을 재사용하고, C++/Go/TypeScript 선언의 제한된 정적 추출기를 테스트한다. 대규모 학습 프레임워크 전체를 설치·링크하는 비용을 피하면서도 원본 제공자의 객체 이름과 타입을 유지한다. upstream 기본값 표현식·post-init·동적 플러그인 검증은 평가하지 않는다.\n"
     },
     {
       "id": "b000014",
@@ -194,7 +194,79 @@
       "kind": "paragraph",
       "start_line": 27,
       "end_line": 27,
+      "raw": "MLX 샘플링 파일은 위 mlx-lm 커밋의 `mlx_lm/sample_utils.py`를 수정 없이 `src/runtimes/mlx_sample_utils.py`로 포함했다. SHA-256은 `c93c1eef794725f9f7ce77b6212f61eb6d0fe17b9cd87c06cec6470ee12b07f2`이며 Apple의 MIT 고지를 보존한다. 이 파일은 min-p에서 bool 대신 MLX array를 전달하는 공식 수정을 포함한다.\n"
+    },
+    {
+      "id": "b000016",
+      "kind": "blank",
+      "start_line": 28,
+      "end_line": 28,
+      "raw": "\n"
+    },
+    {
+      "id": "b000017",
+      "kind": "paragraph",
+      "start_line": 29,
+      "end_line": 29,
       "raw": "0.30.0에서 `src/core/Types.h`에 구조화 요청 필드가 추가되어 로컬 `iiLocalLLM.GenerationOptions` 16개 항목의 선언 행과 전체 헤더 SHA-256을 생성기로 다시 산출했다. 생성 제어 타입·기본값·검증 제약·백엔드 바인딩은 변경하지 않았다. 외부 공급자 고정 소스는 유지한다.\n"
+    },
+    {
+      "id": "b000018",
+      "kind": "blank",
+      "start_line": 30,
+      "end_line": 30,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 31,
+      "end_line": 31,
+      "raw": "---\n",
+      "id": "b000019"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 32,
+      "end_line": 32,
+      "raw": "수정: Codex (GPT-6) · 2026-12-10 02:20 KST · 병합 충돌과 라이선스 범위 정리\n",
+      "id": "b000020"
+    },
+    {
+      "id": "b000021",
+      "kind": "blank",
+      "start_line": 33,
+      "end_line": 33,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 34,
+      "end_line": 34,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000022"
+    },
+    {
+      "id": "b000023",
+      "kind": "blank",
+      "start_line": 35,
+      "end_line": 35,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 36,
+      "end_line": 36,
+      "raw": "- 변경: Codex | 2026-12-10T02:20:28+09:00 | 병합 충돌과 라이선스 문서 동기화.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-10T02:20:28+09:00 | 병합 충돌과 라이선스 문서 동기화.",
+          "checked": null
+        }
+      ],
+      "id": "b000024"
     }
   ],
   "outline": [
@@ -205,6 +277,14 @@
       "title": "제어 파라미터 출처",
       "anchor": "제어-파라미터-출처",
       "start_line": 1
+    },
+    {
+      "block_id": "b000022",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 34
     }
   ],
   "indexes": {
@@ -217,9 +297,16 @@
         "context": "paragraph"
       },
       {
-        "block_id": "b000011",
-        "line": 23,
+        "block_id": "b000013",
+        "line": 25,
         "text": "새 런타임 의존성을 추가하지 않았다. Python 표준 AST와 Qt JSON을 재사용하고, C++/Go/TypeScript 선언의 제한된 정적 추출기를 테스트한다. 대규모 학습 프레임워크 전체를 설치·링크하는 비용을 피하면서도 원본 제공자의 객체 이름과 타입을 유지한다. upstream 기본값 표현식·post-init·동적 플러그인 검증은 평가하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000015",
+        "line": 27,
+        "text": "MLX 샘플링 파일은 위 mlx-lm 커밋의 `mlx_lm/sample_utils.py`를 수정 없이 `src/runtimes/mlx_sample_utils.py`로 포함했다. SHA-256은 `c93c1eef794725f9f7ce77b6212f61eb6d0fe17b9cd87c06cec6470ee12b07f2`이며 Apple의 MIT 고지를 보존한다. 이 파일은 min-p에서 bool 대신 MLX array를 전달하는 공식 수정을 포함한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       }
@@ -227,192 +314,192 @@
     "commands": [],
     "links": [
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "f13f7c13b64c",
         "target": "https://github.com/huggingface/accelerate/tree/f13f7c13b64c10b6eb7e2d73171ea1b94c748701",
         "kind": "external",
-        "line": 5
+        "line": 7
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "Apache-2.0",
-        "target": "Parameter-licenses/accelerate-LICENSE",
+        "target": "parameter-licenses/accelerate-LICENSE",
         "kind": "relative",
-        "line": 5
+        "line": 7
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "b5e000c4cd79",
         "target": "https://github.com/deepspeedai/DeepSpeed/tree/b5e000c4cd7952b351026c73a9e7bfd8e52ff0ba",
         "kind": "external",
-        "line": 6
+        "line": 8
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "Apache-2.0",
-        "target": "Parameter-licenses/deepspeed-LICENSE",
+        "target": "parameter-licenses/deepspeed-LICENSE",
         "kind": "relative",
-        "line": 6
+        "line": 8
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "5202104b59ad",
         "target": "https://github.com/ggml-org/llama.cpp/tree/5202104b59ada9005db079eea43882a2b7bf5802",
         "kind": "external",
-        "line": 7
+        "line": 9
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "MIT",
-        "target": "Parameter-licenses/llama-LICENSE",
+        "target": "parameter-licenses/llama-LICENSE",
         "kind": "relative",
-        "line": 7
+        "line": 9
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "c47dce0d37a3",
         "target": "https://github.com/lmstudio-ai/lmstudio-js/tree/c47dce0d37a3008d3e4c393e40452825a2a9790b",
         "kind": "external",
-        "line": 8
+        "line": 10
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "MIT",
-        "target": "Parameter-licenses/lmstudio-LICENSE",
+        "target": "parameter-licenses/lmstudio-LICENSE",
         "kind": "relative",
-        "line": 8
+        "line": 10
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "229f5b430df7",
         "target": "https://github.com/ml-explore/mlx/tree/229f5b430df7926743c5b6ac62068cae2ebc8978",
         "kind": "external",
-        "line": 9
+        "line": 11
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "MIT",
-        "target": "Parameter-licenses/mlx-LICENSE",
+        "target": "parameter-licenses/mlx-LICENSE",
         "kind": "relative",
-        "line": 9
+        "line": 11
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "dcbcf786c0cf",
         "target": "https://github.com/ml-explore/mlx-lm/tree/dcbcf786c0cf56f9a12fabe9468c887781431ae2",
         "kind": "external",
-        "line": 10
+        "line": 12
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "MIT",
-        "target": "Parameter-licenses/mlx-lm-LICENSE",
+        "target": "parameter-licenses/mlx-lm-LICENSE",
         "kind": "relative",
-        "line": 10
+        "line": 12
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "53fed2611281",
         "target": "https://github.com/ollama/ollama/tree/53fed26112817f7c55f664efb9e3f65f06cab7db",
         "kind": "external",
-        "line": 11
+        "line": 13
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "MIT",
-        "target": "Parameter-licenses/ollama-LICENSE",
+        "target": "parameter-licenses/ollama-LICENSE",
         "kind": "relative",
-        "line": 11
+        "line": 13
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "0e8d0ae8ab94",
         "target": "https://github.com/huggingface/peft/tree/0e8d0ae8ab94f189f28b845e293d7452d7892d91",
         "kind": "external",
-        "line": 12
+        "line": 14
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "Apache-2.0",
-        "target": "Parameter-licenses/peft-LICENSE",
+        "target": "parameter-licenses/peft-LICENSE",
         "kind": "relative",
-        "line": 12
+        "line": 14
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "14b647cf27d7",
         "target": "https://github.com/sgl-project/sglang/tree/14b647cf27d7f2c1a3764841f7d3770ff9f9e7d6",
         "kind": "external",
-        "line": 13
+        "line": 15
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "Apache-2.0",
-        "target": "Parameter-licenses/sglang-LICENSE",
+        "target": "parameter-licenses/sglang-LICENSE",
         "kind": "relative",
-        "line": 13
+        "line": 15
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "4d2bd99cd03c",
         "target": "https://github.com/pytorch/pytorch/tree/4d2bd99cd03cda454d98ff8c060c1353743c266f",
         "kind": "external",
-        "line": 14
+        "line": 16
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "BSD 스타일 및 포함된 통지",
-        "target": "Parameter-licenses/torch-LICENSE",
+        "target": "parameter-licenses/torch-LICENSE",
         "kind": "relative",
-        "line": 14
+        "line": 16
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "415e6d2f596e",
         "target": "https://github.com/huggingface/transformers/tree/415e6d2f596ef2bd44fdee4261799200a7fc02bf",
         "kind": "external",
-        "line": 15
+        "line": 17
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "Apache-2.0",
-        "target": "Parameter-licenses/transformers-LICENSE",
+        "target": "parameter-licenses/transformers-LICENSE",
         "kind": "relative",
-        "line": 15
+        "line": 17
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "cd2c52876d99",
         "target": "https://github.com/huggingface/trl/tree/cd2c52876d99b00baa5660328310e940b8360c6c",
         "kind": "external",
-        "line": 16
+        "line": 18
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "Apache-2.0",
-        "target": "Parameter-licenses/trl-LICENSE",
+        "target": "parameter-licenses/trl-LICENSE",
         "kind": "relative",
-        "line": 16
+        "line": 18
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "fa1b3b1922cc",
         "target": "https://github.com/vllm-project/vllm/tree/fa1b3b1922ccb2d7a597925765c4bec7f358d748",
         "kind": "external",
-        "line": 17
+        "line": 19
       },
       {
-        "block_id": "b000005",
+        "block_id": "b000007",
         "label": "Apache-2.0",
-        "target": "Parameter-licenses/vllm-LICENSE",
+        "target": "parameter-licenses/vllm-LICENSE",
         "kind": "relative",
-        "line": 17
+        "line": 19
       }
     ],
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

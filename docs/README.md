@@ -5,9 +5,9 @@
 
 Markdown is the maintained human source. Agent JSON is a structured, source-traceable projection.
 
-- Document: [`AGENT.md`](../AGENT.md); Agent JSON: [JSON](Entrypoints/AGENT.agent.json)
-- Document: [`README.md`](../README.md); Agent JSON: [JSON](Entrypoints/README.agent.json)
-- Document: [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md); Agent JSON: [JSON](Entrypoints/THIRD_PARTY_NOTICES.agent.json)
+- Document: [`AGENT.md`](../AGENT.md); Agent JSON: [JSON](entrypoints/AGENT.agent.json)
+- Document: [`README.md`](../README.md); Agent JSON: [JSON](entrypoints/README.agent.json)
+- Document: [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md); Agent JSON: [JSON](entrypoints/THIRD_PARTY_NOTICES.agent.json)
 - Document: [`docs/AgentAPI.md`](AgentAPI.md); Agent JSON: [JSON](AgentAPI.agent.json)
 - Document: [`docs/AgentHarness.md`](AgentHarness.md); Agent JSON: [JSON](AgentHarness.agent.json)
 - Document: [`docs/AgentHooks.md`](AgentHooks.md); Agent JSON: [JSON](AgentHooks.agent.json)
@@ -21,6 +21,7 @@ Markdown is the maintained human source. Agent JSON is a structured, source-trac
 - Document: [`docs/Compaction.md`](Compaction.md); Agent JSON: [JSON](Compaction.agent.json)
 - Document: [`docs/ControlCapacity.md`](ControlCapacity.md); Agent JSON: [JSON](ControlCapacity.agent.json)
 - Document: [`docs/DecisionGate.md`](DecisionGate.md); Agent JSON: [JSON](DecisionGate.agent.json)
+- Document: [`docs/EmbeddedGguf.md`](EmbeddedGguf.md); Agent JSON: [JSON](EmbeddedGguf.agent.json)
 - Document: [`docs/Embeddings.md`](Embeddings.md); Agent JSON: [JSON](Embeddings.agent.json)
 - Document: [`docs/FILE_PROVIDER.md`](FILE_PROVIDER.md); Agent JSON: [JSON](FILE_PROVIDER.agent.json)
 - Document: [`docs/FileCheckpoints.md`](FileCheckpoints.md); Agent JSON: [JSON](FileCheckpoints.agent.json)
@@ -32,6 +33,7 @@ Markdown is the maintained human source. Agent JSON is a structured, source-trac
 - Document: [`docs/InputLifecycle.md`](InputLifecycle.md); Agent JSON: [JSON](InputLifecycle.agent.json)
 - Document: [`docs/InputQueue.md`](InputQueue.md); Agent JSON: [JSON](InputQueue.agent.json)
 - Document: [`docs/InstallationChecks.md`](InstallationChecks.md); Agent JSON: [JSON](InstallationChecks.agent.json)
+- Document: [`docs/License.md`](License.md); Agent JSON: [JSON](License.agent.json)
 - Document: [`docs/LocalApplications.md`](LocalApplications.md); Agent JSON: [JSON](LocalApplications.agent.json)
 - Document: [`docs/Lsp.md`](Lsp.md); Agent JSON: [JSON](Lsp.agent.json)
 - Document: [`docs/MCP.md`](MCP.md); Agent JSON: [JSON](MCP.agent.json)
@@ -89,3 +91,10 @@ Markdown is the maintained human source. Agent JSON is a structured, source-trac
 - Document: [`docs/Worktrees.md`](Worktrees.md); Agent JSON: [JSON](Worktrees.agent.json)
 - Document: [`docs/documentation-structure.md`](documentation-structure.md); Agent JSON: [JSON](documentation-structure.agent.json)
 <!-- workspace-docs:document-map:end -->
+
+---
+수정: Codex (GPT-6) · 2026-12-10 02:20 KST · 병합 충돌과 라이선스 범위 정리
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-10T02:20:28+09:00 | 병합 충돌과 라이선스 문서 동기화.

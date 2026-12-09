@@ -74,9 +74,10 @@ the memory estimate, tradeoffs, and verification scope.
 
 SPDX-License-Identifier: Apache-2.0
 
-The original code and documentation in this repository are licensed under the
-[Apache License 2.0](LICENSE). Third-party code, libraries, fonts, tools, and model
-weights retain their respective licenses.
+iiLocalLLM is licensed under the [Apache License 2.0](LICENSE) (SPDX `Apache-2.0`).
+The copyright notice is `Copyright (c) 2026 iisacc`; attribution is in [NOTICE](NOTICE).
+See [docs/License.md](docs/License.md) for the Korean statement. Third-party code,
+libraries, tools, and model weights retain their respective licenses.
 
 Related implementation contracts: [Native tool-turn contracts](docs/NativeToolTemplates.md).
 
@@ -94,3 +95,10 @@ Source and adjacent headers are grouped by responsibility under `src/`; installe
 - Human documentation: [documentation index](docs/README.md).
 - Structured agent documentation: [agent index](docs/agent-index.json).
 <!-- workspace-docs:readme:end -->
+
+---
+수정: Codex (GPT-6) · 2026-12-10 02:20 KST · 병합 충돌과 라이선스 범위 정리
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-10T02:20:28+09:00 | 병합 충돌과 라이선스 문서 동기화.
