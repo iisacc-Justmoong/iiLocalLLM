@@ -89,7 +89,7 @@ ModelCatalog의 URI는 정확한 `model://id` 형식이다. Service는 추가로
 
 GGUF 진입 파일은 GGUF magic을 확인한다. MLX 진입 디렉터리에는 config.json, tokenizer.json 또는 tokenizer.model, 하나 이상의 safetensors가 있어야 한다. 예를 들어 MLX 패키지는 `format: "mlx"`, `entry_point: "."`를 쓰고 manifest와 같은 디렉터리에 해당 파일을 둔다. GGUF가 포함하는 tokenizer 외에 별도 tokenizer 파일이 항상 필요한 것은 아니다. split GGUF나 추가 tokenizer 파일을 포함하면 다른 자산과 함께 목록에 기록한다. 실제 모델 지원 여부는 엔진 로드에서도 확인한다.
 
-설치는 schema_version과 entry_point를 정규화하고, manifest.json 자신을 제외한 모든 파일을 다음 형태로 기록한다. 아래 해시는 형식을 보여 주는 예시이며 실제 값은 설치 시 계산한다.
+설치는 schema_version과 entry_point를 정규화하고, manifest.json 자신과 iiFileProvider가 패키지 루트에 남기는 0바이트 일반 파일 `.iisacc-temporary.lock`을 제외한 모든 파일을 다음 형태로 기록한다. 잠금 파일이 비어 있지 않거나 일반 파일이 아니거나 심볼릭 링크이면 무결성 오류로 거부한다. 아래 해시는 형식을 보여 주는 예시이며 실제 값은 설치 시 계산한다.
 
 ```json
 {
@@ -118,3 +118,10 @@ remove는 언로드된 모델의 디렉터리를 숨겨진 삭제 임시 디렉�
 ModelLoadRequest.contextTokens가 0 또는 생략이면 manifest.context_length, ServiceOptions.defaultContextTokens(기본 2048), maxCachedContextTokens 중 최솟값을 사용한다. 명시한 요청이 manifest 상한을 넘으면 context_overflow, 캐시 예산을 넘으면 resource_limit이다. 가중치 용량과 KV의 실제 메모리는 이 토큰 상한만으로 예측하지 않는다.
 
 ModelManager는 로드 시 검증한 manifest를 ModelInfo에 보관한다. 세션 생성은 설치된 manifest로 chat capability를 확인하고 첫 생성에서 필요할 때 모델을 로드한다. 메타데이터나 가중치를 갱신하려면 모든 세션을 닫고 unload → remove → install → load 순서로 교체한다. 등록 별칭과 고정 원본 다운로드는 서비스의 ModelRegistry가 담당하고 기존 ModelCatalog에는 네트워크 의존성을 넣지 않는다. pull은 ModelPullHandle의 future/progress/cancellation으로 제어한다. 기본 Qwen 원본 및 registry 형식은 [CLI.md](CLI.md), 상주·LRU·keep_alive는 [Residency.md](Residency.md)에 있다. 델타 업데이트와 자동 최신 버전 추적은 제공하지 않는다. 런타임 및 가속 장치 정책은 [HardwarePolicy.md](HardwarePolicy.md), 로컬 요청 형식은 [IPC.md](IPC.md)를 따른다.
+
+---
+수정: Codex (GPT-6) · 2026-12-10 17:11 KST · 파일 제공자 잠금의 무결성 검사 예외를 문서화
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-10T17:11:35+09:00 | 0바이트 임시 잠금만 허용하고 유효하지 않은 잠금은 거부하는 카탈로그 계약을 기록한다.

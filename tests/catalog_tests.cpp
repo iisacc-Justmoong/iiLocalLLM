@@ -144,6 +144,30 @@ public:
         catalog.remove(installed.uri); // Broken weights remain removable.
         CTEST_CHECK(catalog.list().models.isEmpty());
     }
+    // iiFileProvider keeps an empty, stable lock inode next to an atomic
+    // manifest write. It is provider state, while nonempty or redirected
+    // entries must never be hidden from package integrity checks.
+    void providerTemporarySentinelIsNotModelPayload()
+    {
+        QTemporaryDir root(QDir::temp().filePath("catalog-provider-lock-XXXXXX")); CTEST_CHECK(root.isValid());
+        ModelCatalog catalog(root.filePath("Models"));
+        const auto installed = catalog.install(package(root.filePath("source")));
+        const auto directory = catalog.resolve(installed.uri).directory;
+        const auto sentinel = QDir(directory).filePath(".iisacc-temporary.lock");
+        CTEST_CHECK(QFileInfo(sentinel).isFile());
+        CTEST_COMPARE(QFileInfo(sentinel).size(), qint64(0));
+        CTEST_CHECK(catalog.verify(installed.uri).valid);
+        write(sentinel, "unexpected payload");
+        CTEST_CHECK(!catalog.verify(installed.uri).valid);
+#ifdef Q_OS_UNIX
+        CTEST_CHECK(QFile::remove(sentinel));
+        write(root.filePath("outside.txt"), "outside");
+        CTEST_CHECK(createNativeTestLink(root.filePath("outside.txt"), sentinel));
+        CTEST_CHECK(!catalog.verify(installed.uri).valid);
+        CTEST_CHECK(QFile::remove(sentinel));
+#endif
+        catalog.remove(installed.uri);
+    }
     void expectedHashesAndInterruptedInstallationNeverPublish()
     {
         QTemporaryDir root(QDir::temp().filePath("catalog-XXXXXX")); CTEST_CHECK(root.isValid());
@@ -220,6 +244,7 @@ int main(int argc, char** argv)
     runner.run("projectorIsPackageOwnedAndIntegrityChecked", [&] { tests.projectorIsPackageOwnedAndIntegrityChecked(); });
     runner.run("installVerifyResolvePersistAndRemove", [&] { tests.installVerifyResolvePersistAndRemove(); });
     runner.run("integrityDetectsChangedMissingAndUnlistedFiles", [&] { tests.integrityDetectsChangedMissingAndUnlistedFiles(); });
+    runner.run("providerTemporarySentinelIsNotModelPayload", [&] { tests.providerTemporarySentinelIsNotModelPayload(); });
     runner.run("expectedHashesAndInterruptedInstallationNeverPublish", [&] { tests.expectedHashesAndInterruptedInstallationNeverPublish(); });
     runner.run("metadataProblemsAreVisibleAndDoNotHideOtherModels", [&] { tests.metadataProblemsAreVisibleAndDoNotHideOtherModels(); });
     runner.run("mlxDirectoryAndDeclaredFormat", [&] { tests.mlxDirectoryAndDeclaredFormat(); });

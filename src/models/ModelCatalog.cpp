@@ -38,6 +38,15 @@ void assetPaths(const iiFileProvider::Directory& root, const QString& relative, 
         token.throwIfCancelled();
         const auto path = relative.isEmpty() ? entry.fileName() : relative + QLatin1Char('/') + entry.fileName();
         require(!entry.isSymbolicLink(), ErrorCode::IntegrityFailure, QStringLiteral("Package symlinks are not allowed: ") + path);
+        // iiFileProvider's atomic manifest write leaves one zero-byte lock
+        // inode at the package root. It contains no model data and is not
+        // included in the manifest. Reject redirected, non-regular or nonempty
+        // entries so the exception cannot conceal an unlisted payload.
+        if (path == QStringLiteral(".iisacc-temporary.lock")) {
+            require(entry.isFile() && entry.size() == 0, ErrorCode::IntegrityFailure,
+                    QStringLiteral("Invalid provider temporary lock: ") + path);
+            continue;
+        }
         if (entry.isDir()) assetPaths(root, path, files, token, depth + 1);
         else {
             require(entry.isFile(), ErrorCode::IntegrityFailure, QStringLiteral("Package contains a non-regular file: ") + path);

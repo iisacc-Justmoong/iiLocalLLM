@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/ModelManagement.md",
-    "sha256": "63ef7ddd74d8ced47d1542a2fdf18613f89d116236a5ecd5b29c8a4de275af82",
-    "bytes": 13888,
-    "line_count": 120,
+    "sha256": "c7d2b4cfa1a1726617dc2a8ef7b2084f7eaf385d4a154788e7acfcaffda8e5bd",
+    "bytes": 14429,
+    "line_count": 127,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -396,11 +396,11 @@
       "raw": "\n"
     },
     {
-      "id": "b000039",
       "kind": "paragraph",
       "start_line": 92,
       "end_line": 92,
-      "raw": "설치는 schema_version과 entry_point를 정규화하고, manifest.json 자신을 제외한 모든 파일을 다음 형태로 기록한다. 아래 해시는 형식을 보여 주는 예시이며 실제 값은 설치 시 계산한다.\n"
+      "raw": "설치는 schema_version과 entry_point를 정규화하고, manifest.json 자신과 iiFileProvider가 패키지 루트에 남기는 0바이트 일반 파일 `.iisacc-temporary.lock`을 제외한 모든 파일을 다음 형태로 기록한다. 잠금 파일이 비어 있지 않거나 일반 파일이 아니거나 심볼릭 링크이면 무결성 오류로 거부한다. 아래 해시는 형식을 보여 주는 예시이며 실제 값은 설치 시 계산한다.\n",
+      "id": "b000039"
     },
     {
       "id": "b000040",
@@ -562,6 +562,64 @@
       "start_line": 120,
       "end_line": 120,
       "raw": "ModelManager는 로드 시 검증한 manifest를 ModelInfo에 보관한다. 세션 생성은 설치된 manifest로 chat capability를 확인하고 첫 생성에서 필요할 때 모델을 로드한다. 메타데이터나 가중치를 갱신하려면 모든 세션을 닫고 unload → remove → install → load 순서로 교체한다. 등록 별칭과 고정 원본 다운로드는 서비스의 ModelRegistry가 담당하고 기존 ModelCatalog에는 네트워크 의존성을 넣지 않는다. pull은 ModelPullHandle의 future/progress/cancellation으로 제어한다. 기본 Qwen 원본 및 registry 형식은 [CLI.md](CLI.md), 상주·LRU·keep_alive는 [Residency.md](Residency.md)에 있다. 델타 업데이트와 자동 최신 버전 추적은 제공하지 않는다. 런타임 및 가속 장치 정책은 [HardwarePolicy.md](HardwarePolicy.md), 로컬 요청 형식은 [IPC.md](IPC.md)를 따른다.\n"
+    },
+    {
+      "id": "b000062",
+      "kind": "blank",
+      "start_line": 121,
+      "end_line": 121,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 122,
+      "end_line": 122,
+      "raw": "---\n",
+      "id": "b000063"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 123,
+      "end_line": 123,
+      "raw": "수정: Codex (GPT-6) · 2026-12-10 17:11 KST · 파일 제공자 잠금의 무결성 검사 예외를 문서화\n",
+      "id": "b000064"
+    },
+    {
+      "id": "b000065",
+      "kind": "blank",
+      "start_line": 124,
+      "end_line": 124,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 125,
+      "end_line": 125,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000066"
+    },
+    {
+      "id": "b000067",
+      "kind": "blank",
+      "start_line": 126,
+      "end_line": 126,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 127,
+      "end_line": 127,
+      "raw": "- 변경: Codex | 2026-12-10T17:11:35+09:00 | 0바이트 임시 잠금만 허용하고 유효하지 않은 잠금은 거부하는 카탈로그 계약을 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-10T17:11:35+09:00 | 0바이트 임시 잠금만 허용하고 유효하지 않은 잠금은 거부하는 카탈로그 계약을 기록한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000068"
     }
   ],
   "outline": [
@@ -604,6 +662,14 @@
       "title": "컨텍스트와 엔진 분리",
       "anchor": "컨텍스트와-엔진-분리",
       "start_line": 116
+    },
+    {
+      "block_id": "b000066",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 125
     }
   ],
   "indexes": {
@@ -776,7 +842,7 @@
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true
