@@ -120,3 +120,31 @@ with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
 - `parameters.validate {"group":"peft.LoraConfig","values":{"r":16},"defaults":false,"redact":false}`: 필수 필드를 포함해 검증한 원본 JSON. 잘못된 필드·타입·제약은 invalid_argument.
 
 `chat.options`는 `iiLocalLLM.GenerationOptions` 객체의 16개 필드를 받으며 알 수 없는 옵션을 거부한다. [Parameters.md](Parameters.md)의 필드표와 예제를 따른다. 학습·파인튜닝 객체를 조회·내보내는 작업은 모델이나 학습 패키지를 로드하지 않는다.
+
+
+## C++ RPC 헤더와 Windows 시스템 헤더
+
+C++ 소비자는 `<iiLocalLLM>` 또는 `<iiLocalLLM/Rpc.h>`로 `RpcHandler` 계약을
+가져온다. Windows 설치본에는 최상위 `include/Rpc.h`를 제공하지 않는다. 대소문자를
+구분하지 않는 파일 시스템에서 그 이름이 Windows SDK의 `rpc.h`를 가리기 때문이다.
+기존에 평면 `<Rpc.h>`를 직접 포함하던 Windows 소비자는 이름 공간 경로로 바꿔야
+한다. 비 Windows 설치본은 이전 평면 경로도 계속 제공한다.
+
+기존 Windows 빌드 트리에 남은 생성 별칭은 내용이 이 프로젝트가 생성한 전달
+헤더와 정확히 같을 때만 제거한다. 심볼릭 링크나 인식하지 못한 파일은 보존하고
+구성을 중단한다. 기존 설치 prefix에 이미 남은 평면 헤더는 이 빌드 트리 정리만으로
+삭제되지 않는다. 실제 설치 갱신에서는 소유권을 확인한 별도의 정리가 필요하다.
+
+Windows 대상 라이브러리와 독립 소비자를 교차 빌드했다. 소비자는 Windows 헤더와
+SDK 헤더를 양쪽 순서로 포함한다. 기존 충돌과 새 경로 부재가 실패하는 것을 먼저
+확인했고 수정 후 두 번역 단위가 빌드되었다. 기존 별칭의 정리와 알 수 없는 파일의
+보존도 각각 확인했다. [소비자 보고서](../build/iiSDKBuilder/windows-rpc-header-consumer-20261214/report.json)와
+[Mac 시험](../build/macos-rpc-header-final-ctest.log)은 Windows 프로그램 실행이나
+실제 모델 추론의 증거가 아니다. Mac 서비스 시험은 합성 런타임을 사용했다.
+
+---
+수정: Codex (GPT-6) · 2026-12-14 17:30 KST · RPC 공개 헤더 경로와 Windows 충돌 회귀 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-14T17:30:00+09:00 | RPC 공개 헤더 경로와 Windows 충돌 회귀 기록.

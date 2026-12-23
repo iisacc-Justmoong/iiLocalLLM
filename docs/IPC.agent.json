@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/IPC.md",
-    "sha256": "707235807a619414c6ab693bfb0ba560ce85a3a3679629d7494b71383807c09a",
-    "bytes": 12533,
-    "line_count": 122,
+    "sha256": "b6f62e56c0a20d3425345d2230a08449817e04d3eefe7dbc6ffe5bc234825431",
+    "bytes": 14401,
+    "line_count": 150,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -96,10 +96,10 @@
     },
     {
       "id": "b000011",
+      "kind": "list",
       "start_line": 11,
       "end_line": 27,
       "raw": "- 방법: hardware.get; 매개변수: {}; 결과: cpu_architecture, ram_bytes, apple_silicon, GPU, metal_available, cuda_available, vulkan_available, 진단\n- 방법: models.install; 매개변수: package_directory; 결과: 설치한 model URI, manifest, loaded=false\n- 방법: models.pull; 매개변수: model(URI 또는 등록 별칭); 결과: accepted/progress 이후 설치한 ModelRecord 또는 error\n- 방법: models.remove; 매개변수: model(URI/등록 별칭); 결과: {}; 로드 중이면 model_in_use\n- 방법: models.list; 매개변수: {}; 결과: {models: 설치한 model/manifest/loaded 배열, issues: 잘못된 패키지 진단 배열}\n- 방법: models.resolve; 매개변수: model(URI/등록 별칭); 결과: model, manifest, loaded; 가중치를 해싱하지 않는다\n- 방법: models.verify; 매개변수: model(URI/등록 별칭); 결과: 모델, 유효, checked_files , checked_bytes , 이슈\n- 방법: models.loaded; 매개변수: {}; 결과: 상주 모델 배열: model/manifest/loaded/context_tokens/options/execution/memory/keep_alive_ms/expires_in_ms/active_requests\n- 방법: models.load; 매개변수: model(URI/등록 별칭), 선택 context_tokens(0), options, keep_alive; 결과: 로드한 모델과 서비스가 정한 execution\n- 방법: models.unload; 매개변수: model(URI/등록 별칭); 결과: {}; 세션이 있으면 model_in_use\n- 방법: session.create; 매개변수: model(URI/등록 별칭), 선택 system; 결과: session_id; 설치된 모델에 chat capability가 필요하며 첫 chat에서 자동 로드한다\n- 방법: session.get; 매개변수: session_id; 결과: session_id, model(정규 URI), messages(role/content 배열)\n- 방법: 세션.reset; 매개변수: session_id; 결과: {}; system 유지, 대화 및 KV 삭제\n- 방법: 세션.닫기; 매개변수: session_id; 결과: {}; 세션 및 KV 삭제\n- 방법: chat; 매개변수: session_id, prompt, 선택 options, keep_alive; 결과: 스트리밍 이벤트\n- 방법: 취소; 매개변수: request_id; 결과: cancel_requested; 이 연결의 생성 또는 pull만 취소\n- 방법: 통계; 매개변수: {}; 결과: loaded_models, sessions, cached_contexts, reserved_context_tokens, cache_evictions, resident_estimated_bytes, memory_budget_bytes, available_ram_bytes(null 가능), default_keep_alive_ms, model_loads, model_evictions\n",
-      "kind": "list",
       "items": [
         {
           "marker": "-",
@@ -551,6 +551,122 @@
       "start_line": 122,
       "end_line": 122,
       "raw": "`chat.options`는 `iiLocalLLM.GenerationOptions` 객체의 16개 필드를 받으며 알 수 없는 옵션을 거부한다. [Parameters.md](Parameters.md)의 필드표와 예제를 따른다. 학습·파인튜닝 객체를 조회·내보내는 작업은 모델이나 학습 패키지를 로드하지 않는다.\n"
+    },
+    {
+      "id": "b000058",
+      "kind": "blank",
+      "start_line": 123,
+      "end_line": 124,
+      "raw": "\n\n"
+    },
+    {
+      "id": "b000059",
+      "kind": "heading",
+      "start_line": 125,
+      "end_line": 125,
+      "raw": "## C++ RPC 헤더와 Windows 시스템 헤더\n",
+      "level": 2,
+      "title": "C++ RPC 헤더와 Windows 시스템 헤더"
+    },
+    {
+      "id": "b000060",
+      "kind": "blank",
+      "start_line": 126,
+      "end_line": 126,
+      "raw": "\n"
+    },
+    {
+      "id": "b000061",
+      "kind": "paragraph",
+      "start_line": 127,
+      "end_line": 131,
+      "raw": "C++ 소비자는 `<iiLocalLLM>` 또는 `<iiLocalLLM/Rpc.h>`로 `RpcHandler` 계약을\n가져온다. Windows 설치본에는 최상위 `include/Rpc.h`를 제공하지 않는다. 대소문자를\n구분하지 않는 파일 시스템에서 그 이름이 Windows SDK의 `rpc.h`를 가리기 때문이다.\n기존에 평면 `<Rpc.h>`를 직접 포함하던 Windows 소비자는 이름 공간 경로로 바꿔야\n한다. 비 Windows 설치본은 이전 평면 경로도 계속 제공한다.\n"
+    },
+    {
+      "id": "b000062",
+      "kind": "blank",
+      "start_line": 132,
+      "end_line": 132,
+      "raw": "\n"
+    },
+    {
+      "id": "b000063",
+      "kind": "paragraph",
+      "start_line": 133,
+      "end_line": 136,
+      "raw": "기존 Windows 빌드 트리에 남은 생성 별칭은 내용이 이 프로젝트가 생성한 전달\n헤더와 정확히 같을 때만 제거한다. 심볼릭 링크나 인식하지 못한 파일은 보존하고\n구성을 중단한다. 기존 설치 prefix에 이미 남은 평면 헤더는 이 빌드 트리 정리만으로\n삭제되지 않는다. 실제 설치 갱신에서는 소유권을 확인한 별도의 정리가 필요하다.\n"
+    },
+    {
+      "id": "b000064",
+      "kind": "blank",
+      "start_line": 137,
+      "end_line": 137,
+      "raw": "\n"
+    },
+    {
+      "id": "b000065",
+      "kind": "paragraph",
+      "start_line": 138,
+      "end_line": 143,
+      "raw": "Windows 대상 라이브러리와 독립 소비자를 교차 빌드했다. 소비자는 Windows 헤더와\nSDK 헤더를 양쪽 순서로 포함한다. 기존 충돌과 새 경로 부재가 실패하는 것을 먼저\n확인했고 수정 후 두 번역 단위가 빌드되었다. 기존 별칭의 정리와 알 수 없는 파일의\n보존도 각각 확인했다. [소비자 보고서](../build/iiSDKBuilder/windows-rpc-header-consumer-20261214/report.json)와\n[Mac 시험](../build/macos-rpc-header-final-ctest.log)은 Windows 프로그램 실행이나\n실제 모델 추론의 증거가 아니다. Mac 서비스 시험은 합성 런타임을 사용했다.\n"
+    },
+    {
+      "id": "b000066",
+      "kind": "blank",
+      "start_line": 144,
+      "end_line": 144,
+      "raw": "\n"
+    },
+    {
+      "id": "b000067",
+      "kind": "thematic_break",
+      "start_line": 145,
+      "end_line": 145,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000068",
+      "kind": "paragraph",
+      "start_line": 146,
+      "end_line": 146,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 17:30 KST · RPC 공개 헤더 경로와 Windows 충돌 회귀 기록\n"
+    },
+    {
+      "id": "b000069",
+      "kind": "blank",
+      "start_line": 147,
+      "end_line": 147,
+      "raw": "\n"
+    },
+    {
+      "id": "b000070",
+      "kind": "heading",
+      "start_line": 148,
+      "end_line": 148,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000071",
+      "kind": "blank",
+      "start_line": 149,
+      "end_line": 149,
+      "raw": "\n"
+    },
+    {
+      "id": "b000072",
+      "kind": "list",
+      "start_line": 150,
+      "end_line": 150,
+      "raw": "- 변경: Codex | 2026-12-14T17:30:00+09:00 | RPC 공개 헤더 경로와 Windows 충돌 회귀 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T17:30:00+09:00 | RPC 공개 헤더 경로와 Windows 충돌 회귀 기록.",
+          "checked": null
+        }
+      ]
     }
   ],
   "outline": [
@@ -577,6 +693,22 @@
       "title": "제어 파라미터",
       "anchor": "제어-파라미터",
       "start_line": 116
+    },
+    {
+      "block_id": "b000059",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "C++ RPC 헤더와 Windows 시스템 헤더",
+      "anchor": "c-rpc-헤더와-windows-시스템-헤더",
+      "start_line": 125
+    },
+    {
+      "block_id": "b000070",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 148
     }
   ],
   "indexes": {
@@ -650,6 +782,13 @@
         "text": "`chat.options`는 `iiLocalLLM.GenerationOptions` 객체의 16개 필드를 받으며 알 수 없는 옵션을 거부한다. [Parameters.md](Parameters.md)의 필드표와 예제를 따른다. 학습·파인튜닝 객체를 조회·내보내는 작업은 모델이나 학습 패키지를 로드하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
+      },
+      {
+        "block_id": "b000061",
+        "line": 128,
+        "text": "가져온다. Windows 설치본에는 최상위 `include/Rpc.h`를 제공하지 않는다. 대소문자를",
+        "basis": "lexical_match",
+        "context": "paragraph"
       }
     ],
     "commands": [],
@@ -695,6 +834,20 @@
         "target": "Parameters.md",
         "kind": "relative",
         "line": 122
+      },
+      {
+        "block_id": "b000065",
+        "label": "소비자 보고서",
+        "target": "../build/iiSDKBuilder/windows-rpc-header-consumer-20261214/report.json",
+        "kind": "relative",
+        "line": 141
+      },
+      {
+        "block_id": "b000065",
+        "label": "Mac 시험",
+        "target": "../build/macos-rpc-header-final-ctest.log",
+        "kind": "relative",
+        "line": 142
       }
     ],
     "tables": []

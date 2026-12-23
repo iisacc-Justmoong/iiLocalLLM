@@ -1,6 +1,6 @@
 #pragma once
 #include "Service.h"
-#include "Rpc.h"
+#include <iiLocalLLM/Rpc.h>
 #include <QtCore/QObject>
 
 namespace iiLocalLLM {

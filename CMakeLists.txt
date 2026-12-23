@@ -96,13 +96,6 @@ if(APPLE)
     target_link_libraries(iiLocalLLM PRIVATE "-framework Metal" "-framework Foundation")
 else()
     target_sources(iiLocalLLM PRIVATE src/hardware/Platform.cpp)
-    if(MINGW)
-        # On case-insensitive filesystems our public Rpc.h shadows Windows rpc.h.
-        find_file(_iilocal_windows_rpc_header rpc.h
-            PATHS ${CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES} NO_DEFAULT_PATH REQUIRED)
-        set_source_files_properties(src/hardware/Platform.cpp tests/hardware_tests.cpp
-            PROPERTIES COMPILE_OPTIONS "-include;${_iilocal_windows_rpc_header}")
-    endif()
     if(WIN32)
         target_link_libraries(iiLocalLLM PRIVATE dxgi)
     endif()
@@ -150,6 +143,15 @@ foreach(_entrypoint IN LISTS _versioned_entrypoints)
     target_compile_definitions(${_entrypoint} PRIVATE IILOCALLLM_APP_VERSION="${PROJECT_VERSION}")
 endforeach()
 if(BUILD_TESTING)
+    if(WIN32)
+        # Both include orders must resolve the Windows RPC header and this
+        # module's separately namespaced RPC contract in the same consumer.
+        add_library(iiLocalLLMWindowsRpcHeaderInterop OBJECT
+            tests/rpc_header_consumer/src/windows_first.cpp
+            tests/rpc_header_consumer/src/module_first.cpp)
+        target_compile_features(iiLocalLLMWindowsRpcHeaderInterop PRIVATE cxx_std_23)
+        target_link_libraries(iiLocalLLMWindowsRpcHeaderInterop PRIVATE iiLocalLLM::iiLocalLLM)
+    endif()
     add_test(NAME iiLocalLLM.source_layout COMMAND ${CMAKE_COMMAND} -DSOURCE_ROOT=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/source_layout.cmake)
     if((IILOCALLLM_WITH_LLAMA AND IILOCALLLM_TEST_GGUF) OR IILOCALLLM_TEST_MLX_MODEL)
         set(_iillm_expect_inference ON)
@@ -360,7 +362,12 @@ install(TARGETS iiLocalLLM EXPORT iiLocalLLMTargets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
 )
 install(TARGETS iiLocalLLMService iiLocalLLMD iillm RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES src/core/iiLocalLLM.h src/core/Types.h src/core/Parameters.h src/hardware/Hardware.h src/hardware/Memory.h src/models/ModelManifest.h src/models/ModelCatalog.h src/models/ModelInfo.h src/models/ModelPull.h src/runtimes/Runtime.h src/service/Service.h src/service/Rpc.h src/service/LocalIpcServer.h src/service/HttpApiServer.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES src/core/iiLocalLLM.h src/core/Types.h src/core/Parameters.h src/hardware/Hardware.h src/hardware/Memory.h src/models/ModelManifest.h src/models/ModelCatalog.h src/models/ModelInfo.h src/models/ModelPull.h src/runtimes/Runtime.h src/service/Service.h src/service/LocalIpcServer.h src/service/HttpApiServer.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES src/service/Rpc.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/iiLocalLLM)
+if(NOT WIN32)
+    # Retain the legacy flat spelling where it cannot shadow Windows rpc.h.
+    install(FILES src/service/Rpc.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+endif()
 install(FILES src/media/Multimodal.h src/media/MediaContent.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(FILES src/core/Export.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(FILES catalog/parameters.json catalog/parameter-sources.json catalog/parameter-coverage.json DESTINATION ${CMAKE_INSTALL_DATADIR}/iiLocalLLM)

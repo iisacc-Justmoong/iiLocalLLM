@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "AGENT.md",
-    "sha256": "684186a88a5acf25cfbdbf3f449e61350c280d9e4e6e9137538303b3773a594a",
-    "bytes": 1475,
-    "line_count": 19,
+    "sha256": "f3f5208f09e8ba7eb3b3159e026f341386a609055fc4d79e4418b00ce2b597e4",
+    "bytes": 1744,
+    "line_count": 26,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -142,6 +142,64 @@
       "start_line": 19,
       "end_line": 19,
       "raw": "<!-- workspace-docs:agent:end -->\n"
+    },
+    {
+      "id": "b000012",
+      "kind": "blank",
+      "start_line": 20,
+      "end_line": 20,
+      "raw": "\n"
+    },
+    {
+      "id": "b000013",
+      "kind": "thematic_break",
+      "start_line": 21,
+      "end_line": 21,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000014",
+      "kind": "paragraph",
+      "start_line": 22,
+      "end_line": 22,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 17:31 KST · 색인과 일치하는 기존 지침의 진입 문서 복원\n"
+    },
+    {
+      "id": "b000015",
+      "kind": "blank",
+      "start_line": 23,
+      "end_line": 23,
+      "raw": "\n"
+    },
+    {
+      "id": "b000016",
+      "kind": "heading",
+      "start_line": 24,
+      "end_line": 24,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000017",
+      "kind": "blank",
+      "start_line": 25,
+      "end_line": 25,
+      "raw": "\n"
+    },
+    {
+      "id": "b000018",
+      "kind": "list",
+      "start_line": 26,
+      "end_line": 26,
+      "raw": "- 변경: Codex | 2026-12-14T17:31:42+09:00 | 기존 AGENTS.md와 해시가 같은 누락된 AGENT.md 진입 문서를 복원.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T17:31:42+09:00 | 기존 AGENTS.md와 해시가 같은 누락된 AGENT.md 진입 문서를 복원.",
+          "checked": null
+        }
+      ]
     }
   ],
   "outline": [
@@ -160,6 +218,14 @@
       "title": "문서 구조와 에이전트 탐색",
       "anchor": "문서-구조와-에이전트-탐색",
       "start_line": 4
+    },
+    {
+      "block_id": "b000016",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 24
     }
   ],
   "indexes": {

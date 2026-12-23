@@ -12,7 +12,7 @@
 #include <ModelPull.h>
 #include <Runtime.h>
 #include <Service.h>
-#include <Rpc.h>
+#include <iiLocalLLM/Rpc.h>
 #include <LocalIpcServer.h>
 #include <HttpApiServer.h>
 #include <Multimodal.h>

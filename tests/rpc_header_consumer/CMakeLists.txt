@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.31)
+project(iiLocalLLMRpcHeaderConsumer LANGUAGES CXX)
+find_package(iiSDKCore CONFIG REQUIRED)
+find_package(iiLocalLLM 0.56 CONFIG REQUIRED)
+add_library(iiLocalLLMRpcHeaderConsumer STATIC src/windows_first.cpp src/module_first.cpp)
+target_compile_features(iiLocalLLMRpcHeaderConsumer PRIVATE cxx_std_23)
+target_link_libraries(iiLocalLLMRpcHeaderConsumer PRIVATE iiLocalLLM::iiLocalLLM)
+install(TARGETS iiLocalLLMRpcHeaderConsumer ARCHIVE DESTINATION lib)
