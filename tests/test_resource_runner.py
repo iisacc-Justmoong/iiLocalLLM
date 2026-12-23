@@ -37,7 +37,7 @@ class WorkspaceRunnerTest(unittest.TestCase):
             path = Path(kwargs["cwd"])
             self.assertTrue(path.is_relative_to(ROOT / "resources/t"))
             self.assertFalse(any(part.startswith(".") for part in path.parts if part not in (".", "..")))
-            self.assertEqual(args[-1], str(path / "input"))
+            self.assertEqual(Path(args[-1]), path / "input")
             self.assertEqual(kwargs["env"]["TMPDIR"], str(path))
             self.assertEqual(kwargs["env"]["IIFILEPROVIDER_TEST_DIRECTORY"], str(path))
             self.assertEqual(kwargs["env"]["IILOCALLLM_APP_ENDPOINTS"], str(path / "app-endpoints"))

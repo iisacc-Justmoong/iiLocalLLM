@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/BuildLayout.md",
-    "sha256": "a4a2be7d88abb7cc281955f47a82c794c93cd91cd51ecf6b035c889b0d9d1426",
-    "bytes": 3076,
-    "line_count": 51,
+    "sha256": "114fce35363e4a9fa9cb9097b978565b3a4b1f697baf612d997727b131d0929b",
+    "bytes": 3235,
+    "line_count": 53,
     "encoding": "utf-8",
     "language": "en"
   },
@@ -46,18 +46,18 @@
       "raw": "The module, its service entry points, and selected tests are built in `build/`.\nThe pinned llama.cpp source is kept under `resources/dependencies/llama.cpp`;\nits compiled files and generated patch copies remain in `build/`. An explicit\n`IILOCALLLM_LLAMA_SOURCE_DIR` continues to select a different checkout. Models,\nfixtures and Python environments recovered from older builds are preserved under\n`resources/`, with compatibility links while another module still refers to the\nold paths. These links do not imply that model inference was run.\nThe archive checksum applies when the source is first fetched; an existing\nresource checkout is reused without rehashing its contents. Preserve local edits\nand refresh that checkout explicitly when changing the upstream pin.\n"
     },
     {
-      "kind": "blank",
-      "raw": "\n",
       "id": "b000004",
+      "kind": "blank",
       "start_line": 13,
-      "end_line": 13
+      "end_line": 13,
+      "raw": "\n"
     },
     {
-      "kind": "paragraph",
-      "raw": "For macOS, the build compiles a narrowly patched copy of the pinned llama.cpp\nmodel loader from `build/`: mmap stays enabled, while whole-model eager prefetch\nis disabled. The original resource checkout is not modified. Configuration\nfails when a different upstream loader cannot be matched safely. The native\nregression observes mmap and prefetch calls during a synthetic model load.\n",
       "id": "b000005",
+      "kind": "paragraph",
       "start_line": 14,
-      "end_line": 18
+      "end_line": 18,
+      "raw": "For macOS, the build compiles a narrowly patched copy of the pinned llama.cpp\nmodel loader from `build/`: mmap stays enabled, while whole-model eager prefetch\nis disabled. The original resource checkout is not modified. Configuration\nfails when a different upstream loader cannot be matched safely. The native\nregression observes mmap and prefetch calls during a synthetic model load.\n"
     },
     {
       "id": "b000006",
@@ -84,78 +84,78 @@
       "id": "b000009",
       "kind": "paragraph",
       "start_line": 30,
-      "end_line": 32,
-      "raw": "Parameter validation and model catalog tests run through CTest without linking\nQt Test. Catalog fixtures use the resource workspace temporary directory; they\ndo not load models or perform inference.\n"
+      "end_line": 34,
+      "raw": "Parameter validation and model catalog tests run through CTest without linking\nQt Test. Catalog fixtures use the resource workspace temporary directory; they\ndo not load models or perform inference.\nResource-runner tests compare expanded arguments as paths so that equivalent\nWindows separator spellings are accepted without weakening workspace confinement.\n"
     },
     {
       "id": "b000010",
       "kind": "blank",
-      "start_line": 33,
-      "end_line": 33,
+      "start_line": 35,
+      "end_line": 35,
       "raw": "\n"
     },
     {
       "id": "b000011",
       "kind": "paragraph",
-      "start_line": 34,
-      "end_line": 36,
+      "start_line": 36,
+      "end_line": 38,
       "raw": "The native grammar test runs its existing template and option combinations as\nindividual CTest-runner cases without Qt Test. It parses grammar and templates\nonly; it does not load model weights or run inference.\n"
     },
     {
       "id": "b000012",
       "kind": "blank",
-      "start_line": 37,
-      "end_line": 37,
+      "start_line": 39,
+      "end_line": 39,
       "raw": "\n"
     },
     {
       "id": "b000013",
       "kind": "paragraph",
-      "start_line": 38,
-      "end_line": 39,
+      "start_line": 40,
+      "end_line": 41,
       "raw": "Residency and idle-scheduler cases use CTest and retain their timed event\nprocessing, including the pinned-model and no-polling regression cases.\n"
     },
     {
       "id": "b000014",
       "kind": "blank",
-      "start_line": 40,
-      "end_line": 40,
+      "start_line": 42,
+      "end_line": 42,
       "raw": "\n"
     },
     {
       "id": "b000015",
       "kind": "paragraph",
-      "start_line": 41,
-      "end_line": 43,
+      "start_line": 43,
+      "end_line": 45,
       "raw": "Hardware policy retains every device and error data row. The offline selection\nuses synthetic inventories and runtimes; the two real hardware snapshot cases\nremain in the full test and are excluded from the offline selection.\n"
     },
     {
-      "kind": "blank",
-      "raw": "\n",
       "id": "b000016",
-      "start_line": 44,
-      "end_line": 44
-    },
-    {
-      "kind": "paragraph",
-      "raw": "Service tests preserve per-case fixture setup and cleanup, including cleanup on\nassertion failure. Their full suite includes local IPC and hardware discovery;\nthe offline selection runs only the UTF-8 decoder case.\n",
-      "id": "b000017",
-      "start_line": 45,
-      "end_line": 47
-    },
-    {
       "kind": "blank",
-      "raw": "\n",
-      "id": "b000018",
-      "start_line": 48,
-      "end_line": 48
+      "start_line": 46,
+      "end_line": 46,
+      "raw": "\n"
     },
     {
+      "id": "b000017",
       "kind": "paragraph",
-      "raw": "The HTTP test preserves its RPC cancellation and slow-response data rows as\nCTest cases. The complete module test configuration no longer requests Qt\nTest. HTTP cases start a local server and require an explicit execution request.\n",
+      "start_line": 47,
+      "end_line": 49,
+      "raw": "Service tests preserve per-case fixture setup and cleanup, including cleanup on\nassertion failure. Their full suite includes local IPC and hardware discovery;\nthe offline selection runs only the UTF-8 decoder case.\n"
+    },
+    {
+      "id": "b000018",
+      "kind": "blank",
+      "start_line": 50,
+      "end_line": 50,
+      "raw": "\n"
+    },
+    {
       "id": "b000019",
-      "start_line": 49,
-      "end_line": 51
+      "kind": "paragraph",
+      "start_line": 51,
+      "end_line": 53,
+      "raw": "The HTTP test preserves its RPC cancellation and slow-response data rows as\nCTest cases. The complete module test configuration no longer requests Qt\nTest. HTTP cases start a local server and require an explicit execution request.\n"
     }
   ],
   "outline": [
@@ -174,6 +174,13 @@
         "block_id": "b000003",
         "line": 9,
         "text": "old paths. These links do not imply that model inference was run.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000009",
+        "line": 32,
+        "text": "do not load models or perform inference.",
         "basis": "lexical_match",
         "context": "paragraph"
       }

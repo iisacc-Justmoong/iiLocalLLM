@@ -30,6 +30,8 @@ configured inference test needs them.
 Parameter validation and model catalog tests run through CTest without linking
 Qt Test. Catalog fixtures use the resource workspace temporary directory; they
 do not load models or perform inference.
+Resource-runner tests compare expanded arguments as paths so that equivalent
+Windows separator spellings are accepted without weakening workspace confinement.
 
 The native grammar test runs its existing template and option combinations as
 individual CTest-runner cases without Qt Test. It parses grammar and templates
