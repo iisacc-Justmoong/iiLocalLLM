@@ -3,18 +3,25 @@
 #include <chrono>
 #include <condition_variable>
 #include <deque>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <thread>
 
 namespace iiLocalLLM::detail {
 
+/// Serializes backend work. The public owner may retire from inside a callback.
+/// The worker keeps its queue and hooks alive through the final cancellation.
 class Scheduler {
 public:
     using Deadline = std::chrono::steady_clock::time_point;
     explicit Scheduler(int capacity, std::function<void()> onExit = {}, std::function<void()> maintenance = {},
                        std::function<std::optional<Deadline>()> nextDeadline = {});
     ~Scheduler();
+    Scheduler(const Scheduler&) = delete;
+    Scheduler& operator=(const Scheduler&) = delete;
+    /// Reject new admissions, cancel outstanding work and join off-worker.
+    /// An in-worker call can request shutdown but cannot synchronously join.
     void shutdown();
     // Always settles work: rejected/cancelled items receive an Error in reject().
     void enqueue(CancellationToken cancellation, std::function<void()> run,
@@ -36,18 +43,10 @@ public:
         return future;
     }
 private:
-    struct Item { CancellationToken token; std::function<void()> run; std::function<void(Error)> reject; };
-    int capacity_;
-    std::mutex mutex_;
-    std::condition_variable ready_;
-    std::deque<Item> queue_;
-    CancellationToken active_;
-    bool stopping_ = false;
-    std::function<void()> onExit_;
-    std::function<void()> maintenance_;
-    std::function<std::optional<Deadline>()> nextDeadline_;
+    struct State;
+    std::shared_ptr<State> state_;
     std::thread worker_;
-    void loop();
+    static void loop(const std::shared_ptr<State>& state);
 };
 
 } // namespace iiLocalLLM::detail

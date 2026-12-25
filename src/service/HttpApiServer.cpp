@@ -507,6 +507,10 @@ public:
                     const auto bytes = frame(errorObject(error.code(), QString::fromUtf8(error.what()))) + QByteArrayLiteral("data: [DONE]\n\n");
                     if (!sink.write(bytes.constData(), size_t(bytes.size()))) return false;
                     sink.done(); return true;
+                } catch (...) {
+                    // A failed chunk cannot be replayed or attributed to another request.
+                    state->generation.cancel();
+                    return false;
                 }
             }, [guard](bool) {});
     }
@@ -518,7 +522,21 @@ public:
         if (bound < 0) { lastError = QStringLiteral("Cannot bind localhost HTTP port"); return false; }
         boundPort = quint16(bound);
         stopping = false;
-        thread = std::thread([this] { server.listen_after_bind(); });
+        // wait_until_ready also observes decommission(). A startup exception
+        // must wake the caller even when no connection was ever accepted.
+        try {
+            thread = std::thread([this] {
+                try { server.listen_after_bind(); }
+                catch (...) {
+                    stopping = true;
+                    server.decommission();
+                }
+            });
+        } catch (...) {
+            close();
+            lastError = QStringLiteral("Cannot start HTTP listener thread");
+            return false;
+        }
         server.wait_until_ready();
         if (!server.is_running()) { close(); lastError = QStringLiteral("HTTP listener failed to start"); return false; }
         return true;

@@ -192,6 +192,7 @@ public:
                 else reply(client, id, convert(f->get()));
             } catch (const Error& e) { error(client, id, e); }
             catch (const std::exception& e) { error(client, id, Error(ErrorCode::RuntimeFailure, QString::fromUtf8(e.what()))); }
+            catch (...) { error(client, id, Error(ErrorCode::RuntimeFailure, QStringLiteral("Unknown IPC result failure"))); }
             return true;
         });
     }
@@ -281,6 +282,7 @@ public:
                 dispatch(c, id, method, object(request, QStringLiteral("params")), string(request, "auth", false));
             } catch (const Error& e) { error(c, id, e, reserved); }
             catch (const std::exception& e) { error(c, id, Error(ErrorCode::RuntimeFailure, QString::fromUtf8(e.what())), reserved); }
+            catch (...) { error(c, id, Error(ErrorCode::RuntimeFailure, QStringLiteral("Unknown IPC handler failure")), reserved); }
         }
         if (c->input.size() > options.maxFrameBytes) c->socket->abort();
     }

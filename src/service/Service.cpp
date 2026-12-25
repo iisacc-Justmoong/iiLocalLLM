@@ -47,44 +47,51 @@ public:
         SessionManager sessions;
         ContextCacheManager cache; // Destroy contexts before model weights.
     };
-    Impl(ServiceOptions o, MlxRuntimeOptions mlx, LlamaMemoryOptions llama) : options(checked(o)), hardware(detectHardware()),
-        state(std::make_unique<State>(options, hardware)), scheduler(options.maxQueuedRequests, [this] { state.reset(); },
-            [this] { state->models.maintain(); }, [this] { return state->models.nextExpiry(); })
+    /// Work can outlive the public Service when a stream observer releases
+    /// the last owner. Retain only backend data, never the scheduler itself.
+    /// The exit hook destroys the model state on its worker after the drain.
+    struct Backend {
+        explicit Backend(ServiceOptions o)
+            : options(checked(std::move(o))), hardware(detectHardware()),
+              state(std::make_unique<State>(options, hardware)) {}
+        const ServiceOptions options;
+        const HardwareInfo hardware;
+        std::mutex observationMutex;
+        QList<ModelInfo> observedModels;
+        std::chrono::steady_clock::time_point observedAt = std::chrono::steady_clock::now();
+        std::unique_ptr<State> state;
+    };
+    Impl(ServiceOptions o, MlxRuntimeOptions mlx, LlamaMemoryOptions llama)
+        : backend(std::make_shared<Backend>(std::move(o))),
+          scheduler(backend->options.maxQueuedRequests, [data = backend] { data->state.reset(); },
+                    [data = backend] { data->state->models.maintain(); },
+                    [data = backend] { return data->state->models.nextExpiry(); })
     {
-        scheduler.submit([this, mlx = std::move(mlx), llama](const auto&) {
-            state->models.setChanged([this](QList<ModelInfo> models) {
-                std::lock_guard lock(observationMutex);
-                observedModels = std::move(models);
-                observedAt = std::chrono::steady_clock::now();
+        scheduler.submit([data = backend, mlx = std::move(mlx), llama](const auto&) {
+            // The model manager belongs to data and cannot outlive it.
+            data->state->models.setChanged([owner = data.get()](QList<ModelInfo> models) {
+                std::lock_guard lock(owner->observationMutex);
+                owner->observedModels = std::move(models);
+                owner->observedAt = std::chrono::steady_clock::now();
             });
-            state->models.addRuntime(createLlamaRuntime(llama.runtime, llama.kvCache));
-            state->models.addRuntime(createMlxRuntime(mlx));
+            data->state->models.addRuntime(createLlamaRuntime(llama.runtime, llama.kvCache));
+            data->state->models.addRuntime(createMlxRuntime(mlx));
         }).get();
     }
-    ~Impl()
-    {
-        // Backend objects are destroyed by the worker exit hook after cancellation/drain.
-        scheduler.shutdown();
-    }
-    ServiceOptions options;
-    const HardwareInfo hardware;
-    std::unique_ptr<State> state;
-    std::mutex observationMutex;
-    QList<ModelInfo> observedModels;
-    std::chrono::steady_clock::time_point observedAt = std::chrono::steady_clock::now();
+    std::shared_ptr<Backend> backend;
     Scheduler scheduler;
 };
 Service::Service(ServiceOptions options, MlxRuntimeOptions mlx) : Service(std::move(options), std::move(mlx), {}) {}
 Service::Service(ServiceOptions options, MlxRuntimeOptions mlx, LlamaMemoryOptions llama)
     : d(std::make_unique<Impl>(std::move(options), std::move(mlx), llama)) {}
 Service::~Service() = default;
-HardwareInfo Service::hardware() const { return d->hardware; }
+HardwareInfo Service::hardware() const { return d->backend->hardware; }
 std::future<void> Service::registerRuntime(std::shared_ptr<Runtime> runtime)
 {
-    return d->scheduler.submit([impl = d.get(), runtime = std::move(runtime)](const auto&) { impl->state->models.addRuntime(runtime); });
+    return d->scheduler.submit([impl = d->backend, runtime = std::move(runtime)](const auto&) { impl->state->models.addRuntime(runtime); });
 }
 std::future<ModelRecord> Service::installModel(QString directory)
-{ return d->scheduler.submit([impl = d.get(), directory = std::move(directory)](const auto& token) { return impl->state->models.install(directory, token); }); }
+{ return d->scheduler.submit([impl = d->backend, directory = std::move(directory)](const auto& token) { return impl->state->models.install(directory, token); }); }
 ModelPullHandle Service::pullModel(QString reference, PullCallback progress)
 {
     ModelPullHandle handle;
@@ -92,52 +99,52 @@ ModelPullHandle Service::pullModel(QString reference, PullCallback progress)
     auto promise = std::make_shared<std::promise<ModelRecord>>();
     handle.result = promise->get_future().share();
     const auto token = handle.cancellation;
-    d->scheduler.enqueue(token, [impl = d.get(), reference = std::move(reference), progress = std::move(progress), promise, token] {
+    d->scheduler.enqueue(token, [impl = d->backend, reference = std::move(reference), progress = std::move(progress), promise, token] {
         try { promise->set_value(impl->state->models.pull(reference, token, progress)); }
         catch (...) { promise->set_exception(std::current_exception()); }
     }, [promise](Error error) { promise->set_exception(std::make_exception_ptr(error)); });
     return handle;
 }
 std::future<void> Service::removeModel(QString model)
-{ return d->scheduler.submit([impl = d.get(), model = std::move(model)](const auto&) {
+{ return d->scheduler.submit([impl = d->backend, model = std::move(model)](const auto&) {
     if (impl->state->sessions.usesModel(modelId(impl->state->models.canonical(model))))
         throw Error(ErrorCode::ModelInUse, QStringLiteral("Close model sessions before removing"));
     impl->state->models.remove(model);
 }); }
 std::future<ModelListing> Service::installedModels()
-{ return d->scheduler.submit([impl = d.get()](const auto&) { return impl->state->models.list(); }); }
+{ return d->scheduler.submit([impl = d->backend](const auto&) { return impl->state->models.list(); }); }
 std::future<ModelRecord> Service::resolveModel(QString model)
-{ return d->scheduler.submit([impl = d.get(), model = std::move(model)](const auto&) { return impl->state->models.resolve(model); }); }
+{ return d->scheduler.submit([impl = d->backend, model = std::move(model)](const auto&) { return impl->state->models.resolve(model); }); }
 std::future<ModelVerification> Service::verifyModel(QString model)
-{ return d->scheduler.submit([impl = d.get(), model = std::move(model)](const auto& token) { return impl->state->models.verify(model, token); }); }
+{ return d->scheduler.submit([impl = d->backend, model = std::move(model)](const auto& token) { return impl->state->models.verify(model, token); }); }
 std::future<ModelInfo> Service::loadModel(ModelLoadRequest model)
 {
-    return d->scheduler.submit([impl = d.get(), model = std::move(model)](const auto& token) {
+    return d->scheduler.submit([impl = d->backend, model = std::move(model)](const auto& token) {
         return impl->state->models.load(model, token);
     });
 }
 std::future<void> Service::unloadModel(QString id)
 {
-    return d->scheduler.submit([impl = d.get(), id = std::move(id)](const auto&) {
+    return d->scheduler.submit([impl = d->backend, id = std::move(id)](const auto&) {
         if (impl->state->sessions.usesModel(modelId(impl->state->models.canonical(id)))) throw Error(ErrorCode::ModelInUse, QStringLiteral("Close model sessions before unloading"));
         impl->state->models.unload(id);
     });
 }
 std::future<ModelInfo> Service::pinModel(ModelLoadRequest model, CancellationToken cancellation)
 {
-    return d->scheduler.submit(cancellation, [impl = d.get(), model = std::move(model)](const auto& token) {
+    return d->scheduler.submit(cancellation, [impl = d->backend, model = std::move(model)](const auto& token) {
         return impl->state->models.pin(model, token);
     });
 }
 std::future<void> Service::unpinModel(QString id)
 {
-    return d->scheduler.submit([impl = d.get(), id = std::move(id)](const auto&) {
+    return d->scheduler.submit([impl = d->backend, id = std::move(id)](const auto&) {
         impl->state->models.unpin(id);
     });
 }
 std::future<bool> Service::isModelPinned(QString id)
 {
-    return d->scheduler.submit([impl = d.get(), id = std::move(id)](const auto&) {
+    return d->scheduler.submit([impl = d->backend, id = std::move(id)](const auto&) {
         return impl->state->models.isPinned(id);
     });
 }
@@ -147,9 +154,9 @@ std::future<QList<ModelInfo>> Service::models()
     std::promise<QList<ModelInfo>> promise;
     auto future = promise.get_future();
     {
-        std::lock_guard lock(d->observationMutex);
-        auto models = d->observedModels;
-        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - d->observedAt).count();
+        std::lock_guard lock(d->backend->observationMutex);
+        auto models = d->backend->observedModels;
+        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - d->backend->observedAt).count();
         for (auto& model : models) if (model.expiresInMs >= 0) model.expiresInMs = std::max(qint64(0), model.expiresInMs - elapsed);
         promise.set_value(std::move(models));
     }
@@ -157,7 +164,7 @@ std::future<QList<ModelInfo>> Service::models()
 }
 std::future<QString> Service::createSession(QString model, QString system)
 {
-    return d->scheduler.submit([impl = d.get(), model = std::move(model), system = std::move(system)](const auto&) {
+    return d->scheduler.submit([impl = d->backend, model = std::move(model), system = std::move(system)](const auto&) {
         const auto info = impl->state->models.resolve(model);
         const auto id = info.manifest.id;
         if (!info.manifest.capabilities.contains(QStringLiteral("chat")))
@@ -168,24 +175,24 @@ std::future<QString> Service::createSession(QString model, QString system)
     });
 }
 std::future<SessionSnapshot> Service::session(QString id)
-{ return d->scheduler.submit([impl = d.get(), id = std::move(id)](const auto&) { return impl->state->sessions.get(id); }); }
+{ return d->scheduler.submit([impl = d->backend, id = std::move(id)](const auto&) { return impl->state->sessions.get(id); }); }
 std::future<void> Service::resetSession(QString id)
 {
-    return d->scheduler.submit([impl = d.get(), id = std::move(id)](const auto&) {
+    return d->scheduler.submit([impl = d->backend, id = std::move(id)](const auto&) {
         impl->state->sessions.reset(id);
         impl->state->cache.erase(id);
     });
 }
 std::future<void> Service::closeSession(QString id)
 {
-    return d->scheduler.submit([impl = d.get(), id = std::move(id)](const auto&) {
+    return d->scheduler.submit([impl = d->backend, id = std::move(id)](const auto&) {
         impl->state->sessions.close(id);
         impl->state->cache.erase(id);
     });
 }
 std::future<ServiceStats> Service::stats()
 {
-    return d->scheduler.submit([impl = d.get()](const auto&) {
+    return d->scheduler.submit([impl = d->backend](const auto&) {
         ServiceStats stats;
         stats.loadedModels = impl->state->models.loaded().size();
         stats.sessions = impl->state->sessions.size();
@@ -202,7 +209,7 @@ std::future<QList<float>> Service::embedText(QString model, QString text, Cancel
 {
     auto promise = std::make_shared<std::promise<QList<float>>>();
     auto future = promise->get_future();
-    d->scheduler.enqueue(token, [impl = d.get(), model = std::move(model), text = std::move(text), token, promise] {
+    d->scheduler.enqueue(token, [impl = d->backend, model = std::move(model), text = std::move(text), token, promise] {
         QString acquired;
         try {
             token.throwIfCancelled();
@@ -244,7 +251,7 @@ std::future<ContextBudget> Service::measureConversation(ConversationRequest requ
 {
     auto promise = std::make_shared<std::promise<ContextBudget>>();
     auto future = promise->get_future();
-    d->scheduler.enqueue(token, [impl = d.get(), request = std::move(request), token, promise] {
+    d->scheduler.enqueue(token, [impl = d->backend, request = std::move(request), token, promise] {
         QString acquired;
         try {
             token.throwIfCancelled();
@@ -281,7 +288,7 @@ GenerationHandle Service::converse(ConversationRequest request, StreamCallback c
     auto reject = [promise, initial, callback](Error error) mutable {
         failure(initial, error); finish(callback, initial); promise->set_value(initial);
     };
-    d->scheduler.enqueue(token, [impl = d.get(), request = std::move(request), callback, promise, token, initial]() mutable {
+    d->scheduler.enqueue(token, [impl = d->backend, request = std::move(request), callback, promise, token, initial]() mutable {
         auto result = initial;
         QString leasedModel, cacheId;
         auto notify = [&](StreamEvent event) {
@@ -352,7 +359,7 @@ GenerationHandle Service::Impl::generate(ChatRequest request, std::optional<Comp
         finish(callback, initial);
         promise->set_value(initial);
     };
-    scheduler.enqueue(token, [impl = this, request = std::move(request), completion = std::move(completion), callback, promise, token, initial]() mutable {
+    scheduler.enqueue(token, [impl = backend, request = std::move(request), completion = std::move(completion), callback, promise, token, initial]() mutable {
         auto result = initial;
         QString temporarySession;
         QString leasedModel;
