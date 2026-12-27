@@ -574,7 +574,7 @@
       "document_id": "urn:iisacc:document:82718f99ef433f0549f97ae10d35748ac5cd7695e00ddd5c35ed3de6831f6135",
       "source": "docs/WindowsBuildAndRun.md",
       "agent_json": "docs/WindowsBuildAndRun.agent.json",
-      "source_sha256": "cfb695a3f3d94f956a279288595e25837bcdeb734b3cee09d427857dc3295d28",
+      "source_sha256": "efc7d29a6389c9d0e9b209bf49a9dc43c699b587071c672f3c71b53e2a684f64",
       "role": "guide"
     },
     {
@@ -614,7 +614,7 @@
     "source_authority": "markdown"
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

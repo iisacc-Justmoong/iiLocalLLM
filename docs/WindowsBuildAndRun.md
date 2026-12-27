@@ -1,10 +1,18 @@
 # iiLocalLLM: Windows 빌드 및 실행
 
+## Windows x64 설치
+
+`SDK`를 포함하는 디렉터리의 PowerShell에서 `.\SDK\Windows\Install.ps1 --only iiLocalLLM`을 실행한다. `--plan`을 추가하면 버전과 순서만 확인한다. [공통 설치 안내](../../Windows/README.md)에 외부 의존성, 설치 위치와 보고서 형식이 있다.
+
+`IILOCALLLM_WITH_LLAMA=ON`인 Windows 빌드는 `mtmd-audio.cpp`를 컴파일할 때만 빈 값의 `_USE_MATH_DEFINES`를 명령행에서 정의한다. 첫 헤더가 CRT 수학 헤더를 먼저 포함해도 `M_PI`를 사용할 수 있다. 직접 지정한 llama.cpp 소스와 기본 소스에 같은 규칙을 적용하고 외부 원본을 수정하지 않는다. `iiLocalLLM.llama_source_layout`은 Windows의 실제 소스별 컴파일 정의를 검사한다. 모델 파일이나 추론 실행은 설치 조건이 아니다.
+
+아래의 날짜별 실행 기록은 해당 시점의 결과이다. 현재 설치 결과의 근거는 이번 실행의 `installation.json`이며, 실행 검증은 별도 `verification.json`에서 확인한다.
+
 llama.cpp 기반 로컬 언어 모델, 세션·메모리·shell·MCP 기능을 제공하는 Qt Core/Network SDK이다.
 
 검증 기록 갱신: `2026-10-20T02:45:37+09:00`. 변경 전 소스 기준 commit: `ac3ca099b8a9ab460c380784a41e2e34ea9031ae`. 아래 결과는 이번 변경을 포함한 작업 트리의 검증이다.
 
-## 현재 검증 상태
+## 당시 검증 상태
 
 Release 빌드·실행 검사·설치를 완료하였다. 등록 검사 73개 중 73개 통과, 0개 실패, 0개 skip이다.
 
@@ -143,3 +151,10 @@ TaskStore의 잠금도 Windows 삭제 지연과 잠금 파일 경로 소멸을 �
 TaskStore의 board.json 원자적 게시도 다른 프로세스의 닫히는 읽기 핸들로 인한 Win32 공유 오류만 board.lock을 유지한 채 lockTimeoutMs 안에서 재시도한다. 직접 덮어쓰기 fallback은 사용하지 않으며 취소·symlink·영속 오류를 계속 검사한다. 짧은 읽기 핸들 해제, 영속 오류의 원본 board 보존, 게시 대기 중 취소를 Windows 회귀 검사로 확인한다.
 
 전체 SDK의 실행·설치와 커밋 조건은 [공통 Windows 검증 도구](https://github.com/iisacc-Justmoong/SDK/blob/main/Windows/README.md)에서 재현한다. 원본 JSON·JUnit·상세 로그는 로컬 `Workspace/build/maintenance/20261019-221920-sdk-recovery/final/`에 보관하며 Git에는 포함하지 않는다. 이 프로젝트의 성공은 제품·다른 플랫폼·별도 계정 및 물리 장치의 실연동을 대신하지 않는다.
+
+---
+수정: Codex (GPT-6) · 2026-12-27 12:21 KST · Windows x64 일괄 설치 경로와 iiLocalLLM의 패키지 검증 조건을 기록한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-27T12:21:25+09:00 | Windows x64 일괄 설치 경로와 iiLocalLLM의 패키지 검증 조건을 기록한다.

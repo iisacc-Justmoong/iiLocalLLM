@@ -14,3 +14,9 @@ if(NOT LLAMA_OVERRIDE)
         message(FATAL_ERROR "The default llama target must use its project resource source")
     endif()
 endif()
+# mtmd-audio.h can pull in the CRT before mtmd-audio.cpp defines the macro.
+# Check the effective source property in the target's own directory scope.
+list(FIND MTMD_AUDIO_DEFINITIONS "_USE_MATH_DEFINES=" _math_definition)
+if(WINDOWS_TARGET AND _math_definition EQUAL -1)
+    message(FATAL_ERROR "The Windows mtmd audio unit needs math constants before the first header")
+endif()

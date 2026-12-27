@@ -66,6 +66,14 @@ function(iilocal_add_llama)
     iilocal_fix_metal_top9()
     include("${CMAKE_CURRENT_LIST_DIR}/LlamaToolCalls.cmake")
     iilocal_fix_llama_tool_grammars()
+    if(WIN32)
+        # The pinned audio header can include math.h before the .cpp requests
+        # M_PI. Match the empty upstream define from the start of this one
+        # translation unit, including when the source is supplied by a caller.
+        get_target_property(_audio_dir mtmd SOURCE_DIR)
+        set_property(SOURCE "${_audio_dir}/mtmd-audio.cpp" TARGET_DIRECTORY mtmd
+            APPEND PROPERTY COMPILE_DEFINITIONS "_USE_MATH_DEFINES=")
+    endif()
     if(WIN32 AND MINGW)
         target_compile_options(ggml-cpu PRIVATE
             "-include" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/WindowsThreadPower.h")

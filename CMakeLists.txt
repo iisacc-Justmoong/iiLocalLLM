@@ -179,10 +179,17 @@ if(BUILD_TESTING)
     target_link_libraries(iiLocalLLMMemoryHeaderInteropTests PRIVATE iiLocalLLM::iiLocalLLM)
     iillm_test(iiLocalLLM.MemoryHeaderInterop iiLocalLLMMemoryHeaderInteropTests)
     if(IILOCALLLM_WITH_LLAMA)
+        if(WIN32)
+            get_target_property(_mtmd_dir mtmd SOURCE_DIR)
+            get_source_file_property(_mtmd_audio_definitions "${_mtmd_dir}/mtmd-audio.cpp"
+                TARGET_DIRECTORY mtmd COMPILE_DEFINITIONS)
+        endif()
         add_test(NAME iiLocalLLM.llama_source_layout COMMAND ${CMAKE_COMMAND}
             "-DSOURCE_ROOT=${CMAKE_CURRENT_SOURCE_DIR}"
             "-DBUILD_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
             "-DLLAMA_SOURCE=$<TARGET_PROPERTY:llama,SOURCE_DIR>"
+            "-DWINDOWS_TARGET=${WIN32}"
+            "-DMTMD_AUDIO_DEFINITIONS=${_mtmd_audio_definitions}"
             "-DLLAMA_OVERRIDE=${IILOCALLLM_LLAMA_SOURCE_DIR}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/llama_source_layout.cmake")
         get_target_property(_llama_common_source_dir llama-common SOURCE_DIR)
