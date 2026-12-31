@@ -1,3 +1,4 @@
+#include <string>
 #include "Detection.h"
 #include <sys/sysctl.h>
 #import <Metal/Metal.h>
@@ -12,12 +13,12 @@ void probePlatformHardware(HardwareInfo& h)
     size = sizeof(arm64);
     h.appleSilicon = sysctlbyname("hw.optional.arm64", &arm64, &size, nullptr, 0) == 0 && arm64 != 0;
     // Native architecture, including when the service runs under Rosetta.
-    if (h.appleSilicon) h.cpuArchitecture = QStringLiteral("arm64");
+    if (h.appleSilicon) h.cpuArchitecture = std::string("arm64");
     @autoreleasepool {
         for (id<MTLDevice> device in MTLCopyAllDevices()) {
             GpuInfo gpu;
-            gpu.id = QStringLiteral("metal/%1").arg(device.registryID);
-            gpu.name = QString::fromUtf8(device.name.UTF8String);
+            gpu.id = "metal/"+std::to_string(device.registryID);
+            gpu.name = std::string(device.name.UTF8String);
             gpu.vendor = gpuVendor(gpu.name);
             gpu.unifiedMemory = bool(device.hasUnifiedMemory);
             gpu.recommendedWorkingSetBytes = device.recommendedMaxWorkingSetSize;
@@ -27,10 +28,10 @@ void probePlatformHardware(HardwareInfo& h)
             if (command) {
                 [command commit];
                 [command waitUntilCompleted];
-                if (command.status == MTLCommandBufferStatusCompleted) gpu.availableBackends.append(ComputeBackend::Metal);
+                if (command.status == MTLCommandBufferStatusCompleted) gpu.availableBackends.push_back(ComputeBackend::Metal);
             }
-            if (gpu.availableBackends.isEmpty()) h.diagnostics.append(QStringLiteral("Metal initialization failed: ") + gpu.name);
-            h.gpus.append(gpu);
+            if (gpu.availableBackends.empty()) h.diagnostics.push_back(std::string("Metal initialization failed: ") + gpu.name);
+            h.gpus.push_back(gpu);
         }
     }
 }

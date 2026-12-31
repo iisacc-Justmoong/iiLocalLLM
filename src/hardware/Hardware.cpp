@@ -1,39 +1,42 @@
+#include <iiJson/Document.h>
+#include <iiSDKCore/Core/Text/Encoding.h>
+#include <string>
+#include <vector>
+#include <cstdint>
 #include "Hardware.h"
 #include "hardware/Detection.h"
-#include <QtCore/QJsonArray>
-#include <QtCore/QSysInfo>
 #include <algorithm>
 
 namespace iiLocalLLM {
-QString enumName(ComputeBackend backend)
+std::string enumName(ComputeBackend backend)
 {
     switch (backend) {
-    case ComputeBackend::Cpu: return QStringLiteral("cpu");
-    case ComputeBackend::Metal: return QStringLiteral("metal");
-    case ComputeBackend::Cuda: return QStringLiteral("cuda");
-    case ComputeBackend::Vulkan: return QStringLiteral("vulkan");
+    case ComputeBackend::Cpu: return "cpu";
+    case ComputeBackend::Metal: return "metal";
+    case ComputeBackend::Cuda: return "cuda";
+    case ComputeBackend::Vulkan: return "vulkan";
     }
     return {};
 }
-QString enumName(GpuVendor vendor)
+std::string enumName(GpuVendor vendor)
 {
     switch (vendor) {
-    case GpuVendor::Apple: return QStringLiteral("apple");
-    case GpuVendor::Nvidia: return QStringLiteral("nvidia");
-    case GpuVendor::Amd: return QStringLiteral("amd");
-    case GpuVendor::Intel: return QStringLiteral("intel");
-    case GpuVendor::Unknown: return QStringLiteral("unknown");
+    case GpuVendor::Apple: return "apple";
+    case GpuVendor::Nvidia: return "nvidia";
+    case GpuVendor::Amd: return "amd";
+    case GpuVendor::Intel: return "intel";
+    case GpuVendor::Unknown: return "unknown";
     }
     return {};
 }
 namespace detail {
-GpuVendor gpuVendor(const QString& name)
+GpuVendor gpuVendor(const std::string& name)
 {
-    if (name.contains(QStringLiteral("Apple"), Qt::CaseInsensitive)) return GpuVendor::Apple;
-    if (name.contains(QStringLiteral("NVIDIA"), Qt::CaseInsensitive)) return GpuVendor::Nvidia;
-    if (name.contains(QStringLiteral("AMD"), Qt::CaseInsensitive)
-        || name.contains(QStringLiteral("Radeon"), Qt::CaseInsensitive)) return GpuVendor::Amd;
-    if (name.contains(QStringLiteral("Intel"), Qt::CaseInsensitive)) return GpuVendor::Intel;
+    if (ii::core::ascii_lower(name).contains(ii::core::ascii_lower("Apple"))) return GpuVendor::Apple;
+    if (ii::core::ascii_lower(name).contains(ii::core::ascii_lower("NVIDIA"))) return GpuVendor::Nvidia;
+    if (ii::core::ascii_lower(name).contains(ii::core::ascii_lower("AMD"))
+        || ii::core::ascii_lower(name).contains(ii::core::ascii_lower("Radeon"))) return GpuVendor::Amd;
+    if (ii::core::ascii_lower(name).contains(ii::core::ascii_lower("Intel"))) return GpuVendor::Intel;
     return GpuVendor::Unknown;
 }
 }
@@ -42,71 +45,81 @@ HardwareInfo detectHardware()
     // Driver initialization and the immutable inventory are shared by services in this process.
     static const HardwareInfo snapshot = [] {
         HardwareInfo h;
-        h.cpuArchitecture = QSysInfo::currentCpuArchitecture();
+#if defined(__aarch64__) || defined(_M_ARM64)
+        h.cpuArchitecture="arm64";
+#elif defined(__x86_64__) || defined(_M_X64)
+        h.cpuArchitecture="x86_64";
+#elif defined(__i386__) || defined(_M_IX86)
+        h.cpuArchitecture="i386";
+#elif defined(__arm__) || defined(_M_ARM)
+        h.cpuArchitecture="arm";
+#else
+        h.cpuArchitecture="unknown";
+#endif
         detail::probePlatformHardware(h);
         detail::probeLlamaHardware(h);
         for (const auto& gpu : h.gpus) {
-            h.metalAvailable |= gpu.availableBackends.contains(ComputeBackend::Metal);
-            h.cudaAvailable |= gpu.availableBackends.contains(ComputeBackend::Cuda);
-            h.vulkanAvailable |= gpu.availableBackends.contains(ComputeBackend::Vulkan);
+            h.metalAvailable |= std::ranges::contains(gpu.availableBackends, ComputeBackend::Metal);
+            h.cudaAvailable |= std::ranges::contains(gpu.availableBackends, ComputeBackend::Cuda);
+            h.vulkanAvailable |= std::ranges::contains(gpu.availableBackends, ComputeBackend::Vulkan);
         }
         return h;
     }();
     return snapshot;
 }
-QList<RuntimeDevice> orderExecutionDevices(const HardwareInfo& h, const QList<RuntimeDevice>& supported)
+std::vector<RuntimeDevice> orderExecutionDevices(const HardwareInfo& h, const std::vector<RuntimeDevice>& supported)
 {
-    struct Ranked { RuntimeDevice device; int rank; quint64 memory; };
-    QList<Ranked> ranked;
+    struct Ranked { RuntimeDevice device; int rank; std::uint64_t memory; };
+    std::vector<Ranked> ranked;
     for (const auto& device : supported) {
         if (std::any_of(ranked.begin(), ranked.end(), [&](const auto& item) { return item.device == device; })) continue;
         if (device.backend == ComputeBackend::Cpu) {
-            if (device.deviceId.isEmpty()) ranked.append({device, 3, 0});
+            if (device.deviceId.empty()) ranked.push_back({device, 3, 0});
             continue;
         }
         const auto gpu = std::find_if(h.gpus.begin(), h.gpus.end(), [&](const auto& g) { return g.id == device.deviceId; });
-        if (gpu == h.gpus.end() || !gpu->availableBackends.contains(device.backend)) continue;
+        if (gpu == h.gpus.end() || !std::ranges::contains(gpu->availableBackends, device.backend)) continue;
         int rank = -1;
         if (h.appleSilicon && h.metalAvailable && gpu->vendor == GpuVendor::Apple && device.backend == ComputeBackend::Metal) rank = 0;
         else if (h.cudaAvailable && gpu->vendor == GpuVendor::Nvidia && device.backend == ComputeBackend::Cuda) rank = 1;
         else if (h.vulkanAvailable && (gpu->vendor == GpuVendor::Amd || gpu->vendor == GpuVendor::Intel)
                  && device.backend == ComputeBackend::Vulkan) rank = 2;
-        if (rank >= 0) ranked.append({device, rank, gpu->vramBytes.value_or(gpu->recommendedWorkingSetBytes.value_or(0))});
+        if (rank >= 0) ranked.push_back({device, rank, gpu->vramBytes.value_or(gpu->recommendedWorkingSetBytes.value_or(0))});
     }
     std::sort(ranked.begin(), ranked.end(), [](const auto& a, const auto& b) {
         if (a.rank != b.rank) return a.rank < b.rank;
         if (a.memory != b.memory) return a.memory > b.memory;
         return a.device.deviceId < b.device.deviceId;
     });
-    QList<RuntimeDevice> result;
-    for (const auto& item : ranked) result.append(item.device);
+    std::vector<RuntimeDevice> result;
+    for (const auto& item : ranked) result.push_back(item.device);
     return result;
 }
 namespace {
-QJsonValue bytes(const std::optional<quint64>& n)
-{ return n ? QJsonValue(qint64(*n)) : QJsonValue(QJsonValue::Null); }
+ii::json::Item bytes(const std::optional<std::uint64_t>& n)
+{ return n ? ii::json::Item(std::int64_t(*n)) : ii::json::Item(nullptr); }
 }
-QJsonObject hardwareObject(const HardwareInfo& h)
+ii::json::Object hardwareObject(const HardwareInfo& h)
 {
-    QJsonArray gpus;
+    ii::json::Array gpus;
     for (const auto& gpu : h.gpus) {
-        QJsonArray backends;
-        for (const auto backend : gpu.availableBackends) backends.append(enumName(backend));
-        gpus.append(QJsonObject{{QStringLiteral("id"), gpu.id}, {QStringLiteral("name"), gpu.name},
-            {QStringLiteral("vendor"), enumName(gpu.vendor)}, {QStringLiteral("vram_bytes"), bytes(gpu.vramBytes)},
-            {QStringLiteral("unified_memory"), gpu.unifiedMemory ? QJsonValue(*gpu.unifiedMemory) : QJsonValue(QJsonValue::Null)},
-            {QStringLiteral("recommended_working_set_bytes"), bytes(gpu.recommendedWorkingSetBytes)},
-            {QStringLiteral("available_backends"), backends}});
+        ii::json::Array backends;
+        for (const auto backend : gpu.availableBackends) backends.push_back(enumName(backend));
+        gpus.push_back(ii::json::Object{{"id", gpu.id}, {"name", gpu.name},
+            {"vendor", enumName(gpu.vendor)}, {"vram_bytes", bytes(gpu.vramBytes)},
+            {"unified_memory", gpu.unifiedMemory ? ii::json::Item(*gpu.unifiedMemory) : ii::json::Item(nullptr)},
+            {"recommended_working_set_bytes", bytes(gpu.recommendedWorkingSetBytes)},
+            {"available_backends", backends}});
     }
-    return {{QStringLiteral("cpu_architecture"), h.cpuArchitecture}, {QStringLiteral("ram_bytes"), bytes(h.ramBytes)},
-        {QStringLiteral("apple_silicon"), h.appleSilicon}, {QStringLiteral("gpus"), gpus},
-        {QStringLiteral("metal_available"), h.metalAvailable}, {QStringLiteral("cuda_available"), h.cudaAvailable},
-        {QStringLiteral("vulkan_available"), h.vulkanAvailable}, {QStringLiteral("diagnostics"), QJsonArray::fromStringList(h.diagnostics)}};
+    return {{"cpu_architecture", h.cpuArchitecture}, {"ram_bytes", bytes(h.ramBytes)},
+        {"apple_silicon", h.appleSilicon}, {"gpus", gpus},
+        {"metal_available", h.metalAvailable}, {"cuda_available", h.cudaAvailable},
+        {"vulkan_available", h.vulkanAvailable}, {"diagnostics", ii::json::string_array(h.diagnostics)}};
 }
-QJsonObject executionObject(const ExecutionSelection& s)
+ii::json::Object executionObject(const ExecutionSelection& s)
 {
-    return {{QStringLiteral("runtime"), s.runtime}, {QStringLiteral("backend"), enumName(s.device.backend)},
-        {QStringLiteral("device_id"), s.device.deviceId}, {QStringLiteral("reason"), s.reason},
-        {QStringLiteral("fallback_reasons"), QJsonArray::fromStringList(s.fallbackReasons)}};
+    return {{"runtime", s.runtime}, {"backend", enumName(s.device.backend)},
+        {"device_id", s.device.deviceId}, {"reason", s.reason},
+        {"fallback_reasons", ii::json::string_array(s.fallbackReasons)}};
 }
 } // namespace iiLocalLLM

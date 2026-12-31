@@ -1,3 +1,4 @@
+#include <memory>
 #include "Scheduler.h"
 
 namespace iiLocalLLM::detail {

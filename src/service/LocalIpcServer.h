@@ -1,7 +1,9 @@
 #pragma once
+#include <string>
+#include <memory>
+
 #include "Service.h"
 #include <iiLocalLLM/Rpc.h>
-#include <QtCore/QObject>
 
 namespace iiLocalLLM {
 
@@ -11,17 +13,17 @@ struct IpcOptions {
     int maxFrameBytes = 1024 * 1024;
     int maxBufferedOutputBytes = 4 * 1024 * 1024;
 };
-// Newline-delimited JSON over QLocalSocket. Use only on its QObject thread.
+/// Same-user newline JSON. The owning thread serializes listen, close and handler changes.
 // Service must outlive this server. Uses current-user socket permissions.
-class IILOCALLLM_EXPORT LocalIpcServer : public QObject {
+class IILOCALLLM_EXPORT LocalIpcServer {
 public:
-    explicit LocalIpcServer(Service& service, IpcOptions options = {}, QObject* parent = nullptr);
-    ~LocalIpcServer() override;
-    bool listen(const QString& name);
+    explicit LocalIpcServer(Service& service, IpcOptions options = {});
+    ~LocalIpcServer();
+    bool listen(const std::string& name);
     void setRpcHandler(std::shared_ptr<RpcHandler>); // Only while closed; handles extension methods.
     void close();
-    QString serverName() const;
-    QString errorString() const;
+    std::string serverName() const;
+    std::string errorString() const;
 private:
     class Impl;
     std::unique_ptr<Impl> d;

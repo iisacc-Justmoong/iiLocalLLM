@@ -1,11 +1,11 @@
 #pragma once
+#include <iiJson/Document.h>
+#include <string>
+#include <vector>
+#include <cstdint>
+
 #include "Export.h"
 
-#include <QtCore/QJsonObject>
-#include <QtCore/QJsonArray>
-#include <QtCore/QList>
-#include <QtCore/QStringList>
-#include <QtCore/qglobal.h>
 #include <atomic>
 #include <functional>
 #include <future>
@@ -23,13 +23,13 @@ enum class Role { System, User, Assistant };
 enum class FinishReason { Stop, Length, Cancelled, Error };
 enum class StreamEventKind { Started, Delta, Finished };
 
-IILOCALLLM_EXPORT QString enumName(ErrorCode code);
-IILOCALLLM_EXPORT QString enumName(Role role);
-IILOCALLLM_EXPORT QString enumName(FinishReason reason);
+IILOCALLLM_EXPORT std::string enumName(ErrorCode code);
+IILOCALLLM_EXPORT std::string enumName(Role role);
+IILOCALLLM_EXPORT std::string enumName(FinishReason reason);
 
 class IILOCALLLM_EXPORT Error : public std::runtime_error {
 public:
-    Error(ErrorCode code, const QString& message);
+    Error(ErrorCode code, const std::string& message);
     ErrorCode code() const noexcept { return code_; }
 private:
     ErrorCode code_;
@@ -50,36 +50,36 @@ private:
 
 struct ChatMessage {
     Role role = Role::User;
-    QString content;
+    std::string content;
     bool operator==(const ChatMessage&) const = default;
 };
-using TokenList = QList<qint32>;
+using TokenList = std::vector<std::int32_t>;
 // Exact prepared prompt size and the currently loaded model's context capacity.
 struct ContextBudget {
-    qint64 inputTokens = 0;
+    std::int64_t inputTokens = 0;
     int contextTokens = 0;
 };
 struct ModelSpec {
-    QString id;
-    QString path;
+    std::string id;
+    std::string path;
     int contextTokens = 2048;
-    QJsonObject options;
-    QString format; // Resolved by model management; consumed by runtime adapters.
-    QString projectorPath; // Verified package-owned GGUF, never a client load option.
+    ii::json::Object options;
+    std::string format; // Resolved by model management; consumed by runtime adapters.
+    std::string projectorPath; // Verified package-owned GGUF, never a client load option.
 };
 struct ModelLoadRequest {
-    QString model; // Canonical model://id; applications never supply a filesystem path.
+    std::string model; // Canonical model://id; applications never supply a filesystem path.
     int contextTokens = 0; // 0 uses the service default, bounded by the manifest and cache budget.
-    QJsonObject options;
-    qint64 keepAliveMs = -1; // -1 adopts the service/current model policy; 0 expires when idle.
+    ii::json::Object options;
+    std::int64_t keepAliveMs = -1; // -1 adopts the service/current model policy; 0 expires when idle.
 };
 struct GenerationOptions {
     int maxTokens = 256;
     double temperature = 0.7;
     double topP = 0.9;
     int topK = 40;
-    quint32 seed = 0;
-    QStringList stop;
+    std::uint32_t seed = 0;
+    std::vector<std::string> stop;
     double minP = 0;
     double typicalP = 1; // llama.cpp only when different from 1.
     int minKeep = 1;
@@ -89,33 +89,33 @@ struct GenerationOptions {
     double frequencyPenalty = 0;
     double xtcProbability = 0;
     double xtcThreshold = 0.1;
-    QJsonObject logitBias; // Decimal token IDs -> finite additive logit biases.
+    ii::json::Object logitBias; // Decimal token IDs -> finite additive logit biases.
 };
 struct ChatRequest {
-    QString sessionId;
-    QString prompt;
+    std::string sessionId;
+    std::string prompt;
     GenerationOptions options;
-    qint64 keepAliveMs = -1;
+    std::int64_t keepAliveMs = -1;
 };
 // Stateless conversation input; the service owns the temporary session and its cleanup.
 struct CompletionRequest {
-    QString model;
-    QList<ChatMessage> messages;
+    std::string model;
+    std::vector<ChatMessage> messages;
     GenerationOptions options;
-    qint64 keepAliveMs = -1;
+    std::int64_t keepAliveMs = -1;
 };
 // Structured text/media/tool conversation. Content arrays use native MCP blocks.
 // The caller owns history; contextId optionally reuses a bounded, model-scoped KV cache.
 struct ConversationRequest {
-    QString model;
-    QJsonArray messages;
-    QJsonArray tools;
-    QString toolChoice = QStringLiteral("auto"); // auto, required, none
-    QString contextId;
+    std::string model;
+    ii::json::Array messages;
+    ii::json::Array tools;
+    std::string toolChoice = std::string("auto"); // auto, required, none
+    std::string contextId;
     GenerationOptions options;
-    qint64 keepAliveMs = -1;
+    std::int64_t keepAliveMs = -1;
     bool parallelToolCalls = true;
-    QJsonObject responseSchema; // Native structured text grammar; empty leaves ordinary text/tool generation unchanged.
+    ii::json::Object responseSchema; // Native structured text grammar; empty leaves ordinary text/tool generation unchanged.
     std::optional<bool> enableThinking; // Per-request override; absent uses the loaded model's setting.
 };
 struct Usage {
@@ -125,34 +125,34 @@ struct Usage {
     int droppedMessages = 0;
 };
 struct GenerationResult {
-    QString requestId;
-    QString sessionId;
-    QString text;
+    std::string requestId;
+    std::string sessionId;
+    std::string text;
     FinishReason finishReason = FinishReason::Error;
     Usage usage;
     ErrorCode errorCode = ErrorCode::None;
-    QString errorMessage;
-    QJsonArray toolCalls; // OpenAI function-call objects; empty for text-only APIs.
-    QString reasoning;
+    std::string errorMessage;
+    ii::json::Array toolCalls; // OpenAI function-call objects; empty for text-only APIs.
+    std::string reasoning;
 };
 struct StreamEvent {
     StreamEventKind kind = StreamEventKind::Started;
-    QString requestId;
-    QString sessionId;
-    QString text;
+    std::string requestId;
+    std::string sessionId;
+    std::string text;
     GenerationResult result;
 };
 using StreamCallback = std::function<void(const StreamEvent&)>;
 struct GenerationHandle {
-    QString requestId;
+    std::string requestId;
     CancellationToken cancellation;
     std::shared_future<GenerationResult> result;
     void cancel() const noexcept { cancellation.cancel(); }
 };
 struct SessionSnapshot {
-    QString id;
-    QString modelId;
-    QList<ChatMessage> messages;
+    std::string id;
+    std::string modelId;
+    std::vector<ChatMessage> messages;
 };
 struct ServiceOptions {
     int maxQueuedRequests = 64;
@@ -161,26 +161,26 @@ struct ServiceOptions {
     int maxCachedContexts = 4;
     int maxCachedContextTokens = 16384;
     int maxInputCharacters = 1024 * 1024;
-    QString modelsDirectory = QStringLiteral("Models"); // Service deployment setting.
+    std::string modelsDirectory = std::string("Models"); // Service deployment setting.
     int defaultContextTokens = 2048;
-    quint64 memoryBudgetBytes = 0; // 0 reserves max(2 GiB, 25% of physical RAM) for the system.
-    quint64 memoryReserveBytes = 256 * 1024 * 1024; // Minimum live free/reclaimable RAM at admission.
-    qint64 keepAliveMs = -1; // Auto: 5 minutes, or 0 on machines with <= 8 GiB RAM.
-    QString registryFile; // Deployment-owned download catalog. Empty uses the bundled registry.
+    std::uint64_t memoryBudgetBytes = 0; // 0 reserves max(2 GiB, 25% of physical RAM) for the system.
+    std::uint64_t memoryReserveBytes = 256 * 1024 * 1024; // Minimum live free/reclaimable RAM at admission.
+    std::int64_t keepAliveMs = -1; // Auto: 5 minutes, or 0 on machines with <= 8 GiB RAM.
+    std::string registryFile; // Deployment-owned download catalog. Empty uses the bundled registry.
 };
 struct ServiceStats {
     int loadedModels = 0;
     int sessions = 0;
     int cachedContexts = 0;
     int reservedContextTokens = 0;
-    quint64 cacheEvictions = 0;
-    quint64 residentBytes = 0; // Estimated reservation, not measured RSS.
-    quint64 memoryBudgetBytes = 0;
-    quint64 availableRamBytes = 0;
+    std::uint64_t cacheEvictions = 0;
+    std::uint64_t residentBytes = 0; // Estimated reservation, not measured RSS.
+    std::uint64_t memoryBudgetBytes = 0;
+    std::uint64_t availableRamBytes = 0;
     bool availableRamKnown = false;
-    qint64 defaultKeepAliveMs = 0;
-    quint64 modelLoads = 0;
-    quint64 modelEvictions = 0;
+    std::int64_t defaultKeepAliveMs = 0;
+    std::uint64_t modelLoads = 0;
+    std::uint64_t modelEvictions = 0;
 };
 
 } // namespace iiLocalLLM

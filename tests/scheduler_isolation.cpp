@@ -1,13 +1,14 @@
-#include "QtEventWait.h"
+#include <iiJson/Document.h>
+#include <iiFileProviderNative.h>
+#include <FileOperations.h>
+#include <string>
+#include <chrono>
+#include <filesystem>
+#include "TestPeer.h"
+#include "EventWait.h"
 #include "service/LocalIpcServer.h"
 #include "service/Scheduler.h"
 #include "service/Service.h"
-#include <QCoreApplication>
-#include <QDir>
-#include <QJsonDocument>
-#include <QLocalSocket>
-#include <QTemporaryDir>
-#include <QUuid>
 #include <atomic>
 
 using namespace iiLocalLLM;
@@ -18,12 +19,12 @@ using namespace std::chrono_literals;
 /// request deliberately reuses the same identifiers to expose leaked slots.
 class FailingRpc final : public RpcHandler {
 public:
-    RpcHandle dispatch(QString method, QJsonObject, QString, RpcEventCallback) override
+    RpcHandle dispatch(std::string method, ii::json::Object, std::string, RpcEventCallback) override
     {
         if (method == "throw") throw 11;
-        std::promise<QJsonValue> promise;
+        std::promise<ii::json::Item> promise;
         if (method == "async") promise.set_exception(std::make_exception_ptr(12));
-        else promise.set_value(QJsonValue("ready"));
+        else promise.set_value(ii::json::Item("ready"));
         return {"single", {}, promise.get_future().share()};
     }
 };
@@ -32,7 +33,7 @@ public:
 /// A barrier makes owner release happen after the submitting call has returned.
 int main(int argc, char **argv)
 {
-    QCoreApplication app(argc, argv);
+    
     iillm_ctest::CTestRunner runner;
     runner.run("anExceptionOnlyRetiresItsOwnDelivery", [] {
         Scheduler closed(1);
@@ -70,10 +71,10 @@ int main(int argc, char **argv)
         CTEST_CHECK(maintenance.load() >= 2);
         CTEST_CHECK(deadlines.load() >= 1);
 
-        QTemporaryDir root;
+        iiFileProvider::native::TemporaryDirectory root(std::filesystem::temp_directory_path());
         CTEST_CHECK(root.isValid());
         ServiceOptions options;
-        options.modelsDirectory = root.filePath("Models");
+        options.modelsDirectory = iiFileProvider::fsio::text(root.path()/"Models");
         auto service = std::make_unique<Service>(options);
         std::promise<void> returned;
         auto submitted = returned.get_future().share();
@@ -89,32 +90,30 @@ int main(int argc, char **argv)
         CTEST_CHECK(!service);
     });
     runner.run("rpcReleasesTheFailedRequestBeforeTheNextDelivery", [] {
-        QTemporaryDir root;
+        iiFileProvider::native::TemporaryDirectory root(std::filesystem::temp_directory_path());
         CTEST_CHECK(root.isValid());
         ServiceOptions options;
-        options.modelsDirectory = root.filePath("Models");
+        options.modelsDirectory = iiFileProvider::fsio::text(root.path()/"Models");
         Service service(options);
         LocalIpcServer server(service);
         server.setRpcHandler(std::make_shared<FailingRpc>());
-        const auto name = QDir::temp().filePath("rpc-" + QUuid::createUuid().toString(QUuid::Id128).first(8));
-        CTEST_CHECK_MESSAGE(server.listen(name), qPrintable(server.errorString()));
-        QLocalSocket socket;
-        socket.connectToServer(name);
-        CTEST_CHECK(iillm_ctest::waitFor([&] { return socket.state() == QLocalSocket::ConnectedState; }, 5000));
-        for (const QString method : {"throw", "async", "ok"}) {
-            const auto packet = QJsonDocument(QJsonObject{{"id", "same"}, {"method", method},
-                                                          {"params", QJsonObject{}}}).toJson(QJsonDocument::Compact) + '\n';
+        const auto name = iiFileProvider::fsio::text(iiLocalLLMClient::socketPath("rpc-"+iiLocalLLM::detail::requestId().substr(0,8)));
+        CTEST_CHECK_MESSAGE(server.listen(name), server.errorString().c_str());
+        TestPeer socket(name);
+        for (const std::string method : {"throw", "async", "ok"}) {
+            const auto packet = ii::json::serialize(ii::json::Object{{"id", "same"}, {"method", method},
+                                                          {"params", ii::json::Object{}}}) + '\n';
             CTEST_COMPARE(socket.write(packet), packet.size());
             if (method != "throw") {
-                CTEST_CHECK(iillm_ctest::waitFor([&] { return socket.canReadLine(); }, 5000));
-                const auto accepted = QJsonDocument::fromJson(socket.readLine()).object();
-                CTEST_COMPARE(accepted.value("event").toString(), QStringLiteral("accepted"));
+                CTEST_CHECK(iillm_ctest::waitFor([&] { return socket.poll(); }, 5000));
+                const auto accepted = socket.take();
+                CTEST_COMPARE(accepted.field("event").text(), std::string("accepted"));
             }
-            CTEST_CHECK(iillm_ctest::waitFor([&] { return socket.canReadLine(); }, 5000));
-            const auto reply = QJsonDocument::fromJson(socket.readLine()).object();
-            CTEST_COMPARE(reply.value("id").toString(), QStringLiteral("same"));
-            if (method == "ok") CTEST_COMPARE(reply.value("result").toString(), QStringLiteral("ready"));
-            else CTEST_COMPARE(reply.value("error").toObject().value("code").toString(), QStringLiteral("runtime_failure"));
+            CTEST_CHECK(iillm_ctest::waitFor([&] { return socket.poll(); }, 5000));
+            const auto reply = socket.take();
+            CTEST_COMPARE(reply.field("id").text(), std::string("same"));
+            if (method == "ok") CTEST_COMPARE(reply.field("result").text(), std::string("ready"));
+            else CTEST_COMPARE(reply.field("error").object().field("code").text(), std::string("runtime_failure"));
         }
     });
     return runner.result();

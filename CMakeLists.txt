@@ -5,12 +5,7 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 # File creation is owned by iiFileProvider.
-find_package(iiFileProvider 0.6 CONFIG REQUIRED HINTS "$ENV{IIFILEPROVIDER_PREFIX}" "$ENV{HOME}/.local/SDK/iiFileProvider")
-find_package(iiFileProviderNative 0.8.2 CONFIG REQUIRED HINTS "$ENV{IIFILEPROVIDER_PREFIX}" "$ENV{HOME}/.local/SDK/iiFileProvider")
-
-
-
-
+find_package(iiFileProvider 0.11.1 CONFIG REQUIRED HINTS "$ENV{IIFILEPROVIDER_PREFIX}" "$ENV{HOME}/.local/SDK/iiFileProvider")
 
 if(PROJECT_IS_TOP_LEVEL AND CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
     if(DEFINED ENV{HOME})
@@ -23,14 +18,19 @@ if(PROJECT_IS_TOP_LEVEL AND CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
     set(CMAKE_INSTALL_PREFIX "${_user_home}/.local/SDK/iiLocalLLM" CACHE PATH "Install prefix" FORCE)
 endif()
 
-find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Core Network)
+find_package(iiSDKCore 0.20 CONFIG REQUIRED COMPONENTS Runtime)
+find_package(iiJson 0.1.2 CONFIG REQUIRED)
+find_package(iiNetwork 0.5 CONFIG REQUIRED)
+find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+find_package(ZLIB REQUIRED)
+find_package(OpenSSL 3 REQUIRED COMPONENTS Crypto)
 find_package(Threads REQUIRED)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 include(CTest)
 include(cmake/SourceHeaders.cmake)
 include(cmake/TestWorkspace.cmake)
-# Qt and cpp-httplib are included in both library and executable targets.
+# Keep platform headers and the pinned HTTP server on the same Windows ABI.
 if(WIN32)
     add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX)
 endif()
@@ -67,15 +67,23 @@ if(NOT _mlx_sampler_sha STREQUAL "c93c1eef794725f9f7ce77b6212f61eb6d0fe17b9cd87c
     message(FATAL_ERROR "Pinned MLX sampler checksum mismatch")
 endif()
 
-add_library(iiLocalLLM SHARED src/core/iiLocalLLM.h src/core/iiLocalLLM.cpp
-    src/core/Types.h src/core/Types.cpp src/core/Parameters.h src/core/Parameters.cpp src/hardware/Hardware.h src/hardware/Hardware.cpp src/hardware/Memory.h src/hardware/Memory.cpp src/runtimes/Runtime.h src/service/Service.h src/service/Service.cpp src/service/LocalIpcServer.h src/service/LocalIpcServer.cpp
+# Embed the exact catalog inputs. Hosts and SDK consumers do not have to
+# locate a source checkout, unpack sidecar files or register global resources.
+set(_catalog_cpp "${CMAKE_CURRENT_BINARY_DIR}/CatalogBytes.cpp")
+add_custom_command(OUTPUT "${_catalog_cpp}"
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/embed_catalog.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/catalog" "${_catalog_cpp}"
+    DEPENDS tools/embed_catalog.py catalog/registry.json catalog/parameters.json
+    VERBATIM)
+add_library(iiLocalLLM SHARED "${_catalog_cpp}" src/core/CatalogBytes.h src/core/iiLocalLLM.h src/core/iiLocalLLM.cpp
+    src/core/Types.h src/core/Types.cpp src/core/Parameters.h src/core/Parameters.cpp src/hardware/Hardware.h src/hardware/Hardware.cpp src/hardware/Memory.h src/hardware/Memory.cpp src/runtimes/Runtime.h src/service/Service.h src/service/Service.cpp src/service/LocalIpcServer.h src/service/LocalIpcServer.cpp src/service/IpcClient.cpp
     src/models/ModelManifest.h src/models/ModelManifest.cpp src/models/ModelCatalog.h src/models/ModelCatalog.cpp src/models/ModelInfo.h src/service/HttpApiServer.h src/service/HttpApiServer.cpp
     src/service/Scheduler.h src/service/Scheduler.cpp
     src/service/Conversation.h src/service/Conversation.cpp
     src/service/Managers.h src/service/Managers.cpp
     src/service/ModelManager.h src/service/ModelManager.cpp
     src/service/ModelResidencyManager.h src/service/ModelResidencyManager.cpp
-    src/service/ModelRegistry.h src/service/ModelRegistry.cpp src/models/ModelPull.h catalog/catalog.qrc
+    src/service/ModelRegistry.h src/service/ModelRegistry.cpp src/models/ModelPull.h
     src/runtimes/LlamaRuntime.cpp src/runtimes/MlxRuntime.cpp)
 target_sources(iiLocalLLM PRIVATE src/media/MediaContent.cpp src/media/MediaContent.h src/media/Multimodal.h)
 add_library(iiLocalLLM::iiLocalLLM ALIAS iiLocalLLM)
@@ -84,7 +92,7 @@ target_compile_definitions(iiLocalLLM PRIVATE IILOCALLLM_BUILDING_LIBRARY)
 if(WIN32)
     target_compile_definitions(iiLocalLLM PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 endif()
-target_link_libraries(iiLocalLLM PUBLIC iiFileProvider::Native iiFileProvider::iiFileProvider Qt6::Core Qt6::Network PRIVATE Threads::Threads)
+target_link_libraries(iiLocalLLM PUBLIC iiFileProvider::iiFileProvider iiSDKCore::Runtime iiJson::iiJson PRIVATE iiNetwork::iiNetwork CURL::libcurl Threads::Threads ZLIB::ZLIB OpenSSL::Crypto ${CMAKE_DL_LIBS})
 if(WIN32)
     target_link_libraries(iiLocalLLM PRIVATE ws2_32)
 endif()
@@ -106,8 +114,6 @@ target_include_directories(iiLocalLLM PUBLIC
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 set_target_properties(iiLocalLLM PROPERTIES
-    AUTOMOC ON
-    AUTORCC ON
     CXX_EXTENSIONS OFF
     VERSION ${PROJECT_VERSION}
     SOVERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
@@ -124,10 +130,10 @@ endif()
 
 add_executable(iiLocalLLMService tools/service_main.cpp)
 add_executable(iiLocalLLMD tools/service_main.cpp)
-add_executable(iillm tools/client_main.cpp tools/IpcClient.h tools/IpcClient.cpp tools/IpcEndpoint.h)
+add_executable(iillm tools/client_main.cpp)
 set(_versioned_entrypoints iillm iiLocalLLMD iiLocalLLMService)
 target_compile_features(iillm PRIVATE cxx_std_23)
-target_link_libraries(iillm PRIVATE iiFileProvider::Native iiFileProvider::iiFileProvider Qt6::Core Qt6::Network)
+target_link_libraries(iillm PRIVATE iiLocalLLM::iiLocalLLM)
 set_target_properties(iillm PROPERTIES INSTALL_RPATH_USE_LINK_PATH TRUE)
 set_target_properties(iiLocalLLMService PROPERTIES OUTPUT_NAME iilocal-llm-service INSTALL_RPATH_USE_LINK_PATH TRUE)
 if(APPLE)
@@ -168,12 +174,12 @@ if(BUILD_TESTING)
     add_executable(iiLocalLLMToolTurnTests tests/tool_turn_tests.cpp)
     target_compile_features(iiLocalLLMToolTurnTests PRIVATE cxx_std_23)
     target_include_directories(iiLocalLLMToolTurnTests PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/include")
-    target_link_libraries(iiLocalLLMToolTurnTests PRIVATE Qt6::Core)
+    target_link_libraries(iiLocalLLMToolTurnTests PRIVATE iiLocalLLM::iiLocalLLM)
     iillm_test(iiLocalLLM.tool_turn_contract iiLocalLLMToolTurnTests)
     add_executable(iiLocalLLMModelDigestTests tests/model_digest_tests.cpp)
     target_compile_features(iiLocalLLMModelDigestTests PRIVATE cxx_std_23)
     target_include_directories(iiLocalLLMModelDigestTests PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/include")
-    target_link_libraries(iiLocalLLMModelDigestTests PRIVATE Qt6::Core)
+    target_link_libraries(iiLocalLLMModelDigestTests PRIVATE iiLocalLLM::iiLocalLLM OpenSSL::Crypto)
     iillm_test(iiLocalLLM.model_digest iiLocalLLMModelDigestTests)
     add_executable(iiLocalLLMMemoryHeaderInteropTests tests/memory_header_interop.cpp)
     target_link_libraries(iiLocalLLMMemoryHeaderInteropTests PRIVATE iiLocalLLM::iiLocalLLM)
@@ -207,7 +213,7 @@ if(BUILD_TESTING)
             iillm_test(iiLocalLLM.llama_memory iiLocalLLMLlamaMemoryTests)
         endif()
         add_executable(iiLocalLLMNativeGrammarTests tests/native_grammar_tests.cpp)
-        target_link_libraries(iiLocalLLMNativeGrammarTests PRIVATE iiFileProvider::Native iiFileProvider::iiFileProvider llama-common Qt6::Core)
+        target_link_libraries(iiLocalLLMNativeGrammarTests PRIVATE iiFileProvider::iiFileProvider llama-common iiLocalLLM::iiLocalLLM)
         target_include_directories(iiLocalLLMNativeGrammarTests PRIVATE "${_llama_common_source_dir}/../src")
         target_compile_definitions(iiLocalLLMNativeGrammarTests PRIVATE
             IILOCALLLM_LLAMA_TEMPLATES="${_llama_common_source_dir}/../models/templates")
@@ -245,9 +251,9 @@ if(BUILD_TESTING)
     target_link_libraries(iiLocalLLMSchedulerIsolationTests PRIVATE iiLocalLLM::iiLocalLLM)
     iillm_test(iiLocalLLM.scheduler_isolation iiLocalLLMSchedulerIsolationTests)
     set_tests_properties(iiLocalLLM.scheduler_isolation PROPERTIES TIMEOUT 45)
-    add_executable(iiLocalLLMQtEventWaitTests tests/qt_event_wait_tests.cpp)
-    target_link_libraries(iiLocalLLMQtEventWaitTests PRIVATE Qt6::Core)
-    iillm_test(iiLocalLLM.qt_event_wait iiLocalLLMQtEventWaitTests)
+    add_executable(iiLocalLLMEventWaitTests tests/event_wait_tests.cpp)
+    target_link_libraries(iiLocalLLMEventWaitTests PRIVATE iiLocalLLM::iiLocalLLM)
+    iillm_test(iiLocalLLM.event_wait iiLocalLLMEventWaitTests)
     add_executable(iiLocalLLMServiceTests tests/service_tests.cpp)
     target_link_libraries(iiLocalLLMServiceTests PRIVATE iiLocalLLM::iiLocalLLM)
     iillm_test(iiLocalLLM.service iiLocalLLMServiceTests)
@@ -265,7 +271,10 @@ if(BUILD_TESTING)
     iillm_test(iiLocalLLM.model_catalog iiLocalLLMCatalogTests)
     set_tests_properties(iiLocalLLM.model_catalog PROPERTIES TIMEOUT 60)
     add_executable(iiLocalLLMHttpTests tests/http_tests.cpp)
-    target_link_libraries(iiLocalLLMHttpTests PRIVATE iiLocalLLM::iiLocalLLM)
+    target_link_libraries(iiLocalLLMHttpTests PRIVATE iiLocalLLM::iiLocalLLM iiNetwork::iiNetwork)
+    if(WIN32)
+        target_link_libraries(iiLocalLLMHttpTests PRIVATE ws2_32)
+    endif()
     iillm_test(iiLocalLLM.http iiLocalLLMHttpTests)
     set_tests_properties(iiLocalLLM.http PROPERTIES TIMEOUT 90)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
@@ -380,7 +389,8 @@ if(NOT WIN32)
     install(FILES src/service/Rpc.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 endif()
 install(FILES src/media/Multimodal.h src/media/MediaContent.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-install(FILES src/core/Export.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES src/service/IpcClient.h src/service/IpcEndpoint.h src/service/PrivateFile.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES src/core/Export.h src/core/RequestId.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(FILES catalog/parameters.json catalog/parameter-sources.json catalog/parameter-coverage.json DESTINATION ${CMAKE_INSTALL_DATADIR}/iiLocalLLM)
 install(FILES catalog/registry.json DESTINATION ${CMAKE_INSTALL_DATADIR}/iiLocalLLM)
 install(FILES README.md LICENSE THIRD_PARTY_NOTICES.md DESTINATION ${CMAKE_INSTALL_DATADIR}/iiLocalLLM)
@@ -394,6 +404,7 @@ if(IILOCALLLM_WITH_LLAMA)
     install(DIRECTORY "${_llama_source_dir}/../vendor/miniaudio" "${_llama_source_dir}/../vendor/stb" "${_llama_source_dir}/../vendor/hash"
         DESTINATION ${CMAKE_INSTALL_DATADIR}/iiLocalLLM/licenses/llama-mtmd PATTERN "CMakeLists.txt" EXCLUDE)
 endif()
+export(EXPORT iiLocalLLMTargets NAMESPACE iiLocalLLM::)
 install(EXPORT iiLocalLLMTargets
     FILE iiLocalLLMTargets.cmake
     NAMESPACE iiLocalLLM::

@@ -1,4 +1,9 @@
 #pragma once
+#include <string>
+#include <vector>
+#include <cstdint>
+#include <memory>
+
 #include "Runtime.h"
 #include <map>
 
@@ -12,42 +17,42 @@ public:
     void addRuntime(std::shared_ptr<Runtime> runtime);
     MemoryEstimate estimateMemory(const ModelSpec& model, int contextSlots) const;
     RuntimeModelInfo load(ModelSpec model, const CancellationToken& token);
-    LoadedModel& get(const QString& id);
-    void unload(const QString& id);
-    QList<RuntimeModelInfo> list() const;
+    LoadedModel& get(const std::string& id);
+    void unload(const std::string& id);
+    std::vector<RuntimeModelInfo> list() const;
 private:
     int limit_;
     HardwareInfo hardware_;
-    std::map<QString, std::shared_ptr<Runtime>> runtimes_;
-    std::map<QString, LoadedModel> models_;
+    std::map<std::string, std::shared_ptr<Runtime>> runtimes_;
+    std::map<std::string, LoadedModel> models_;
 };
 class SessionManager {
 public:
     explicit SessionManager(int limit) : limit_(limit) {}
-    QString create(QString modelId, QString systemPrompt);
-    SessionSnapshot& get(const QString& id);
-    void reset(const QString& id);
-    void close(const QString& id);
-    bool usesModel(const QString& id) const;
+    std::string create(std::string modelId, std::string systemPrompt);
+    SessionSnapshot& get(const std::string& id);
+    void reset(const std::string& id);
+    void close(const std::string& id);
+    bool usesModel(const std::string& id) const;
     int size() const { return static_cast<int>(sessions_.size()); }
 private:
     int limit_;
-    std::map<QString, SessionSnapshot> sessions_;
+    std::map<std::string, SessionSnapshot> sessions_;
 };
 class ContextCacheManager {
 public:
     ContextCacheManager(int count, int tokens) : maxCount_(count), maxTokens_(tokens) {}
-    RuntimeContext& acquire(const QString& sessionId, LoadedModel& model, const CancellationToken& token);
-    void erase(const QString& id);
-    void eraseModel(const QString& modelId);
+    RuntimeContext& acquire(const std::string& sessionId, LoadedModel& model, const CancellationToken& token);
+    void erase(const std::string& id);
+    void eraseModel(const std::string& modelId);
     void describe(ServiceStats& stats) const;
 private:
-    struct Entry { QString modelId; int reservedTokens; quint64 access; std::unique_ptr<RuntimeContext> context; };
+    struct Entry { std::string modelId; int reservedTokens; std::uint64_t access; std::unique_ptr<RuntimeContext> context; };
     int maxCount_, maxTokens_, reserved_ = 0;
-    quint64 clock_ = 0, evictions_ = 0;
-    std::map<QString, Entry> entries_;
+    std::uint64_t clock_ = 0, evictions_ = 0;
+    std::map<std::string, Entry> entries_;
 };
-struct PreparedChat { QList<ChatMessage> messages; TokenList tokens; int droppedMessages = 0; };
+struct PreparedChat { std::vector<ChatMessage> messages; TokenList tokens; int droppedMessages = 0; };
 class PromptEngine {
 public:
     static PreparedChat prepare(const SessionSnapshot& session, const ChatRequest& request,
@@ -56,13 +61,13 @@ public:
 // Holds only a possible stop-string suffix, including matches split across chunks.
 class StopFilter {
 public:
-    explicit StopFilter(QStringList stops) : stops_(std::move(stops)) {}
-    QString push(const QString& text);
-    QString finish();
+    explicit StopFilter(std::vector<std::string> stops) : stops_(std::move(stops)) {}
+    std::string push(const std::string& text);
+    std::string finish();
     bool stopped() const { return stopped_; }
 private:
-    QStringList stops_;
-    QString pending_;
+    std::vector<std::string> stops_;
+    std::string pending_;
     bool stopped_ = false;
 };
 

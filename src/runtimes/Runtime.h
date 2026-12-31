@@ -1,4 +1,10 @@
 #pragma once
+#include <iiJson/Document.h>
+#include <string>
+#include <vector>
+#include <cstdint>
+#include <memory>
+
 #include "Hardware.h"
 #include "Memory.h"
 
@@ -6,7 +12,7 @@ namespace iiLocalLLM {
 
 // Called serially on the service worker, including construction and destruction.
 // Returning false from TextCallback requests early termination (e.g. a stop string).
-using TextCallback = std::function<bool(const QString&)>;
+using TextCallback = std::function<bool(const std::string&)>;
 struct RuntimeResult {
     FinishReason finishReason = FinishReason::Stop;
     int generatedTokens = 0;
@@ -15,15 +21,15 @@ struct RuntimeResult {
 struct IILOCALLLM_EXPORT RuntimePromptState { virtual ~RuntimePromptState() = default; };
 struct RuntimeConversationPrompt {
     TokenList tokens;
-    QStringList stop;
+    std::vector<std::string> stop;
     std::shared_ptr<const RuntimePromptState> state;
-    qint64 inputTokens = 0; // Includes native media embeddings; zero uses text tokens.
-    qint64 tokenCount() const noexcept { return inputTokens ? inputTokens : tokens.size(); }
+    std::int64_t inputTokens = 0; // Includes native media embeddings; zero uses text tokens.
+    std::int64_t tokenCount() const noexcept { return inputTokens ? inputTokens : tokens.size(); }
 };
 struct RuntimeConversationReply {
-    QString text;
-    QString reasoning;
-    QJsonArray toolCalls;
+    std::string text;
+    std::string reasoning;
+    ii::json::Array toolCalls;
 };
 class IILOCALLLM_EXPORT RuntimeContext {
 public:
@@ -38,12 +44,12 @@ public:
 class IILOCALLLM_EXPORT RuntimeModel {
 public:
     virtual ~RuntimeModel() = default;
-    virtual TokenList tokenize(const QList<ChatMessage>& messages, const CancellationToken& cancellation) = 0;
+    virtual TokenList tokenize(const std::vector<ChatMessage>& messages, const CancellationToken& cancellation) = 0;
     virtual std::unique_ptr<RuntimeContext> createContext(const CancellationToken& cancellation) = 0;
     virtual RuntimeConversationPrompt prepareConversation(const ConversationRequest&, const CancellationToken&) {
         throw Error(ErrorCode::RuntimeUnavailable, "Runtime does not support structured conversations");
     }
-    virtual RuntimeConversationReply parseConversation(const RuntimeConversationPrompt&, const QString&) {
+    virtual RuntimeConversationReply parseConversation(const RuntimeConversationPrompt&, const std::string&) {
         throw Error(ErrorCode::RuntimeUnavailable, "Runtime does not support structured conversations");
     }
 };
@@ -52,14 +58,14 @@ public:
 class IILOCALLLM_EXPORT EmbeddingRuntimeModel {
 public:
     virtual ~EmbeddingRuntimeModel() = default;
-    virtual QList<float> embedText(const QString&, const CancellationToken&) = 0;
+    virtual std::vector<float> embedText(const std::string&, const CancellationToken&) = 0;
 };
 class IILOCALLLM_EXPORT Runtime {
 public:
     virtual ~Runtime() = default;
-    virtual QString id() const = 0;
+    virtual std::string id() const = 0;
     virtual bool supportsModel(const ModelSpec& spec) const = 0;
-    virtual QList<RuntimeDevice> devices(const HardwareInfo& hardware) const = 0;
+    virtual std::vector<RuntimeDevice> devices(const HardwareInfo& hardware) const = 0;
     virtual MemoryEstimate estimateMemory(const ModelSpec& spec, int contextSlots) const;
     virtual std::shared_ptr<RuntimeModel> load(const ModelSpec& spec, const RuntimeDevice& device,
         const CancellationToken& cancellation) = 0;
@@ -82,8 +88,8 @@ IILOCALLLM_EXPORT std::shared_ptr<Runtime> createLlamaRuntime();
 IILOCALLLM_EXPORT std::shared_ptr<Runtime> createLlamaRuntime(LlamaRuntimeOptions options);
 IILOCALLLM_EXPORT std::shared_ptr<Runtime> createLlamaRuntime(LlamaRuntimeOptions options, LlamaKvCache kvCache);
 struct MlxRuntimeOptions {
-    QString pythonExecutable = QStringLiteral("python3");
-    QString workerScript; // Explicit installed/source mlx_worker.py path; no working-directory lookup.
+    std::string pythonExecutable = std::string("python3");
+    std::string workerScript; // Explicit installed/source mlx_worker.py path; no working-directory lookup.
     int timeoutMs = 120000;
 };
 IILOCALLLM_EXPORT std::shared_ptr<Runtime> createMlxRuntime(MlxRuntimeOptions options);

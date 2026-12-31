@@ -1,4 +1,6 @@
 #pragma once
+#include <string>
+
 
 #include "Types.h"
 #include "Parameters.h"
@@ -13,6 +15,6 @@
 namespace iiLocalLLM {
 
 /// Legacy 0.1 API, retained for source and binary compatibility.
-[[nodiscard]] IILOCALLLM_EXPORT QString helloWorld();
+[[nodiscard]] IILOCALLLM_EXPORT std::string helloWorld();
 
 } // namespace iiLocalLLM

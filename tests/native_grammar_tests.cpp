@@ -1,10 +1,10 @@
+#include <iiJson/Document.h>
+#include <iiFileProviderNative.h>
+#include <FileOperations.h>
+#include <vector>
 #include <chat.h>
 #include <llama-grammar.h>
-#include <QtCore/QFile>
-#include <QtCore/QJsonDocument>
-#include <QtCore/QJsonObject>
 #include "CTestSupport.h"
-#include <QtCore/QCoreApplication>
 #include <memory>
 #include <algorithm>
 
@@ -31,8 +31,8 @@ bool accepts(const std::string& source, const std::string& text)
 class NativeGrammarTests final {
 public:
     void requiredJsonToolPrefillStartsInsideTheCallEnvelope() {
-        QFile file(QString::fromUtf8(IILOCALLLM_LLAMA_TEMPLATES)+"/Qwen-Qwen2.5-7B-Instruct.jinja");CTEST_CHECK(file.open(QIODevice::ReadOnly));
-        auto templates=common_chat_templates_init(nullptr,file.readAll().toStdString(),"","<|im_end|>");
+        const auto file=iiFileProvider::native::File::read(iiFileProvider::fsio::path(std::string(IILOCALLLM_LLAMA_TEMPLATES)+"/Qwen-Qwen2.5-7B-Instruct.jinja"));
+        auto templates=common_chat_templates_init(nullptr,file,"","<|im_end|>");
         common_chat_templates_inputs input;input.messages=common_chat_msgs_parse_oaicompat(common_json::array({{{"role","user"},{"content","Call Observe now."}}}));
         input.tools=common_chat_tools_parse_oaicompat(common_json::array({{{"type","function"},{"function",{{"name","Observe"},{"parameters",common_json{{"type","object"},{"properties",common_json::object()}}}}}}}));
         input.tool_choice=COMMON_CHAT_TOOL_CHOICE_REQUIRED;input.parallel_tool_calls=false;
@@ -43,11 +43,11 @@ public:
         common_chat_parser_params parser(prepared);parser.parser.load(prepared.parser);
         const auto parsed=common_chat_parse(body,false,parser);CTEST_COMPARE(parsed.tool_calls.size(),size_t(1));CTEST_COMPARE(parsed.tool_calls[0].name,std::string("Observe"));
     }
-    void conditionalArguments(const QString& filename, bool required)
+    void conditionalArguments(const std::string& filename, bool required)
     {
         using json=common_json;
-        QFile file(QString::fromUtf8(IILOCALLLM_LLAMA_TEMPLATES)+'/'+filename);CTEST_CHECK(file.open(QIODevice::ReadOnly));
-        auto templates=common_chat_templates_init(nullptr,file.readAll().toStdString(),"","<|im_end|>");
+        const auto file=iiFileProvider::native::File::read(iiFileProvider::fsio::path(std::string(IILOCALLLM_LLAMA_TEMPLATES)+'/'+filename));
+        auto templates=common_chat_templates_init(nullptr,file,"","<|im_end|>");
         auto base=json::parse(R"({"type":"object","properties":{"to":{"type":"string"},"summary":{"type":"string"},"message":{"anyOf":[{"type":"string"},{"type":"object","properties":{"type":{"const":"shutdown_request"}},"required":["type"],"additionalProperties":false}]}},"required":["to","message"],"additionalProperties":false})");
         auto plain=base,control=base;
         plain["properties"]["message"]=base["properties"]["message"]["anyOf"][0];
@@ -62,7 +62,7 @@ public:
         const auto prepared=common_chat_templates_apply(templates.get(),input);CTEST_CHECK(!prepared.grammar.empty());
         const auto prefix=prepared.grammar_lazy?std::string():prepared.generation_prompt;
         common_chat_parser_params parser(prepared);if(!prepared.parser.empty())parser.parser.load(prepared.parser);
-        const bool xml=filename.startsWith("Qwen3.5");
+        const bool xml=filename.starts_with("Qwen3.5");
         auto call=[&](const json& args,const std::vector<std::string>& order){
             if(!xml){
                 json ordered=json::object();
@@ -89,7 +89,7 @@ public:
                 const auto text=call(args,order);
                 CTEST_CHECK_MESSAGE(accepts(prepared.grammar,prefix+text),text.c_str());
                 const auto parsed=common_chat_parse(text,false,parser);CTEST_COMPARE(parsed.tool_calls.size(),size_t(1));
-                CTEST_COMPARE(QJsonDocument::fromJson(QByteArray::fromStdString(parsed.tool_calls[0].arguments)).object(),QJsonDocument::fromJson(QByteArray::fromStdString(args.dump())).object());
+                CTEST_COMPARE(ii::json::read_document(std::string(parsed.tool_calls[0].arguments)).value_or(ii::json::Item{}).object(),ii::json::read_document(std::string(args.dump())).value_or(ii::json::Item{}).object());
                 if(!xml)break;
             }while(std::next_permutation(order.begin(),order.end()));
         }
@@ -99,7 +99,7 @@ public:
             const auto text=call(controlWithSummary,order);
             CTEST_CHECK(accepts(prepared.grammar,prefix+text));
             const auto parsed=common_chat_parse(text,false,parser);CTEST_COMPARE(parsed.tool_calls.size(),size_t(1));
-            CTEST_COMPARE(QJsonDocument::fromJson(QByteArray::fromStdString(parsed.tool_calls[0].arguments)).object(),QJsonDocument::fromJson(QByteArray::fromStdString(controlWithSummary.dump())).object());
+            CTEST_COMPARE(ii::json::read_document(std::string(parsed.tool_calls[0].arguments)).value_or(ii::json::Item{}).object(),ii::json::read_document(std::string(controlWithSummary.dump())).value_or(ii::json::Item{}).object());
             if(!xml)break;
         }while(std::next_permutation(order.begin(),order.end()));
         if(xml){
@@ -121,8 +121,8 @@ public:
     void taggedRootAndLargeSignatures()
     {
         using json=common_json;
-        QFile file(QString::fromUtf8(IILOCALLLM_LLAMA_TEMPLATES)+"/Qwen3.5-4B.jinja");CTEST_CHECK(file.open(QIODevice::ReadOnly));
-        auto templates=common_chat_templates_init(nullptr,file.readAll().toStdString(),"","<|im_end|>");
+        const auto file=iiFileProvider::native::File::read(iiFileProvider::fsio::path(std::string(IILOCALLLM_LLAMA_TEMPLATES)+"/Qwen3.5-4B.jinja"));
+        auto templates=common_chat_templates_init(nullptr,file,"","<|im_end|>");
         // Partial alternatives must retain the root signature. The host still
         // validates constraints that this tagged grammar does not implement.
         const auto partial=json::parse(R"({"type":"object","properties":{"mode":{"type":"string"},"prompt":{"type":"string"},"skill":{"type":"string"}},"required":["mode"],"anyOf":[{"required":["prompt"]},{"required":["skill"]}]})");
@@ -145,14 +145,13 @@ public:
             CTEST_CHECK_MESSAGE(accepts(prepared.grammar,prepared.generation_prompt+text),text.c_str());
             CTEST_CHECK(!accepts(prepared.grammar,prepared.generation_prompt+call(false)));
             const auto parsed=common_chat_parse(text,false,parser);CTEST_COMPARE(parsed.tool_calls.size(),size_t(1));
-            CTEST_COMPARE(QJsonDocument::fromJson(QByteArray::fromStdString(parsed.tool_calls[0].arguments)).object(),QJsonDocument::fromJson(QByteArray::fromStdString(args.dump())).object());
+            CTEST_COMPARE(ii::json::read_document(std::string(parsed.tool_calls[0].arguments)).value_or(ii::json::Item{}).object(),ii::json::read_document(std::string(args.dump())).value_or(ii::json::Item{}).object());
         }
     }
-    void singleCallLimit(const QString& filename, bool required, bool parallel)
+    void singleCallLimit(const std::string& filename, bool required, bool parallel)
     {
-        QFile file(QString::fromUtf8(IILOCALLLM_LLAMA_TEMPLATES) + '/' + filename);
-        CTEST_CHECK(file.open(QIODevice::ReadOnly));
-        auto templates = common_chat_templates_init(nullptr, file.readAll().toStdString(), "", "<|im_end|>");
+        const auto file=iiFileProvider::native::File::read(iiFileProvider::fsio::path(std::string(IILOCALLLM_LLAMA_TEMPLATES) + '/' + filename));
+        auto templates = common_chat_templates_init(nullptr, file, "", "<|im_end|>");
         common_chat_templates_inputs input;
         input.messages = common_chat_msgs_parse_oaicompat(common_json::parse(R"([{"role":"user","content":"Read the note."}])"));
         input.tools = common_chat_tools_parse_oaicompat(common_json::parse(R"([{"type":"function","function":{"name":"Read","parameters":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":false}}}])"));
@@ -172,21 +171,21 @@ public:
 };
 int main(int argc, char** argv)
 {
-    QCoreApplication application(argc, argv);
+    
     iillm_ctest::CTestRunner runner;
     NativeGrammarTests tests;
     runner.run("requiredJsonToolPrefillStartsInsideTheCallEnvelope", [&] { tests.requiredJsonToolPrefillStartsInsideTheCallEnvelope(); });
-    for (const auto& filename : {QString("Qwen3.5-4B.jinja"), QString("Qwen-Qwen3-0.6B.jinja")}) {
+    for (const std::string filename : {"Qwen3.5-4B.jinja", "Qwen-Qwen3-0.6B.jinja"}) {
         for (const bool required : {false, true}) {
-            const auto name = "conditionalArguments:" + filename.toStdString() + (required ? "-required" : "-auto");
+            const auto name = "conditionalArguments:" + filename + (required ? "-required" : "-auto");
             runner.run(name, [&] { tests.conditionalArguments(filename, required); });
         }
     }
     runner.run("taggedRootAndLargeSignatures", [&] { tests.taggedRootAndLargeSignatures(); });
-    for (const auto& filename : {QString("Qwen-Qwen3-0.6B.jinja"), QString("Qwen-Qwen2.5-7B-Instruct.jinja")}) {
+    for (const std::string filename : {"Qwen-Qwen3-0.6B.jinja", "Qwen-Qwen2.5-7B-Instruct.jinja"}) {
         for (const bool required : {false, true}) {
             for (const bool parallel : {false, true}) {
-                const auto name = "singleCallLimit:" + filename.toStdString() + (required ? "-required" : "-auto") + (parallel ? "-parallel" : "-single");
+                const auto name = "singleCallLimit:" + filename + (required ? "-required" : "-auto") + (parallel ? "-parallel" : "-single");
                 runner.run(name, [&] { tests.singleCallLimit(filename, required, parallel); });
             }
         }

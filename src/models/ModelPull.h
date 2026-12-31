@@ -1,15 +1,18 @@
 #pragma once
+#include <string>
+#include <cstdint>
+
 #include "ModelManifest.h"
 namespace iiLocalLLM {
 struct PullProgress {
-    QString model;
-    QString file;
-    qint64 receivedBytes = 0;
-    qint64 totalBytes = 0;
+    std::string model;
+    std::string file;
+    std::int64_t receivedBytes = 0;
+    std::int64_t totalBytes = 0;
 };
 using PullCallback = std::function<void(const PullProgress&)>;
 struct ModelPullHandle {
-    QString requestId;
+    std::string requestId;
     CancellationToken cancellation;
     std::shared_future<ModelRecord> result;
     void cancel() const noexcept { cancellation.cancel(); }

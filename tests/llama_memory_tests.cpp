@@ -1,5 +1,5 @@
+#include <iiFileProviderNative.h>
 #include <iiLocalLLM.h>
-#include <QtCore/QCoreApplication>
 #include <llama.h>
 #include <gguf.h>
 #include <ggml-backend.h>
@@ -118,7 +118,7 @@ size_t nativeContextBytes(llama_model* model, ggml_type type, bool gpu)
 
 int main(int argc, char** argv)
 {
-    QCoreApplication application(argc, argv);
+    
     try {
         require(detail::useCpuRepack({}), "CPU repacking must retain its existing default");
         require(!detail::useCpuRepack({{"cpu_repack", false}}),
@@ -148,9 +148,9 @@ int main(int argc, char** argv)
             const std::string prefix="unaligned-model-container";
             iiFileProvider::native::File::create("embedded.package",prefix+bytes+"unrelated-projector");
             auto embedded=spec;
-            embedded.path=QStringLiteral("embedded.package");
-            embedded.options.insert(QStringLiteral("__iilocal_gguf_offset"),qint64(prefix.size()));
-            embedded.options.insert(QStringLiteral("__iilocal_gguf_size"),qint64(bytes.size()));
+            embedded.path=std::string("embedded.package");
+            embedded.options.set("__iilocal_gguf_offset",std::int64_t(prefix.size()));
+            embedded.options.set("__iilocal_gguf_size",std::int64_t(bytes.size()));
             embeddedFixture=embedded;
             require(f16->supportsModel(embedded),"The embedded GGUF range was not recognized");
             const auto estimate=f16->estimateMemory(embedded,1);
@@ -159,21 +159,21 @@ int main(int argc, char** argv)
             auto model=f16->load(embedded,{ComputeBackend::Cpu,{}},{});
             require(bool(model->createContext({})),"Embedded GGUF did not load from the source file");
             auto truncated=embedded;
-            truncated.options.insert(QStringLiteral("__iilocal_gguf_size"),qint64(bytes.size()-1));
+            truncated.options.set("__iilocal_gguf_size",std::int64_t(bytes.size()-1));
             bool rejected=false;
             try { (void)f16->load(truncated,{ComputeBackend::Cpu,{}},{}); }
             catch (const Error&) { rejected=true; }
             require(rejected,"A truncated embedded GGUF range was accepted");
             auto outside=embedded;
-            outside.options.insert(QStringLiteral("__iilocal_gguf_offset"),qint64(prefix.size()+bytes.size()+100));
+            outside.options.set("__iilocal_gguf_offset",std::int64_t(prefix.size()+bytes.size()+100));
             rejected=false;
             try { (void)f16->estimateMemory(outside,1); }
             catch (const Error&) { rejected=true; }
             require(rejected,"An out-of-file embedded GGUF range was accepted");
             const auto wrong=iiFileProvider::native::File::read("wrong-shape.gguf");
             iiFileProvider::native::File::create("wrong-shape.package",prefix+wrong);
-            auto malformed=embedded; malformed.path=QStringLiteral("wrong-shape.package");
-            malformed.options.insert(QStringLiteral("__iilocal_gguf_size"),qint64(wrong.size()));
+            auto malformed=embedded; malformed.path=std::string("wrong-shape.package");
+            malformed.options.set("__iilocal_gguf_size",std::int64_t(wrong.size()));
             rejected=false;
             try { (void)f16->load(malformed,{ComputeBackend::Cpu,{}},{}); }
             catch (const Error&) { rejected=true; }
@@ -203,9 +203,9 @@ int main(int argc, char** argv)
         }
         const auto layered=f16->estimateMemory({"layered", "layered-kv.gguf", 4096, {}, "gguf"},1);
         const auto invalid=f16->estimateMemory({"invalid", "invalid-layered-kv.gguf", 4096, {}, "gguf"},1);
-        require(layered.contextBytes == quint64(2) * 2 * (64 + 64) * 2 * 4096,
+        require(layered.contextBytes == std::uint64_t(2) * 2 * (64 + 64) * 2 * 4096,
                 "Layered KV heads must reserve the largest per-layer value");
-        require(invalid.contextBytes == quint64(2) * 4 * (64 + 64) * 2 * 4096,
+        require(invalid.contextBytes == std::uint64_t(2) * 4 * (64 + 64) * 2 * 4096,
                 "Invalid KV arrays must fall back to the attention-head upper bound");
         require(q4Estimate.contextBytes < q8Estimate.contextBytes && q8Estimate.contextBytes < f16Estimate.contextBytes,
                 "Runtime reservation did not use the selected KV format");
@@ -236,7 +236,7 @@ int main(int argc, char** argv)
             iiFileProvider::native::File::create("fixture/manifest.json",
                 R"({"id":"synthetic","architecture":"llama","format":"gguf","quantization":"none","context_length":4096,"capabilities":["text-generation","chat"]})");
             ServiceOptions serviceOptions;
-            serviceOptions.modelsDirectory = QStringLiteral("models");
+            serviceOptions.modelsDirectory = std::string("models");
             serviceOptions.maxCachedContexts = 1;
             serviceOptions.maxCachedContextTokens = 4096;
             serviceOptions.defaultContextTokens = 4096;
@@ -244,9 +244,9 @@ int main(int argc, char** argv)
             policy.runtime.maxGpuLayers = 0;
             policy.kvCache = LlamaKvCache::Q8_0;
             Service service(serviceOptions, {}, policy);
-            const auto installed = service.installModel(QStringLiteral("fixture")).get();
-            require(installed.uri == QStringLiteral("model://synthetic"), "Synthetic package installation failed");
-            const auto loaded = service.loadModel({QStringLiteral("model://synthetic"), 4096}).get();
+            const auto installed = service.installModel(std::string("fixture")).get();
+            require(installed.uri == "model://synthetic", "Synthetic package installation failed");
+            const auto loaded = service.loadModel({"model://synthetic", 4096}).get();
             require(loaded.memory.contextBytes == q8Estimate.contextBytes,
                     "Service reservation did not use host Q8 cache policy");
             require(loaded.execution.device.backend == ComputeBackend::Cpu,
@@ -258,10 +258,10 @@ int main(int argc, char** argv)
             require(bool(context), "Runtime failed to create synthetic context");
         }
         auto mappedOnly = spec;
-        mappedOnly.options.insert(QStringLiteral("cpu_repack"), false);
+        mappedOnly.options.set("cpu_repack", false);
         auto mappedModel = f16->load(mappedOnly, {ComputeBackend::Cpu, {}}, {});
         require(bool(mappedModel->createContext({})), "CPU model without repacking must create a context");
-        mappedOnly.options.insert(QStringLiteral("cpu_repack"), QStringLiteral("false"));
+        mappedOnly.options.set("cpu_repack", std::string("false"));
         bool invalidRuntimeOption = false;
         try { (void)f16->load(mappedOnly, {ComputeBackend::Cpu, {}}, {}); }
         catch (const Error& error) { invalidRuntimeOption = error.code() == ErrorCode::InvalidArgument; }

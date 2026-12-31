@@ -1,14 +1,18 @@
+#include <iiJson/Document.h>
+#include <FileOperations.h>
+#include <string>
+#include <cstdint>
+#include <regex>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include "Memory.h"
 #include "Runtime.h"
-#include <QtCore/QDirIterator>
-#include <QtCore/QFile>
-#include <QtCore/QFileInfo>
-#include <QtCore/QRegularExpression>
 #include <cmath>
 #include <limits>
-#ifdef Q_OS_MACOS
+#ifdef __APPLE__
 #include <mach/mach.h>
-#elif defined(Q_OS_WIN)
+#elif defined(_WIN32)
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -19,16 +23,16 @@
 #endif
 
 namespace iiLocalLLM {
-quint64 MemoryEstimate::totalBytes() const
+std::uint64_t MemoryEstimate::totalBytes() const
 {
-    constexpr auto max = std::numeric_limits<quint64>::max();
+    constexpr auto max = std::numeric_limits<std::uint64_t>::max();
     if (contextBytes > max - weightsBytes || overheadBytes > max - weightsBytes - contextBytes)
-        throw Error(ErrorCode::ResourceLimit, QStringLiteral("Model memory estimate overflows"));
+        throw Error(ErrorCode::ResourceLimit, std::string("Model memory estimate overflows"));
     return weightsBytes + contextBytes + overheadBytes;
 }
-std::optional<quint64> availableRamBytes()
+std::optional<std::uint64_t> availableRamBytes()
 {
-#ifdef Q_OS_MACOS
+#ifdef __APPLE__
     const auto host = mach_host_self();
     vm_size_t page = 0;
     vm_statistics64_data_t vm{};
@@ -38,57 +42,62 @@ std::optional<quint64> availableRamBytes()
     mach_port_deallocate(mach_task_self(), host);
     // speculative_count is already included in free_count. Do not count it twice.
     if (result == KERN_SUCCESS && pageResult == KERN_SUCCESS)
-        return (quint64(vm.free_count) + quint64(vm.inactive_count)) * page;
-#elif defined(Q_OS_WIN)
+        return (std::uint64_t(vm.free_count) + std::uint64_t(vm.inactive_count)) * page;
+#elif defined(_WIN32)
     MEMORYSTATUSEX memory{}; memory.dwLength = sizeof(memory);
     if (GlobalMemoryStatusEx(&memory)) return memory.ullAvailPhys;
-#elif defined(Q_OS_LINUX)
-    QFile file(QStringLiteral("/proc/meminfo"));
-    if (file.open(QIODevice::ReadOnly)) {
-        for (const auto& line : file.readAll().split('\n')) {
-            if (!line.startsWith("MemAvailable:")) continue;
-            const auto fields = line.simplified().split(' ');
-            bool ok = false;
-            const auto kb = fields.value(1).toULongLong(&ok);
-            if (ok && kb <= std::numeric_limits<quint64>::max() / 1024) return kb * 1024;
-        }
+#elif defined(__linux__)
+    std::ifstream input("/proc/meminfo");
+    for(std::string line;std::getline(input,line);) {
+        if(!line.starts_with("MemAvailable:"))continue;
+        std::istringstream field(line.substr(13));
+        std::uint64_t kb{};
+        if(field>>kb && kb<=std::numeric_limits<std::uint64_t>::max()/1024) return kb*1024;
     }
 #endif
     return std::nullopt;
 }
-qint64 parseKeepAlive(const QJsonValue& value)
+std::int64_t parseKeepAlive(const ii::json::Item& value)
 {
-    if (value.isUndefined()) return -1;
+    if (value.missing()) return -1;
     double ms = -1;
-    if (value.isDouble()) ms = value.toDouble() * 1000;
-    else if (value.isString()) {
-        static const QRegularExpression pattern(QStringLiteral("^([0-9]+(?:\\.[0-9]+)?)(ms|s|m|h)?$"));
-        const auto match = pattern.match(value.toString());
-        if (match.hasMatch()) {
-            const auto unit = match.captured(2);
-            ms = match.captured(1).toDouble() * (unit == "ms" ? 1 : unit == "m" ? 60000 : unit == "h" ? 3600000 : 1000);
+    if (value.is_number()) ms = value.number() * 1000;
+    else if (value.is_text()) {
+        static const std::regex pattern(std::string("^([0-9]+(?:\\.[0-9]+)?)(ms|s|m|h)?$"));
+        const auto source=value.text();
+        std::smatch m;
+        if(std::regex_match(source,m,pattern)){
+            const auto unit=m[2].str();
+            try { ms=std::stod(m[1].str())*(unit=="ms"?1:unit=="m"?60000:unit=="h"?3600000:1000); }
+            catch(const std::exception&) { ms=-1; }
         }
     }
     if (!std::isfinite(ms) || ms < 0 || ms > 7.0 * 86400000 || ms != std::floor(ms))
-        throw Error(ErrorCode::InvalidArgument, QStringLiteral("keep_alive must be 0..7 days in seconds or ms/s/m/h, with millisecond precision"));
-    return qint64(ms);
+        throw Error(ErrorCode::InvalidArgument, std::string("keep_alive must be 0..7 days in seconds or ms/s/m/h, with millisecond precision"));
+    return std::int64_t(ms);
 }
-QJsonObject memoryEstimateObject(const MemoryEstimate& e)
+ii::json::Object memoryEstimateObject(const MemoryEstimate& e)
 {
     return {{"estimated_bytes", double(e.totalBytes())}, {"weights_bytes", double(e.weightsBytes)},
         {"context_bytes", double(e.contextBytes)}, {"overhead_bytes", double(e.overheadBytes)}, {"basis", e.basis}};
 }
 MemoryEstimate Runtime::estimateMemory(const ModelSpec& spec, int contextSlots) const
 {
-    quint64 weights = 0;
-    const QFileInfo entry(spec.path);
-    if (entry.isFile()) weights = quint64(entry.size());
-    else if (entry.isDir()) {
-        QDirIterator files(spec.path, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
-        while (files.hasNext()) { files.next(); weights += quint64(files.fileInfo().size()); }
+    std::uint64_t weights = 0;
+    std::error_code ec;
+    const auto entry=iiFileProvider::fsio::path(spec.path);
+    if (std::filesystem::is_regular_file(entry,ec)) weights=std::filesystem::file_size(entry);
+    else if (std::filesystem::is_directory(entry,ec)) {
+        for (const auto& file:std::filesystem::recursive_directory_iterator(entry)) {
+            if(!std::filesystem::is_regular_file(file.symlink_status()))continue;
+            const auto size=file.file_size();
+            if(size>std::numeric_limits<std::uint64_t>::max()-weights)
+                throw Error(ErrorCode::ResourceLimit,"Model directory is too large");
+            weights+=size;
+        }
     }
     // Unknown architectures reserve 256 KiB per token per context. Adapters refine this using metadata.
-    return {weights, quint64(spec.contextTokens) * quint64(contextSlots) * 256 * 1024,
-        std::max(quint64(256 * 1024 * 1024), weights / 4), QStringLiteral("file sizes + conservative unknown-architecture context reserve")};
+    return {weights, std::uint64_t(spec.contextTokens) * std::uint64_t(contextSlots) * 256 * 1024,
+        std::max(std::uint64_t(256 * 1024 * 1024), weights / 4), "file sizes + conservative unknown-architecture context reserve"};
 }
 } // namespace iiLocalLLM

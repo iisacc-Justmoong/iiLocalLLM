@@ -1,26 +1,32 @@
+#include <iiJson/Document.h>
+#include <iiSDKCore/Core/Text/Encoding.h>
+#include <string_view>
+#include <vector>
+#include <map>
+#include <set>
+#include <cstdint>
+#include <regex>
+#include <limits>
+#include <memory>
+#include "CatalogBytes.h"
 #include "Parameters.h"
-#include <QtCore/QFile>
-#include <QtCore/QJsonDocument>
-#include <QtCore/QSet>
-#include <QtCore/QHash>
-#include <QtCore/QRegularExpression>
 #include <algorithm>
 #include <cmath>
 
 namespace iiLocalLLM {
 namespace {
-[[noreturn]] void fail(const QString& message) { throw Error(ErrorCode::InvalidArgument, message); }
-QStringList strings(const QJsonValue& value)
+[[noreturn]] void fail(const std::string& message) { throw Error(ErrorCode::InvalidArgument, message); }
+std::vector<std::string> strings(const ii::json::Item& value)
 {
-    QStringList result;
-    for (const auto& item : value.toArray()) result.append(item.toString());
+    std::vector<std::string> result;
+    for (const auto& item : value.array()) result.push_back(item.text());
     return result;
 }
-ParameterKind kind(const QJsonObject& schema)
+ParameterKind kind(const ii::json::Object& schema)
 {
     if (schema.contains("anyOf")) return ParameterKind::Union;
     if (schema.contains("enum")) return ParameterKind::Enumeration;
-    const auto type = schema.value("type").toString();
+    const auto type = schema.field("type").text();
     if (type == "boolean") return ParameterKind::Boolean;
     if (type == "integer") return ParameterKind::Integer;
     if (type == "number") return ParameterKind::Number;
@@ -31,7 +37,7 @@ ParameterKind kind(const QJsonObject& schema)
     if (type == "external") return ParameterKind::External;
     return ParameterKind::Opaque;
 }
-ParameterPhase phase(const QString& value)
+ParameterPhase phase(const std::string& value)
 {
     if (value == "loading") return ParameterPhase::Loading;
     if (value == "training") return ParameterPhase::Training;
@@ -39,43 +45,43 @@ ParameterPhase phase(const QString& value)
     if (value == "quantization") return ParameterPhase::Quantization;
     if (value == "serving") return ParameterPhase::Serving;
     if (value == "infrastructure") return ParameterPhase::Infrastructure;
-    if (value.isEmpty() || value == "generation") return ParameterPhase::Generation;
+    if (value.empty() || value == "generation") return ParameterPhase::Generation;
     fail("Unknown parameter phase: " + value);
 }
-QJsonValue redactValue(const ParameterCatalog& catalog, const QJsonObject& schema, QJsonValue value, int depth = 0)
+ii::json::Item redactValue(const ParameterCatalog& catalog, const ii::json::Object& schema, ii::json::Item value, int depth = 0)
 {
     if (depth > 32) return "[REDACTED]";
-    for (const auto& branch : schema.value("anyOf").toArray())
-        value = redactValue(catalog, branch.toObject(), value, depth + 1);
-    if (value.isObject()) {
-        auto object = value.toObject();
-        const auto reference = schema.value("ref").toString();
+    for (const auto& branch : schema.field("anyOf").array())
+        value = redactValue(catalog, branch.object(), value, depth + 1);
+    if (value.is_object()) {
+        auto object = value.object();
+        const auto reference = schema.field("ref").text();
         if (catalog.contains(reference)) for (const auto& field : catalog.group(reference).parameters) {
             if (!object.contains(field.name)) continue;
-            object.insert(field.name, field.sensitive ? QJsonValue("[REDACTED]")
-                : redactValue(catalog, field.schema, object.value(field.name), depth + 1));
+            object.set(field.name, field.sensitive ? ii::json::Item("[REDACTED]")
+                : redactValue(catalog, field.schema, object.field(field.name), depth + 1));
         }
-        const auto properties = schema.value("properties").toObject();
+        const auto properties = schema.field("properties").object();
         for (auto it = object.begin(); it != object.end(); ++it) {
-            const auto child = properties.value(it.key()).isObject() ? properties.value(it.key()).toObject()
-                : schema.value("additionalProperties").toObject();
-            if (!child.isEmpty()) it.value() = redactValue(catalog,child,it.value(),depth+1);
+            const auto child = properties.field(it->first).is_object() ? properties.field(it->first).object()
+                : schema.field("additionalProperties").object();
+            if (!child.empty()) it->second = redactValue(catalog,child,it->second,depth+1);
         }
         return object;
     }
-    if (value.isArray()) {
-        auto array = value.toArray();
-        const auto prefix = schema.value("prefixItems").toArray();
-        for (qsizetype i = 0; i < array.size(); ++i) {
-            const auto child = i < prefix.size() ? prefix[i].toObject() : schema.value("items").toObject();
-            if (!child.isEmpty()) array[i] = redactValue(catalog,child,array[i],depth+1);
+    if (value.is_array()) {
+        auto array = value.array();
+        const auto prefix = schema.field("prefixItems").array();
+        for (std::ptrdiff_t i = 0; i < array.size(); ++i) {
+            const auto child = i < prefix.size() ? prefix[i].object() : schema.field("items").object();
+            if (!child.empty()) array[i] = redactValue(catalog,child,array[i],depth+1);
         }
         return array;
     }
     return value;
 }
 }
-QString enumName(ParameterKind value)
+std::string enumName(ParameterKind value)
 {
     switch (value) {
     case ParameterKind::Boolean: return "boolean";
@@ -92,7 +98,7 @@ QString enumName(ParameterKind value)
     }
     return {};
 }
-QString enumName(ParameterPhase value)
+std::string enumName(ParameterPhase value)
 {
     switch (value) {
     case ParameterPhase::Generation: return "generation";
@@ -107,147 +113,146 @@ QString enumName(ParameterPhase value)
 }
 class ParameterCatalog::Impl {
 public:
-    QJsonObject document;
-    QMap<QString, ParameterGroupDefinition> groups;
+    ii::json::Object document;
+    std::map<std::string, ParameterGroupDefinition> groups;
     struct GroupIndex {
-        QHash<QString, qsizetype> fields;
-        QList<qsizetype> required;
+        std::map<std::string, std::ptrdiff_t> fields;
+        std::vector<std::ptrdiff_t> required;
     };
-    QHash<QString, GroupIndex> indexes;
-    QHash<QString, QRegularExpression> patterns;
-    void checkSchema(const QJsonObject& schema, int depth = 0)
+    std::map<std::string, GroupIndex> indexes;
+    std::map<std::string, std::regex> patterns;
+    void checkSchema(const ii::json::Object& schema, int depth = 0)
     {
         if (depth > 32) fail("Parameter schema exceeds nesting limit");
-        static const QSet<QString> keys = {"type", "enum", "anyOf", "nullable", "ref", "items", "prefixItems",
+        static const std::set<std::string> keys = {"type", "enum", "anyOf", "nullable", "ref", "items", "prefixItems",
             "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "minItems", "maxItems",
             "minLength", "maxLength", "additionalProperties", "properties", "required", "pattern"};
         for (auto it = schema.begin(); it != schema.end(); ++it) {
-            if (!keys.contains(it.key())) fail("Unsupported parameter schema keyword: " + it.key());
-            if (it.key() == "type" && !QStringList{"boolean", "integer", "number", "string", "array", "object", "null", "opaque", "external"}.contains(it.value().toString()))
+            if (!keys.contains(it->first)) fail("Unsupported parameter schema keyword: " + it->first);
+            if (it->first == "type" && !std::set<std::string>{"boolean", "integer", "number", "string", "array", "object", "null", "opaque", "external"}.contains(it->second.text()))
                 fail("Unknown parameter schema type");
-            if (it.key() == "ref" && (!it.value().isString() || !groups.contains(it.value().toString()))) fail("Unknown parameter schema reference");
-            if (it.key() == "nullable" && !it.value().isBool()) fail("nullable must be boolean");
-            if (it.key() == "enum" && (!it.value().isArray() || it.value().toArray().isEmpty())) fail("enum must contain choices");
-            if (it.key() == "anyOf" || it.key() == "prefixItems") {
-                if (!it.value().isArray() || (it.key() == "anyOf" && it.value().toArray().isEmpty())) fail("Invalid schema alternatives");
-                for (const auto& child : it.value().toArray()) {
-                    if (!child.isObject()) fail("Schema alternatives must be objects");
-                    checkSchema(child.toObject(), depth + 1);
+            if (it->first == "ref" && (!it->second.is_text() || !groups.contains(it->second.text()))) fail("Unknown parameter schema reference");
+            if (it->first == "nullable" && !it->second.is_boolean()) fail("nullable must be boolean");
+            if (it->first == "enum" && (!it->second.is_array() || it->second.array().empty())) fail("enum must contain choices");
+            if (it->first == "anyOf" || it->first == "prefixItems") {
+                if (!it->second.is_array() || (it->first == "anyOf" && it->second.array().empty())) fail("Invalid schema alternatives");
+                for (const auto& child : it->second.array()) {
+                    if (!child.is_object()) fail("Schema alternatives must be objects");
+                    checkSchema(child.object(), depth + 1);
                 }
             }
-            if (it.key() == "items" || it.key() == "additionalProperties") {
-                if (it.value().isObject()) checkSchema(it.value().toObject(), depth + 1);
-                else if (it.key() != "additionalProperties" || !it.value().isBool()) fail("Invalid item schema");
+            if (it->first == "items" || it->first == "additionalProperties") {
+                if (it->second.is_object()) checkSchema(it->second.object(), depth + 1);
+                else if (it->first != "additionalProperties" || !it->second.is_boolean()) fail("Invalid item schema");
             }
-            if (it.key() == "properties") {
-                if (!it.value().isObject()) fail("properties must be an object");
-                const auto properties = it.value().toObject();
-                for (const auto& child : properties) {
-                    if (!child.isObject()) fail("Property schema must be an object");
-                    checkSchema(child.toObject(), depth + 1);
+            if (it->first == "properties") {
+                if (!it->second.is_object()) fail("properties must be an object");
+                const auto properties = it->second.object();
+                for (const auto& [_,child] : properties) {
+                    if (!child.is_object()) fail("Property schema must be an object");
+                    checkSchema(child.object(), depth + 1);
                 }
             }
-            if (it.key() == "required") {
-                if (!it.value().isArray()) fail("required must be an array");
-                for (const auto& field : it.value().toArray()) if (!field.isString()) fail("required entries must be field names");
+            if (it->first == "required") {
+                if (!it->second.is_array()) fail("required must be an array");
+                for (const auto& field : it->second.array()) if (!field.is_text()) fail("required entries must be field names");
             }
-            if (it.key() == "pattern") {
-                if (!it.value().isString()) fail("Invalid string pattern");
-                const auto pattern = it.value().toString();
+            if (it->first == "pattern") {
+                if (!it->second.is_text()) fail("Invalid string pattern");
+                const auto pattern = it->second.text();
                 if (!patterns.contains(pattern)) {
-                    QRegularExpression expression(pattern);
-                    if (!expression.isValid()) fail("Invalid string pattern");
-                    expression.optimize();
-                    patterns.insert(pattern, expression);
+                    try {patterns.emplace(pattern, std::regex(pattern,std::regex::ECMAScript | std::regex::optimize));}
+                    catch(const std::regex_error&) {fail("Invalid string pattern");}
                 }
             }
-            if (it.key().startsWith("min") || it.key().startsWith("max") || it.key().startsWith("exclusive")) {
-                if (!it.value().isDouble() || !std::isfinite(it.value().toDouble())) fail("Schema bounds must be finite numbers");
-                if ((it.key().endsWith("Length") || it.key().endsWith("Items"))
-                    && (it.value().toDouble() < 0 || std::trunc(it.value().toDouble()) != it.value().toDouble())) fail("Invalid size bound");
+            if (it->first.starts_with("min") || it->first.starts_with("max") || it->first.starts_with("exclusive")) {
+                if (!it->second.is_number() || !std::isfinite(it->second.number())) fail("Schema bounds must be finite numbers");
+                if ((it->first.ends_with("Length") || it->first.ends_with("Items"))
+                    && (it->second.number() < 0 || std::trunc(it->second.number()) != it->second.number())) fail("Invalid size bound");
             }
         }
     }
-    bool accepts(const QJsonObject& schema, const QJsonValue& value, int depth = 0) const
+    bool accepts(const ii::json::Object& schema, const ii::json::Item& value, int depth = 0) const
     {
-        if (depth > 32 || value.isUndefined()) return false;
-        if (value.isNull() && schema.value("nullable").toBool()) return true;
+        if (depth > 32 || value.missing()) return false;
+        if (value.null() && schema.field("nullable").flag()) return true;
         if (schema.contains("anyOf")) {
             bool matched = false;
-            for (const auto& branch : schema.value("anyOf").toArray()) {
-                if (accepts(branch.toObject(), value, depth + 1)) { matched = true; break; }
+            for (const auto& branch : schema.field("anyOf").array()) {
+                if (accepts(branch.object(), value, depth + 1)) { matched = true; break; }
             }
             if (!matched) return false;
         }
-        if (schema.contains("enum") && !schema.value("enum").toArray().contains(value)) return false;
-        const auto type = schema.value("type").toString();
+        if (schema.contains("enum") && !std::ranges::contains(schema.field("enum").array(), value)) return false;
+        const auto type = schema.field("type").text();
         if (type == "external") return false;
-        if (type == "null") return value.isNull();
-        if (type == "boolean" && !value.isBool()) return false;
-        if (type == "string" && !value.isString()) return false;
+        if (type == "null") return value.null();
+        if (type == "boolean" && !value.is_boolean()) return false;
+        if (type == "string" && !value.is_text()) return false;
         if (type == "integer" || type == "number") {
-            if (!value.isDouble() || !std::isfinite(value.toDouble())) return false;
-            if (type == "integer" && QJsonValue(value.toInteger()) != value) return false;
+            if (!value.is_number() || !std::isfinite(value.number())) return false;
+            if(type=="integer" && (std::trunc(value.number())!=value.number() ||
+                value.number() < -0x1p63 || value.number() >= 0x1p63)) return false;
         }
-        if (value.isDouble()) {
-            const auto number = value.toDouble();
+        if (value.is_number()) {
+            const auto number = value.number();
             for (const auto* key : {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"}) {
                 if (!schema.contains(key)) continue;
-                const auto bound = schema.value(key).toDouble();
-                if ((QLatin1String(key) == "minimum" && number < bound)
-                    || (QLatin1String(key) == "maximum" && number > bound)
-                    || (QLatin1String(key) == "exclusiveMinimum" && number <= bound)
-                    || (QLatin1String(key) == "exclusiveMaximum" && number >= bound)) return false;
+                const auto bound = schema.field(key).number();
+                if ((std::string_view(key) == "minimum" && number < bound)
+                    || (std::string_view(key) == "maximum" && number > bound)
+                    || (std::string_view(key) == "exclusiveMinimum" && number <= bound)
+                    || (std::string_view(key) == "exclusiveMaximum" && number >= bound)) return false;
             }
         }
-        if (type == "array" && !value.isArray()) return false;
-        if (value.isArray()) {
-            const auto array = value.toArray();
-            if (schema.contains("minItems") && array.size() < schema.value("minItems").toInt()) return false;
-            if (schema.contains("maxItems") && array.size() > schema.value("maxItems").toInt()) return false;
-            if (schema.value("items").isObject()) for (const auto& item : array)
-                if (!accepts(schema.value("items").toObject(), item, depth + 1)) return false;
-            if (schema.value("prefixItems").isArray()) {
-                const auto items = schema.value("prefixItems").toArray();
+        if (type == "array" && !value.is_array()) return false;
+        if (value.is_array()) {
+            const auto array = value.array();
+            if (schema.contains("minItems") && array.size() < schema.field("minItems").int32()) return false;
+            if (schema.contains("maxItems") && array.size() > schema.field("maxItems").int32()) return false;
+            if (schema.field("items").is_object()) for (const auto& item : array)
+                if (!accepts(schema.field("items").object(), item, depth + 1)) return false;
+            if (schema.field("prefixItems").is_array()) {
+                const auto items = schema.field("prefixItems").array();
                 if (items.size() != array.size()) return false;
-                for (qsizetype n = 0; n < items.size(); ++n)
-                    if (!accepts(items[n].toObject(), array[n], depth + 1)) return false;
+                for (std::ptrdiff_t n = 0; n < items.size(); ++n)
+                    if (!accepts(items[n].object(), array[n], depth + 1)) return false;
             }
         }
         if (type == "object" || schema.contains("ref")) {
-            if (!value.isObject()) return false;
+            if (!value.is_object()) return false;
         }
-        if (value.isObject()) {
-            const auto object = value.toObject();
-            const auto properties = schema.value("properties").toObject();
-            for (const auto& name : schema.value("required").toArray()) if (!object.contains(name.toString())) return false;
+        if (value.is_object()) {
+            const auto object = value.object();
+            const auto properties = schema.field("properties").object();
+            for (const auto& name : schema.field("required").array()) if (!object.contains(name.text())) return false;
             for (auto it = object.begin(); it != object.end(); ++it) {
-                if (properties.contains(it.key())) {
-                    if (!accepts(properties.value(it.key()).toObject(), it.value(), depth + 1)) return false;
-                } else if (schema.value("additionalProperties").isObject()) {
-                    if (!accepts(schema.value("additionalProperties").toObject(), it.value(), depth + 1)) return false;
-                } else if (schema.value("additionalProperties") == false) return false;
+                if (properties.contains(it->first)) {
+                    if (!accepts(properties.field(it->first).object(), it->second, depth + 1)) return false;
+                } else if (schema.field("additionalProperties").is_object()) {
+                    if (!accepts(schema.field("additionalProperties").object(), it->second, depth + 1)) return false;
+                } else if (schema.field("additionalProperties") == false) return false;
             }
-            const auto reference = schema.value("ref").toString();
-            const auto group = groups.constFind(reference);
+            const auto reference = schema.field("ref").text();
+            const auto group = groups.find(reference);
             if (group != groups.cend()) {
-                const auto& fields = group->parameters;
-                const auto& index = indexes.constFind(reference).value();
+                const auto& fields = group->second.parameters;
+                const auto& index = indexes.find(reference)->second;
                 for (auto position : index.required)
                     if (!object.contains(fields[position].name)) return false;
                 for (auto it = object.begin(); it != object.end(); ++it) {
-                    const auto position = index.fields.constFind(it.key());
+                    const auto position = index.fields.find(it->first);
                     if (position == index.fields.cend()) return false;
-                    const auto& field = fields[position.value()];
-                    if (field.readOnly || !accepts(field.schema, it.value(), depth + 1)) return false;
+                    const auto& field = fields[position->second];
+                    if (field.readOnly || !accepts(field.schema, it->second, depth + 1)) return false;
                 }
             }
         }
-        if (value.isString()) {
-            const auto length = value.toString().size();
-            if (schema.contains("minLength") && length < schema.value("minLength").toInt()) return false;
-            if (schema.contains("maxLength") && length > schema.value("maxLength").toInt()) return false;
-            if (schema.contains("pattern") && !patterns.constFind(schema.value("pattern").toString()).value().match(value.toString()).hasMatch()) return false;
+        if (value.is_text()) {
+            const auto length = ii::core::utf16_units(value.text());
+            if (schema.contains("minLength") && length < schema.field("minLength").int32()) return false;
+            if (schema.contains("maxLength") && length > schema.field("maxLength").int32()) return false;
+            if (schema.contains("pattern") && !std::regex_search(value.text(), patterns.at(schema.field("pattern").text()))) return false;
         }
         // Opaque backend values are retained as JSON, never interpreted as executable code.
         return true;
@@ -257,221 +262,234 @@ ParameterCatalog::ParameterCatalog(std::shared_ptr<const Impl> impl) : d(std::mo
 ParameterCatalog ParameterCatalog::builtin()
 {
     static const auto catalog = [] {
-        QFile input(":/iiLocalLLM/parameters.json");
-        if (!input.open(QIODevice::ReadOnly)) throw Error(ErrorCode::StorageFailure, input.errorString());
-        QJsonParseError error;
-        const auto json = QJsonDocument::fromJson(input.readAll(), &error);
-        if (error.error != QJsonParseError::NoError || !json.isObject()) fail("Invalid built-in parameter catalog");
+        ii::json::Limits limits;
+        limits.input_bytes=32*1024*1024;
+        limits.items=2'000'000;
+        const auto parsed=ii::json::read_document(detail::parameterBytes(),limits);
+        if(!parsed || !parsed->is_object()) fail("Invalid built-in parameter catalog");
+        const auto& json=*parsed;
         return fromJson(json.object());
     }();
     return catalog;
 }
-ParameterCatalog ParameterCatalog::fromJson(const QJsonObject& document)
+ParameterCatalog ParameterCatalog::fromJson(const ii::json::Object& document)
 {
-    if (document.value("schema_version") != 1 || !document.value("groups").isArray()) fail("Parameter catalog requires schema_version=1 and groups");
+    if (document.field("schema_version") != 1 || !document.field("groups").is_array()) fail("Parameter catalog requires schema_version=1 and groups");
     auto data = std::make_shared<Impl>(); data->document = document;
-    for (const auto& item : document.value("groups").toArray()) {
-        if (!item.isObject()) fail("Parameter group must be an object");
-        const auto group = item.toObject();
+    for (const auto& item : document.field("groups").array()) {
+        if (!item.is_object()) fail("Parameter group must be an object");
+        const auto group = item.object();
         ParameterGroupDefinition result;
-        result.id = group.value("id").toString(); result.description = group.value("description").toString();
-        result.bases = strings(group.value("bases")); result.phase = phase(group.value("phase").toString());
-        if (result.id.isEmpty() || data->groups.contains(result.id) || !group.value("parameters").isArray()) fail("Invalid or duplicate parameter group");
-        QSet<QString> names;
-        for (const auto& field : group.value("parameters").toArray()) {
-            if (!field.isObject() || !field.toObject().value("schema").isObject()) fail("Parameter definition requires a schema object");
-            const auto object = field.toObject(); ParameterDefinition p;
-            p.name = object.value("name").toString(); p.nativeType = object.value("native_type").toString();
-            p.description = object.value("description").toString(); p.schema = object.value("schema").toObject(); p.kind = kind(p.schema);
-            p.phase = result.phase; p.hasDefault = object.contains("default"); p.defaultValue = object.value("default");
-            p.defaultExpression = object.value("default_expression").toString(); p.required = object.value("required").toBool();
-            p.readOnly = object.value("read_only").toBool(); p.sensitive = object.value("sensitive").toBool();
-            p.nativeBindings = strings(object.value("native_bindings")); p.bindingNote = object.value("binding_note").toString();
-            p.bindingKey = object.value("binding_key").toString();
-            const auto source = object.value("source").toObject();
-            p.source = {source.value("provider").toString(), source.value("revision").toString(), source.value("path").toString(),
-                        source.value("url").toString(), source.value("sha256").toString(), source.value("line").toInt()};
-            if (p.name.isEmpty() || names.contains(p.name) || p.nativeType.isEmpty() || p.description.isEmpty()) fail("Invalid parameter definition in " + result.id);
-            names.insert(p.name); result.parameters.append(p);
+        result.id = group.field("id").text(); result.description = group.field("description").text();
+        result.bases = strings(group.field("bases")); result.phase = phase(group.field("phase").text());
+        if (result.id.empty() || data->groups.contains(result.id) || !group.field("parameters").is_array()) fail("Invalid or duplicate parameter group");
+        std::set<std::string> names;
+        for (const auto& field : group.field("parameters").array()) {
+            if (!field.is_object() || !field.object().field("schema").is_object()) fail("Parameter definition requires a schema object");
+            const auto object = field.object(); ParameterDefinition p;
+            p.name = object.field("name").text(); p.nativeType = object.field("native_type").text();
+            p.description = object.field("description").text(); p.schema = object.field("schema").object(); p.kind = kind(p.schema);
+            p.phase = result.phase; p.hasDefault = object.contains("default"); p.defaultValue = object.field("default");
+            p.defaultExpression = object.field("default_expression").text(); p.required = object.field("required").flag();
+            p.readOnly = object.field("read_only").flag(); p.sensitive = object.field("sensitive").flag();
+            p.nativeBindings = strings(object.field("native_bindings")); p.bindingNote = object.field("binding_note").text();
+            p.bindingKey = object.field("binding_key").text();
+            const auto source = object.field("source").object();
+            p.source = {source.field("provider").text(), source.field("revision").text(), source.field("path").text(),
+                        source.field("url").text(), source.field("sha256").text(), source.field("line").int32()};
+            if (p.name.empty() || names.contains(p.name) || p.nativeType.empty() || p.description.empty()) fail("Invalid parameter definition in " + result.id);
+            names.insert(p.name); result.parameters.push_back(p);
         }
-        data->groups.insert(result.id, result);
+        data->groups.insert_or_assign(result.id, result);
         Impl::GroupIndex index;
-        index.fields.reserve(result.parameters.size());
-        for (qsizetype i = 0; i < result.parameters.size(); ++i) {
+        for (std::ptrdiff_t i = 0; i < result.parameters.size(); ++i) {
             const auto& field = result.parameters[i];
-            index.fields.insert(field.name, i);
-            if (field.required && !field.hasDefault && !field.readOnly) index.required.append(i);
+            index.fields.insert_or_assign(field.name, i);
+            if (field.required && !field.hasDefault && !field.readOnly) index.required.push_back(i);
         }
-        data->indexes.insert(result.id, std::move(index));
+        data->indexes.insert_or_assign(result.id, std::move(index));
     }
-    for (const auto& group : data->groups)
+    for (const auto& [_,group] : data->groups)
         for (const auto& field : group.parameters) data->checkSchema(field.schema);
     return ParameterCatalog(data);
 }
-QStringList ParameterCatalog::groups() const { return d->groups.keys(); }
-bool ParameterCatalog::contains(const QString& group) const { return d->groups.contains(group); }
-ParameterGroupDefinition ParameterCatalog::group(const QString& id) const
-{
-    const auto found = d->groups.constFind(id);
-    if (found == d->groups.cend()) fail("Unknown parameter group: " + id);
-    return found.value();
+std::vector<std::string> ParameterCatalog::groups() const {
+    std::vector<std::string> keys;
+    for (const auto& [name,_]:d->groups) keys.push_back(name);
+    return keys;
 }
-ParameterDefinition ParameterCatalog::parameter(const QString& id, const QString& name) const
+bool ParameterCatalog::contains(const std::string& group) const { return d->groups.contains(group); }
+ParameterGroupDefinition ParameterCatalog::group(const std::string& id) const
 {
-    const auto found = d->groups.constFind(id);
+    const auto found = d->groups.find(id);
     if (found == d->groups.cend()) fail("Unknown parameter group: " + id);
-    const auto& index = d->indexes.constFind(id).value().fields;
-    const auto position = index.constFind(name);
-    if (position != index.cend()) return found->parameters[position.value()];
+    return found->second;
+}
+ParameterDefinition ParameterCatalog::parameter(const std::string& id, const std::string& name) const
+{
+    const auto found = d->groups.find(id);
+    if (found == d->groups.cend()) fail("Unknown parameter group: " + id);
+    const auto& index = d->indexes.find(id)->second.fields;
+    const auto position = index.find(name);
+    if (position != index.cend()) return found->second.parameters[position->second];
     fail("Unknown parameter: " + id + "." + name);
 }
-QJsonObject ParameterCatalog::toJson() const { return d->document; }
-QList<ParameterIssue> ParameterCatalog::validateValue(const QString& group, const QString& name, const QJsonValue& value) const
+ii::json::Object ParameterCatalog::toJson() const { return d->document; }
+std::vector<ParameterIssue> ParameterCatalog::validateValue(const std::string& group, const std::string& name, const ii::json::Item& value) const
 {
     const auto field = parameter(group, name);
     if (field.readOnly) return {{group + "." + name, "Parameter is derived/read-only"}};
     if (!d->accepts(field.schema, value)) return {{group + "." + name, "Expected " + field.nativeType + " satisfying "
-        + QString::fromUtf8(QJsonDocument(field.schema).toJson(QJsonDocument::Compact))}};
+        + std::string(ii::json::serialize(field.schema))}};
     return {};
 }
-ParameterObject::ParameterObject(QString group, ParameterCatalog catalog) : group_(std::move(group)), catalog_(std::move(catalog))
+ParameterObject::ParameterObject(std::string group, ParameterCatalog catalog) : group_(std::move(group)), catalog_(std::move(catalog))
 { (void)catalog_.group(group_); }
 ParameterGroupDefinition ParameterObject::definition() const { return catalog_.group(group_); }
-ParameterDefinition ParameterObject::definition(const QString& name) const { return catalog_.parameter(group_, name); }
-bool ParameterObject::isSet(const QString& field) const { (void)definition(field); return values_.contains(field); }
-QJsonValue ParameterObject::value(const QString& field) const
+ParameterDefinition ParameterObject::definition(const std::string& name) const { return catalog_.parameter(group_, name); }
+bool ParameterObject::isSet(const std::string& field) const { (void)definition(field); return values_.contains(field); }
+ii::json::Item ParameterObject::value(const std::string& field) const
 {
     const auto p = definition(field);
-    return values_.contains(field) ? values_.value(field) : p.defaultValue;
+    return values_.contains(field) ? values_.field(field) : p.defaultValue;
 }
-void ParameterObject::set(const QString& field, const QJsonValue& value)
+void ParameterObject::set(const std::string& field, const ii::json::Item& value)
 {
     const auto issues = catalog_.validateValue(group_, field, value);
-    if (!issues.isEmpty()) fail(issues.first().path + ": " + issues.first().message);
-    values_.insert(field, value);
+    if (!issues.empty()) fail(issues.front().path + ": " + issues.front().message);
+    values_.set(field, value);
 }
-void ParameterObject::setNumber(const QString& field, double value)
+void ParameterObject::setNumber(const std::string& field, double value)
 {
     if (!std::isfinite(value)) fail(group_ + "." + field + ": Number must be finite");
-    set(field, QJsonValue(value));
+    set(field, ii::json::Item(value));
 }
-void ParameterObject::unset(const QString& field) { (void)definition(field); values_.remove(field); }
-QList<ParameterIssue> ParameterObject::validate(bool required) const
+void ParameterObject::unset(const std::string& field) { (void)definition(field); values_.erase(field); }
+std::vector<ParameterIssue> ParameterObject::validate(bool required) const
 {
-    QList<ParameterIssue> issues;
+    std::vector<ParameterIssue> issues;
     for (const auto& field : definition().parameters) {
-        if (values_.contains(field.name)) issues.append(catalog_.validateValue(group_, field.name, values_.value(field.name)));
-        else if (required && field.required && !field.hasDefault) issues.append({group_ + "." + field.name, "Required parameter is unset"});
+        if (values_.contains(field.name)) {
+            auto found=catalog_.validateValue(group_, field.name, values_.field(field.name));
+            issues.insert(issues.end(),found.begin(),found.end());
+        }
+        else if (required && field.required && !field.hasDefault) issues.push_back({group_ + "." + field.name, "Required parameter is unset"});
     }
-    if (group_.startsWith("transformers.") || group_.startsWith("trl.")) {
-    if (values_.value("fp16").toBool() && values_.value("bf16").toBool())
-        issues.append({group_, "fp16 and bf16 are mutually exclusive"});
+    if (group_.starts_with("transformers.") || group_.starts_with("trl.")) {
+    if (values_.field("fp16").flag() && values_.field("bf16").flag())
+        issues.push_back({group_, "fp16 and bf16 are mutually exclusive"});
     }
     return issues;
 }
-QJsonObject ParameterObject::toNativeJson(bool defaults, bool redact) const
+ii::json::Object ParameterObject::toNativeJson(bool defaults, bool redact) const
 {
     const auto issues = validate();
-    if (!issues.isEmpty()) fail(issues.first().path + ": " + issues.first().message);
-    QJsonObject object = values_;
+    if (!issues.empty()) fail(issues.front().path + ": " + issues.front().message);
+    ii::json::Object object = values_;
     for (const auto& field : definition().parameters) {
-        if (defaults && field.hasDefault && !field.readOnly && !object.contains(field.name)) object.insert(field.name, field.defaultValue);
-        if (redact && object.contains(field.name)) object.insert(field.name, field.sensitive ? QJsonValue("[REDACTED]")
-            : redactValue(catalog_,field.schema,object.value(field.name)));
+        if (defaults && field.hasDefault && !field.readOnly && !object.contains(field.name)) object.set(field.name, field.defaultValue);
+        if (redact && object.contains(field.name)) object.set(field.name, field.sensitive ? ii::json::Item("[REDACTED]")
+            : redactValue(catalog_,field.schema,object.field(field.name)));
     }
     return object;
 }
-ParameterObject ParameterObject::fromNativeJson(const QString& group, const QJsonObject& values, ParameterCatalog catalog)
+ParameterObject ParameterObject::fromNativeJson(const std::string& group, const ii::json::Object& values, ParameterCatalog catalog)
 {
     ParameterObject object(group, std::move(catalog));
-    for (auto it = values.begin(); it != values.end(); ++it) object.set(it.key(), it.value());
+    for (auto it = values.begin(); it != values.end(); ++it) object.set(it->first, it->second);
     const auto issues = object.validate();
-    if (!issues.isEmpty()) fail(issues.first().message);
+    if (!issues.empty()) fail(issues.front().message);
     return object;
 }
-void ParameterObject::requireNativeBinding(const QString& runtime) const
+void ParameterObject::requireNativeBinding(const std::string& runtime) const
 {
     const auto issues = validate();
-    if (!issues.isEmpty()) fail(issues.first().path + ": " + issues.first().message);
+    if (!issues.empty()) fail(issues.front().path + ": " + issues.front().message);
     for (auto it = values_.begin(); it != values_.end(); ++it)
-        if (!definition(it.key()).nativeBindings.contains(runtime))
-            throw Error(ErrorCode::RuntimeUnavailable, group_ + "." + it.key() + " has no execution binding for " + runtime);
+        if (!std::ranges::contains(definition(it->first).nativeBindings, runtime))
+            throw Error(ErrorCode::RuntimeUnavailable, group_ + "." + it->first + " has no execution binding for " + runtime);
 }
 ControlParameters::ControlParameters(ParameterCatalog catalog) : catalog_(std::move(catalog)) {}
 void ControlParameters::set(const ParameterObject& object)
 {
-    objects_.insert(object.group(), ParameterObject::fromNativeJson(object.group(), object.toNativeJson(), catalog_));
+    objects_.insert_or_assign(object.group(), ParameterObject::fromNativeJson(object.group(), object.toNativeJson(), catalog_));
 }
-bool ControlParameters::contains(const QString& group) const { return objects_.contains(group); }
-ParameterObject ControlParameters::object(const QString& group) const
+bool ControlParameters::contains(const std::string& group) const { return objects_.contains(group); }
+ParameterObject ControlParameters::object(const std::string& group) const
 {
-    const auto found = objects_.constFind(group);
-    return found == objects_.cend() ? ParameterObject(group, catalog_) : found.value();
+    const auto found = objects_.find(group);
+    return found == objects_.cend() ? ParameterObject(group, catalog_) : found->second;
 }
-QStringList ControlParameters::groups() const { return objects_.keys(); }
-QJsonObject ControlParameters::toJson(bool defaults, bool redact) const
+std::vector<std::string> ControlParameters::groups() const {
+    std::vector<std::string> keys;
+    for (const auto& [name,_]:objects_) keys.push_back(name);
+    return keys;
+}
+ii::json::Object ControlParameters::toJson(bool defaults, bool redact) const
 {
-    QJsonObject objects;
-    for (auto it = objects_.begin(); it != objects_.end(); ++it) objects.insert(it.key(), it.value().toNativeJson(defaults, redact));
+    ii::json::Object objects;
+    for (auto it = objects_.begin(); it != objects_.end(); ++it) objects.set(it->first, it->second.toNativeJson(defaults, redact));
     return {{"schema_version", 1}, {"objects", objects}};
 }
-ControlParameters ControlParameters::fromJson(const QJsonObject& document, ParameterCatalog catalog)
+ControlParameters ControlParameters::fromJson(const ii::json::Object& document, ParameterCatalog catalog)
 {
-    if (document.value("schema_version") != 1 || !document.value("objects").isObject()) fail("Control parameters require schema_version=1 and objects");
+    if (document.field("schema_version") != 1 || !document.field("objects").is_object()) fail("Control parameters require schema_version=1 and objects");
     for (auto it = document.begin(); it != document.end(); ++it)
-        if (it.key() != "schema_version" && it.key() != "objects") fail("Unknown control document field: " + it.key());
+        if (it->first != "schema_version" && it->first != "objects") fail("Unknown control document field: " + it->first);
     ControlParameters result(catalog);
-    const auto objects = document.value("objects").toObject();
+    const auto objects = document.field("objects").object();
     for (auto it = objects.begin(); it != objects.end(); ++it) {
-        if (!it.value().isObject()) fail("Control parameter groups must be objects");
-        result.set(ParameterObject::fromNativeJson(it.key(), it.value().toObject(), catalog));
+        if (!it->second.is_object()) fail("Control parameter groups must be objects");
+        result.set(ParameterObject::fromNativeJson(it->first, it->second.object(), catalog));
     }
     return result;
 }
-QJsonObject generationOptionsToJson(const GenerationOptions& o)
+ii::json::Object generationOptionsToJson(const GenerationOptions& o)
 {
     return {{"max_tokens",o.maxTokens},{"temperature",o.temperature},{"top_p",o.topP},{"top_k",o.topK},
-        {"seed",qint64(o.seed)},{"stop",QJsonArray::fromStringList(o.stop)},{"min_p",o.minP},
+        {"seed",std::int64_t(o.seed)},{"stop",ii::json::string_array(o.stop)},{"min_p",o.minP},
         {"typical_p",o.typicalP},{"min_keep",o.minKeep},{"repetition_penalty",o.repetitionPenalty},
         {"repetition_context_size",o.repetitionContextSize},{"presence_penalty",o.presencePenalty},
         {"frequency_penalty",o.frequencyPenalty},{"xtc_probability",o.xtcProbability},
         {"xtc_threshold",o.xtcThreshold},{"logit_bias",o.logitBias}};
 }
-GenerationOptions generationOptionsFromJson(const QJsonObject& values)
+GenerationOptions generationOptionsFromJson(const ii::json::Object& values)
 {
     const auto p = ParameterObject::fromNativeJson("iiLocalLLM.GenerationOptions",values);
     GenerationOptions o;
-    o.maxTokens = p.value("max_tokens").toInt(); o.temperature = p.value("temperature").toDouble();
-    o.topP = p.value("top_p").toDouble(); o.topK = p.value("top_k").toInt(); o.seed = quint32(p.value("seed").toInteger());
-    o.stop = strings(p.value("stop")); o.minP = p.value("min_p").toDouble(); o.typicalP = p.value("typical_p").toDouble();
-    o.minKeep = p.value("min_keep").toInt(); o.repetitionPenalty = p.value("repetition_penalty").toDouble();
-    o.repetitionContextSize = p.value("repetition_context_size").toInt(); o.presencePenalty = p.value("presence_penalty").toDouble();
-    o.frequencyPenalty = p.value("frequency_penalty").toDouble(); o.xtcProbability = p.value("xtc_probability").toDouble();
-    o.xtcThreshold = p.value("xtc_threshold").toDouble(); o.logitBias = p.value("logit_bias").toObject();
+    o.maxTokens = p.value("max_tokens").int32(); o.temperature = p.value("temperature").number();
+    o.topP = p.value("top_p").number(); o.topK = p.value("top_k").int32(); o.seed = std::uint32_t(p.value("seed").integer());
+    o.stop = strings(p.value("stop")); o.minP = p.value("min_p").number(); o.typicalP = p.value("typical_p").number();
+    o.minKeep = p.value("min_keep").int32(); o.repetitionPenalty = p.value("repetition_penalty").number();
+    o.repetitionContextSize = p.value("repetition_context_size").int32(); o.presencePenalty = p.value("presence_penalty").number();
+    o.frequencyPenalty = p.value("frequency_penalty").number(); o.xtcProbability = p.value("xtc_probability").number();
+    o.xtcThreshold = p.value("xtc_threshold").number(); o.logitBias = p.value("logit_bias").object();
     for (auto it = o.logitBias.begin(); it != o.logitBias.end(); ++it) {
-        bool valid = false; const auto id = it.key().toLongLong(&valid);
-        if (!valid || id < 0 || id > std::numeric_limits<qint32>::max() || QString::number(id) != it.key())
+        const auto parsed=ii::core::parse_integer(it->first);
+        const bool valid=parsed.has_value();
+        const auto id=parsed.value_or(-1);
+        if (!valid || id < 0 || id > std::numeric_limits<std::int32_t>::max() || std::to_string(id) != it->first)
             fail("logit_bias keys must be canonical non-negative int32 token IDs");
     }
     return o;
 }
 GenerationOptions generationOptionsFromParameters(const ParameterObject& object)
 {
-    QJsonObject mapped;
+    ii::json::Object mapped;
     const auto values = object.toNativeJson();
     for (auto it = values.begin(); it != values.end(); ++it) {
-        const auto definition = object.definition(it.key());
-        if (definition.bindingKey.isEmpty() || definition.nativeBindings.isEmpty())
-            throw Error(ErrorCode::RuntimeUnavailable, object.group() + "." + it.key() + " has no generation binding");
+        const auto definition = object.definition(it->first);
+        if (definition.bindingKey.empty() || definition.nativeBindings.empty())
+            throw Error(ErrorCode::RuntimeUnavailable, object.group() + "." + it->first + " has no generation binding");
         if (mapped.contains(definition.bindingKey)) fail("Conflicting generation bindings: " + definition.bindingKey);
-        mapped.insert(definition.bindingKey,it.value());
+        mapped.set(definition.bindingKey,it->second);
     }
     return generationOptionsFromJson(mapped);
 }
-void validateGenerationOptions(const GenerationOptions& options, const QString& runtime)
+void validateGenerationOptions(const GenerationOptions& options, const std::string& runtime)
 {
     (void)generationOptionsFromJson(generationOptionsToJson(options));
-    if (!runtime.isEmpty() && runtime != "llama.cpp" && runtime != "mlx") fail("Unknown generation runtime: " + runtime);
+    if (!runtime.empty() && runtime != "llama.cpp" && runtime != "mlx") fail("Unknown generation runtime: " + runtime);
     if (runtime == "mlx" && options.typicalP != 1)
         throw Error(ErrorCode::RuntimeUnavailable, "MLX does not support typical_p; use 1 to disable it");
 }

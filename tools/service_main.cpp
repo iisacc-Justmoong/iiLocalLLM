@@ -1,14 +1,17 @@
+#include <iiJson/Document.h>
+#include <iiSDKCore/Core/Text/Encoding.h>
+#include <iiFileProviderNative.h>
+#include <FileOperations.h>
+#include <string>
+#include <vector>
+#include <cstdint>
+#include <chrono>
+#include <iiSDKCore/Core/Text/Arguments.h>
+#include <iiSDKCore/Core/Text/Number.h>
+#include <thread>
 #include <iiLocalLLM.h>
 #include "IpcEndpoint.h"
 #include "PrivateFile.h"
-#include <QtCore/QCommandLineParser>
-#include <QtCore/QCoreApplication>
-#include <QtCore/QDir>
-#include <QtCore/QFile>
-#include <QtCore/QFileInfo>
-#include <QtCore/QJsonArray>
-#include <QtCore/QJsonDocument>
-#include <QtCore/QTimer>
 #include <csignal>
 #include <iostream>
 #include <optional>
@@ -16,65 +19,64 @@
 namespace {
 volatile std::sig_atomic_t interrupted = 0;
 void interrupt(int) { interrupted = 1; }
-QString required(const QJsonObject& object, const QString& key)
+std::string required(const ii::json::Object& object, const std::string& key)
 {
-    const auto value = object.value(key);
-    if (!value.isString() || value.toString().trimmed().isEmpty())
-        throw iiLocalLLM::Error(iiLocalLLM::ErrorCode::InvalidArgument, key + QStringLiteral(" is required"));
-    return value.toString();
+    const auto value = object.field(key);
+    if (!value.is_text() || ii::core::trim_ascii(value.text()).empty())
+        throw iiLocalLLM::Error(iiLocalLLM::ErrorCode::InvalidArgument, key + std::string(" is required"));
+    return value.text();
 }
 }
 int main(int argc, char** argv)
 {
-    QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("iiLocalLLMD"));
-    app.setApplicationVersion(QStringLiteral(IILOCALLLM_APP_VERSION));
-    QCommandLineParser parser;
-    parser.setApplicationDescription(QStringLiteral("iiLocalLLM local JSON IPC service"));
-    parser.addHelpOption(); parser.addVersionOption();
-    parser.addOptions({{{QStringLiteral("s"), QStringLiteral("socket")}, QStringLiteral("Local socket path/name"), QStringLiteral("path")},
-        {{QStringLiteral("c"), QStringLiteral("config")}, QStringLiteral("JSON model catalog (optional)"), QStringLiteral("file")},
-        {QStringLiteral("mlx-python"), QStringLiteral("Python with mlx-lm installed"), QStringLiteral("executable"), QStringLiteral("python3")},
-        {QStringLiteral("mlx-worker"), QStringLiteral("Path to mlx_worker.py"), QStringLiteral("path")},
-        {QStringLiteral("models-root"), QStringLiteral("Service-owned Models directory"), QStringLiteral("directory"), QStringLiteral("Models")},
-        {QStringLiteral("registry"), QStringLiteral("Download registry JSON (aliases, pinned manifests and URLs)"), QStringLiteral("file")},
-        {QStringLiteral("memory-budget-mib"), QStringLiteral("Model residency budget; 0 uses physical RAM policy"), QStringLiteral("MiB"), QStringLiteral("0")},
-        {QStringLiteral("memory-reserve-mib"), QStringLiteral("Live available RAM headroom"), QStringLiteral("MiB"), QStringLiteral("256")},
-        {QStringLiteral("llama-kv-cache"), QStringLiteral("GGUF KV cache format: f16, q8_0, or q4_0 (quantized formats are lossy)"), QStringLiteral("format"), QStringLiteral("f16")},
-        {QStringLiteral("llama-gpu-layers"), QStringLiteral("GGUF GPU layers: -1 for all, 0 for CPU, or a positive limit"), QStringLiteral("count"), QStringLiteral("-1")},
-        {QStringLiteral("max-models"), QStringLiteral("Maximum resident models"), QStringLiteral("count"), QStringLiteral("4")},
-        {QStringLiteral("context-tokens"), QStringLiteral("Default model context capacity"), QStringLiteral("count"), QStringLiteral("2048")},
-        {QStringLiteral("keep-alive"), QStringLiteral("Idle model lifetime, e.g. 5m or 0; default is hardware-dependent"), QStringLiteral("duration")},
-        {QStringLiteral("http-port"), QStringLiteral("Enable HTTP on 127.0.0.1; 0 selects an available port"), QStringLiteral("port")},
+    try {
+        const std::vector<ii::core::Option> optionsSpec={
+            {"help","Display usage","","","h"},{"version","Display version","","","v"},
+            {"socket", "Local socket path/name", "path", "", "s"},
+        {"config", "JSON model catalog (optional)", "file", "", "c"},
+        {"mlx-python", "Python with mlx-lm installed", "executable", "python3"},
+        {"mlx-worker", "Path to mlx_worker.py", "path"},
+        {"models-root", "Service-owned Models directory", "directory", "Models"},
+        {"registry", "Download registry JSON (aliases, pinned manifests and URLs)", "file"},
+        {"memory-budget-mib", "Model residency budget; 0 uses physical RAM policy", "MiB", "0"},
+        {"memory-reserve-mib", "Live available RAM headroom", "MiB", "256"},
+        {"llama-kv-cache", "GGUF KV cache format: f16, q8_0, or q4_0 (quantized formats are lossy)", "format", "f16"},
+        {"llama-gpu-layers", "GGUF GPU layers: -1 for all, 0 for CPU, or a positive limit", "count", "-1"},
+        {"max-models", "Maximum resident models", "count", "4"},
+        {"context-tokens", "Default model context capacity", "count", "2048"},
+        {"keep-alive", "Idle model lifetime, e.g. 5m or 0; default is hardware-dependent", "duration"},
+        {"http-port", "Enable HTTP on 127.0.0.1; 0 selects an available port", "port"},
         {"http-workers", "Maximum ordinary HTTP responses in flight (1..64).", "count", "8"},
         {"http-control-requests", "Separate HTTP control responses in flight (1..16).", "count", "2"},
-        {QStringLiteral("install"), QStringLiteral("Install a local manifest bundle; repeat for multiple bundles"), QStringLiteral("directory")},
-        {QStringLiteral("hardware"), QStringLiteral("Inspect startup hardware as JSON and exit")}});
-    parser.process(app);
-    try {
-        auto worker = parser.value(QStringLiteral("mlx-worker"));
+        {"install", "Install a local manifest bundle; repeat for multiple bundles", "directory"},
+        {"hardware", "Inspect startup hardware as JSON and exit"}};
+        const auto parser=ii::core::parse_arguments(std::vector<std::string>(argv+1,argv+argc),optionsSpec);
+        if(parser.present("version")) {std::cout<<"iiLocalLLMD "<<IILOCALLLM_APP_VERSION<<'\n';return 0;}
+        if(parser.present("help")){
+            std::cout<<"iiLocalLLM local JSON IPC service\n"<<ii::core::option_help(optionsSpec);
+            return parser.present("help")?0:2;
+        }
+        auto worker = parser.get(std::string("mlx-worker"));
         iiLocalLLM::ServiceOptions options;
-        options.modelsDirectory = parser.value(QStringLiteral("models-root"));
-        options.registryFile = parser.value(QStringLiteral("registry"));
-        auto integer = [&](const char* key, quint64 maximum) {
-            bool valid = false;
-            const auto value = parser.value(QLatin1String(key)).toULongLong(&valid);
-            if (!valid || value > maximum) throw std::runtime_error(std::string(key) + " has an invalid integer value");
-            return value;
+        options.modelsDirectory = parser.get(std::string("models-root"));
+        options.registryFile = parser.get(std::string("registry"));
+        auto integer = [&](const char* key, std::uint64_t maximum) {
+            auto value=ii::core::parse_integer<std::uint64_t>(parser.get(key));
+            if(!value || *value>maximum)throw std::runtime_error(std::string(key)+" has an invalid integer value");
+            return *value;
         };
         options.memoryBudgetBytes = integer("memory-budget-mib", 1048576) * 1024 * 1024;
         options.memoryReserveBytes = integer("memory-reserve-mib", 1048576) * 1024 * 1024;
         options.maxModels = int(integer("max-models", 1024));
         options.defaultContextTokens = int(integer("context-tokens", 1048576));
         iiLocalLLM::LlamaMemoryOptions llama;
-        const auto cache = parser.value(QStringLiteral("llama-kv-cache"));
-        if (cache == QStringLiteral("f16")) llama.kvCache = iiLocalLLM::LlamaKvCache::F16;
-        else if (cache == QStringLiteral("q8_0")) llama.kvCache = iiLocalLLM::LlamaKvCache::Q8_0;
-        else if (cache == QStringLiteral("q4_0")) llama.kvCache = iiLocalLLM::LlamaKvCache::Q4_0;
+        const auto cache = parser.get(std::string("llama-kv-cache"));
+        if (cache == std::string("f16")) llama.kvCache = iiLocalLLM::LlamaKvCache::F16;
+        else if (cache == std::string("q8_0")) llama.kvCache = iiLocalLLM::LlamaKvCache::Q8_0;
+        else if (cache == std::string("q4_0")) llama.kvCache = iiLocalLLM::LlamaKvCache::Q4_0;
         else throw std::runtime_error("llama-kv-cache must be f16, q8_0, or q4_0");
-        bool layersValid = false;
-        const auto layers = parser.value(QStringLiteral("llama-gpu-layers")).toInt(&layersValid);
-        if (!layersValid || layers < -1 || layers > 1048576)
+        const auto layers=ii::core::parse_integer<int>(parser.get("llama-gpu-layers")).value_or(-2);
+        if ( layers < -1 || layers > 1048576)
             throw std::runtime_error("llama-gpu-layers must be -1 or an integer in [0, 1048576]");
         llama.runtime.maxGpuLayers = layers;
         iiLocalLLM::HttpOptions httpOptions;
@@ -82,67 +84,63 @@ int main(int argc, char** argv)
         httpOptions.maxControlRequests = int(integer("http-control-requests", 16));
         if (!httpOptions.workerThreads || !httpOptions.maxControlRequests)
             throw std::runtime_error("HTTP capacity must be positive");
-        if (!parser.isSet("http-port") && (parser.isSet("http-workers") || parser.isSet("http-control-requests")))
+        if (!parser.present("http-port") && (parser.present("http-workers") || parser.present("http-control-requests")))
             throw std::runtime_error("HTTP capacity options require --http-port");
-        if (parser.isSet("keep-alive")) options.keepAliveMs = iiLocalLLM::parseKeepAlive(parser.value("keep-alive"));
+        if (parser.present("keep-alive")) options.keepAliveMs = iiLocalLLM::parseKeepAlive(parser.get("keep-alive"));
         // Validate private credentials before hardware/driver initialization.
-        iiLocalLLM::Service service(options, {parser.value(QStringLiteral("mlx-python")), worker}, llama);
-        if (parser.isSet(QStringLiteral("hardware"))) {
-            std::cout << QJsonDocument(iiLocalLLM::hardwareObject(service.hardware())).toJson().constData();
+        iiLocalLLM::Service service(options, {parser.get(std::string("mlx-python")), worker}, llama);
+        if (parser.present(std::string("hardware"))) {
+            std::cout << ii::json::serialize(iiLocalLLM::hardwareObject(service.hardware())).data();
             return 0;
         }
-        for (const auto& directory : parser.values(QStringLiteral("install"))) {
+        for (const auto& directory : parser.values(std::string("install"))) {
             const auto model = service.installModel(directory).get();
-            std::cout << QJsonDocument(iiLocalLLM::modelRecordObject(model)).toJson(QJsonDocument::Compact).constData() << std::endl;
+            std::cout << ii::json::serialize(iiLocalLLM::modelRecordObject(model)).data() << std::endl;
         }
-        if (parser.isSet("install") && !parser.isSet("socket") && !parser.isSet("http-port")) return 0;
-        if (parser.isSet(QStringLiteral("config"))) {
-            const auto configPath = parser.value(QStringLiteral("config"));
-            QFile config(configPath);
-            if (!config.open(QIODevice::ReadOnly)) throw std::runtime_error(config.errorString().toStdString());
-            if (config.size() > 1024 * 1024) throw std::runtime_error("Config exceeds 1 MiB");
-            QJsonParseError parse;
-            const auto document = QJsonDocument::fromJson(config.readAll(), &parse);
-            if (parse.error != QJsonParseError::NoError || !document.isObject()
-                || !document.object().value(QStringLiteral("models")).isArray())
+        if (parser.present("install") && !parser.present("socket") && !parser.present("http-port")) return 0;
+        if (parser.present(std::string("config"))) {
+            const auto configPath = parser.get(std::string("config"));
+            const auto bytes=iiFileProvider::native::File::read(iiFileProvider::fsio::path(configPath),1024*1024);
+            const auto document=ii::json::read_document(bytes).value_or(ii::json::Item{});
+            if(!document.is_object()
+                || !document.object().field("models").is_array())
                 throw std::runtime_error("Config must contain a models array");
-            for (const auto& value : document.object().value(QStringLiteral("models")).toArray()) {
-                if (!value.isObject()) throw std::runtime_error("Model must be an object");
-                const auto o = value.toObject();
+            for (const auto& value : document.object().field("models").array()) {
+                if (!value.is_object()) throw std::runtime_error("Model must be an object");
+                const auto o = value.object();
                 for (auto it = o.begin(); it != o.end(); ++it) {
-                    if (it.key() != QStringLiteral("model")
-                        && it.key() != QStringLiteral("context_tokens") && it.key() != QStringLiteral("options") && it.key() != QStringLiteral("keep_alive"))
+                    if (it->first != std::string("model")
+                        && it->first != std::string("context_tokens") && it->first != std::string("options") && it->first != std::string("keep_alive"))
                         throw iiLocalLLM::Error(iiLocalLLM::ErrorCode::InvalidArgument,
-                            QStringLiteral("Unknown model field; execution is selected by the service: ") + it.key());
+                            std::string("Unknown model field; execution is selected by the service: ") + it->first);
                 }
-                const auto ctx = o.value(QStringLiteral("context_tokens"));
-                if (!ctx.isUndefined() && (!ctx.isDouble() || ctx.toDouble() != ctx.toInt() || ctx.toInt() < 0 || ctx.toInt() > 1024 * 1024))
+                const auto ctx = o.field("context_tokens");
+                if (!ctx.missing() && (!ctx.is_number() || ctx.number() != ctx.int32() || ctx.int32() < 0 || ctx.int32() > 1024 * 1024))
                     throw std::runtime_error("context_tokens must be an integer in [0, 1048576]");
-                if (o.contains(QStringLiteral("options")) && !o.value(QStringLiteral("options")).isObject())
+                if (o.contains("options") && !o.field("options").is_object())
                     throw std::runtime_error("options must be an object");
-                const auto model = service.loadModel({required(o, QStringLiteral("model")),
-                    ctx.toInt(0), o.value(QStringLiteral("options")).toObject(), iiLocalLLM::parseKeepAlive(o.value("keep_alive"))}).get();
-                std::cout << "Model " << model.model.uri.toStdString() << ": "
-                    << QJsonDocument(iiLocalLLM::executionObject(model.execution)).toJson(QJsonDocument::Compact).constData() << std::endl;
+                const auto model = service.loadModel({required(o, std::string("model")),
+                    ctx.int32(0), o.field("options").object(), iiLocalLLM::parseKeepAlive(o.field("keep_alive"))}).get();
+                std::cout << "Model " << model.model.uri << ": "
+                    << ii::json::serialize(iiLocalLLM::executionObject(model.execution)).data() << std::endl;
             }
         }
         iiLocalLLM::LocalIpcServer server(service);
-        if (parser.isSet(QStringLiteral("socket")) || !parser.isSet(QStringLiteral("http-port"))) {
-            if (!server.listen(parser.isSet("socket") ? parser.value("socket") : iiLocalLLMClient::defaultEndpoint())) throw std::runtime_error(server.errorString().toStdString());
-            std::cout << "iiLocalLLM listening: " << server.serverName().toStdString() << std::endl;
+        if (parser.present(std::string("socket")) || !parser.present(std::string("http-port"))) {
+            if (!server.listen(parser.present("socket") ? parser.get("socket") : iiLocalLLMClient::defaultEndpoint())) throw std::runtime_error(server.errorString());
+            std::cout << "iiLocalLLM listening: " << server.serverName() << std::endl;
         }
         iiLocalLLM::HttpApiServer http(service, httpOptions);
-        if (parser.isSet(QStringLiteral("http-port"))) {
-            bool valid = false;
-            const auto port = parser.value(QStringLiteral("http-port")).toUInt(&valid);
-            if (!valid || port > 65535) throw std::runtime_error("http-port must be an integer in [0, 65535]");
-            if (!http.listen(quint16(port))) throw std::runtime_error(http.errorString().toStdString());
+        if (parser.present(std::string("http-port"))) {
+            const auto port=ii::core::parse_integer<unsigned>(parser.get("http-port")).value_or(65536);
+            if ( port > 65535) throw std::runtime_error("http-port must be an integer in [0, 65535]");
+            if (!http.listen(std::uint16_t(port))) throw std::runtime_error(http.errorString());
             std::cout << "iiLocalLLM HTTP: http://127.0.0.1:" << http.port() << std::endl;
         }
         std::signal(SIGINT, interrupt); std::signal(SIGTERM, interrupt);
-        QTimer shutdown;
-        QObject::connect(&shutdown, &QTimer::timeout, &app, [&] { if (interrupted) app.quit(); });
-        shutdown.start(100);
-        return app.exec();
+        while(!interrupted)std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        http.close();
+        server.close();
+        return 0;
     } catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 1; }
 }

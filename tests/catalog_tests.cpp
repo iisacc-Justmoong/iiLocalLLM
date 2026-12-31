@@ -1,31 +1,33 @@
+#include <iiJson/Document.h>
+#include <iiFileProviderNative.h>
+#include <FileOperations.h>
+#include <string>
+#include <vector>
+#include <cstdint>
+#include <filesystem>
+#include <algorithm>
 #include "native_link.h"
 #include <iiLocalLLM.h>
 #include "CTestSupport.h"
-#include <QtCore/QCoreApplication>
-#include <QtCore/QCryptographicHash>
-#include <QtCore/QJsonArray>
-#include <QtCore/QJsonDocument>
-#include <QtCore/QSaveFile>
-#include <QtCore/QTemporaryDir>
 
 using namespace iiLocalLLM;
 namespace {
-QJsonObject minimal(const QString& id = QStringLiteral("qwen3-8b-q4"))
+ii::json::Object minimal(const std::string& id = std::string("qwen3-8b-q4"))
 {
     return {{"id", id}, {"architecture", "qwen3"}, {"format", "gguf"}, {"quantization", "Q4_K_M"},
-        {"context_length", 32768}, {"capabilities", QJsonArray{"text-generation", "chat", "tool-calling"}}};
+        {"context_length", 32768}, {"capabilities", ii::json::Array{"text-generation", "chat", "tool-calling"}}};
 }
-void write(const QString& path, const QByteArray& bytes)
+void write(const std::string& path, const std::string& bytes)
 {
-    if (!QDir().mkpath(QFileInfo(path).absolutePath())) throw std::runtime_error("Cannot create test directory");
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit()) throw std::runtime_error("Cannot write test fixture");
+    auto location=iiFileProvider::fsio::path(path);
+    iiFileProvider::native::File::createDirectories(location.parent_path());
+    iiFileProvider::native::File::write(location,bytes);
 }
-QString package(const QString& directory, const QJsonObject& manifest = minimal())
+std::string package(const std::string& directory, const ii::json::Object& manifest = minimal())
 {
-    write(QDir(directory).filePath("manifest.json"), QJsonDocument(manifest).toJson());
-    write(QDir(directory).filePath("model.gguf"), QByteArrayLiteral("GGUF-test-fixture"));
-    write(QDir(directory).filePath("tokenizer/vocab.json"), QByteArrayLiteral("{}"));
+    write(iiFileProvider::fsio::text(iiFileProvider::fsio::path(directory)/"manifest.json"), ii::json::serialize(manifest));
+    write(iiFileProvider::fsio::text(iiFileProvider::fsio::path(directory)/"model.gguf"), std::string("GGUF-test-fixture"));
+    write(iiFileProvider::fsio::text(iiFileProvider::fsio::path(directory)/"tokenizer/vocab.json"), std::string("{}"));
     return directory;
 }
 }
@@ -34,208 +36,225 @@ public:
     void minimalManifestAndCanonicalUri()
     {
         const auto m = parseModelManifest(minimal());
-        CTEST_COMPARE(m.id, QStringLiteral("qwen3-8b-q4"));
-        CTEST_COMPARE(m.entryPoint, QStringLiteral("model.gguf"));
+        CTEST_COMPARE(m.id, std::string("qwen3-8b-q4"));
+        CTEST_COMPARE(m.entryPoint, std::string("model.gguf"));
         CTEST_COMPARE(m.contextLength, 32768);
-        CTEST_CHECK(m.files.isEmpty());
-        CTEST_CHECK(m.capabilities.contains(QStringLiteral("tool-calling")));
+        CTEST_CHECK(m.files.empty());
+        CTEST_CHECK(std::ranges::contains(m.capabilities, "tool-calling"));
         CTEST_COMPARE(modelId(modelUri(m.id)), m.id);
-        for (const QString uri : {"qwen3-8b-q4", "/model.gguf", "model://../secret", "model://id/path", "model://id?x=1", "model://id#x", "model://%69d", "model://ID", "model://id:42", "model://con"})
+        for (const std::string uri : {"qwen3-8b-q4", "/model.gguf", "model://../secret", "model://id/path", "model://id?x=1", "model://id#x", "model://%69d", "model://ID", "model://id:42", "model://con"})
             CTEST_THROWS(Error, modelId(uri));
     }
     void invalidManifestsAreRejected()
     {
-        for (const QString key : {"id", "architecture", "format", "quantization", "context_length", "capabilities"}) {
-            auto object = minimal(); object.remove(key);
+        for (const std::string key : {"id", "architecture", "format", "quantization", "context_length", "capabilities"}) {
+            auto object = minimal(); object.erase(key);
             CTEST_THROWS(Error, parseModelManifest(object));
         }
-        for (const auto& patch : QList<QJsonObject>{{{"context_length", 2.5}}, {{"context_length", 0}}, {{"schema_version", 2}},
+        for (const auto& patch : std::vector<ii::json::Object>{{{"context_length", 2.5}}, {{"context_length", 0}}, {{"schema_version", 2}},
             {{"runtime", "llama.cpp"}}, {{"entry_point", "../model.gguf"}}, {{"entry_point", "/model.gguf"}},
-            {{"entry_point", "C:\\model.gguf"}}, {{"capabilities", QJsonArray{"chat", "chat"}}}}) {
+            {{"entry_point", "C:\\model.gguf"}}, {{"capabilities", ii::json::Array{"chat", "chat"}}}}) {
             auto object = minimal();
-            for (auto it = patch.begin(); it != patch.end(); ++it) object.insert(it.key(), it.value());
+            for (auto it = patch.begin(); it != patch.end(); ++it) object.set(it->first, it->second);
             CTEST_THROWS(Error, parseModelManifest(object));
         }
         auto custom = minimal(); custom["format"] = "safetensors"; custom["entry_point"] = "model.safetensors";
-        CTEST_COMPARE(parseModelManifest(custom).format, QStringLiteral("safetensors"));
-        for (const auto& name : {QStringLiteral("model.onnx"), QStringLiteral("MODEL.ONNX")}) {
+        CTEST_COMPARE(parseModelManifest(custom).format, std::string("safetensors"));
+        for (const auto& name : {"model.onnx", "MODEL.ONNX"}) {
             auto invalid = custom; invalid["entry_point"] = name;
             CTEST_THROWS(Error, parseModelManifest(invalid));
             invalid = minimal(); invalid["projector"] = name;
             CTEST_THROWS(Error, parseModelManifest(invalid));
-            invalid = minimal(); invalid["files"] = QJsonArray{QJsonObject{{"path", name}, {"size", 1}, {"sha256", QString(64, 'a')}}};
+            invalid = minimal(); invalid["files"] = ii::json::Array{ii::json::Object{{"path", name}, {"size", 1}, {"sha256", std::string(64, 'a')}}};
             CTEST_THROWS(Error, parseModelManifest(invalid));
         }
         auto onnx = custom; onnx["format"] = "onnx";
         CTEST_THROWS(Error, parseModelManifest(onnx));
     }
     void installRejectsUnlistedOnnxWithoutChangingSource() {
-        QTemporaryDir root(QDir::temp().filePath("catalog-onnx-XXXXXX")); CTEST_CHECK(root.isValid());
-        const auto source = package(root.filePath("source"));
-        write(QDir(source).filePath("nested/unsafe.ONNX"), "fixture");
-        ModelCatalog catalog(root.filePath("Models"));
+        iiFileProvider::native::TemporaryDirectory root(std::filesystem::temp_directory_path()); CTEST_CHECK(root.isValid());
+        const auto source = package(iiFileProvider::fsio::text(root.path()/"source"));
+        write(iiFileProvider::fsio::text(iiFileProvider::fsio::path(source)/"nested/unsafe.ONNX"), "fixture");
+        ModelCatalog catalog(iiFileProvider::fsio::text(root.path()/"Models"));
         CTEST_THROWS(Error, catalog.install(source));
-        CTEST_CHECK(QFileInfo::exists(QDir(source).filePath("model.gguf")));
-        CTEST_CHECK(QFileInfo::exists(QDir(source).filePath("nested/unsafe.ONNX")));
-        CTEST_CHECK(!QFileInfo::exists(root.filePath("Models/qwen3-8b-q4")));
+        CTEST_CHECK(std::filesystem::exists(iiFileProvider::fsio::text(iiFileProvider::fsio::path(source)/"model.gguf")));
+        CTEST_CHECK(std::filesystem::exists(iiFileProvider::fsio::text(iiFileProvider::fsio::path(source)/"nested/unsafe.ONNX")));
+        CTEST_CHECK(!std::filesystem::exists(iiFileProvider::fsio::text(root.path()/"Models/qwen3-8b-q4")));
     }
     void projectorIsPackageOwnedAndIntegrityChecked() {
         auto manifest=minimal();manifest["projector"]="mmproj.gguf";
         CTEST_COMPARE(manifestObject(parseModelManifest(manifest))["projector"],"mmproj.gguf");
-        for(const auto& value:QStringList{"../mmproj.gguf","/mmproj.gguf","model.gguf"}) {
+        for(const auto& value:std::vector<std::string>{"../mmproj.gguf","/mmproj.gguf","model.gguf"}) {
             auto invalid=manifest;invalid["projector"]=value;CTEST_THROWS(Error,parseModelManifest(invalid));
         }
-        QTemporaryDir root(QDir::temp().filePath("projector-XXXXXX"));CTEST_CHECK(root.isValid());
-        const auto source=package(root.filePath("package"));
-        write(QDir(source).filePath("manifest.json"),QJsonDocument(manifest).toJson());
-        ModelCatalog catalog(root.filePath("Models"));
+        iiFileProvider::native::TemporaryDirectory root(std::filesystem::temp_directory_path());CTEST_CHECK(root.isValid());
+        const auto source=package(iiFileProvider::fsio::text(root.path()/"package"));
+        write(iiFileProvider::fsio::text(iiFileProvider::fsio::path(source)/"manifest.json"),ii::json::serialize(manifest));
+        ModelCatalog catalog(iiFileProvider::fsio::text(root.path()/"Models"));
         CTEST_THROWS(Error,catalog.install(source));
-        write(QDir(source).filePath("mmproj.gguf"),"GGUF-projector-fixture");
+        write(iiFileProvider::fsio::text(iiFileProvider::fsio::path(source)/"mmproj.gguf"),"GGUF-projector-fixture");
         const auto installed=catalog.install(source);CTEST_CHECK(catalog.verify(installed.uri).valid);
         const auto resolved=catalog.resolve(installed.uri);CTEST_COMPARE(resolved.record.manifest.projector,"mmproj.gguf");
-        write(QDir(resolved.directory).filePath("mmproj.gguf"),"GGUF-tampered-projector");
+        write(iiFileProvider::fsio::text(iiFileProvider::fsio::path(resolved.directory)/"mmproj.gguf"),"GGUF-tampered-projector");
         CTEST_CHECK(!catalog.verify(installed.uri).valid);
     }
     void installVerifyResolvePersistAndRemove()
     {
-        QTemporaryDir root(QDir::temp().filePath("catalog-XXXXXX")); CTEST_CHECK(root.isValid());
-        const auto source = package(root.filePath("source/qwen3-8b"));
-        const auto storage = root.filePath("Models");
-        const auto uri = QStringLiteral("model://qwen3-8b-q4");
+        iiFileProvider::native::TemporaryDirectory root(std::filesystem::temp_directory_path()); CTEST_CHECK(root.isValid());
+        const auto source = package(iiFileProvider::fsio::text(root.path()/"source/qwen3-8b"));
+        const auto storage = iiFileProvider::fsio::text(root.path()/"Models");
+        const auto uri = std::string("model://qwen3-8b-q4");
         {
             ModelCatalog catalog(storage);
             const auto installed = catalog.install(source);
             CTEST_COMPARE(installed.uri, uri);
             CTEST_COMPARE(installed.manifest.files.size(), 2);
             CTEST_COMPARE(catalog.list().models.size(), 1);
-            CTEST_CHECK(catalog.list().issues.isEmpty());
+            CTEST_CHECK(catalog.list().issues.empty());
             const auto verified = catalog.verify(uri);
-            CTEST_CHECK(verified.valid); CTEST_COMPARE(verified.checkedFiles, 2); CTEST_COMPARE(verified.checkedBytes, qint64(19));
+            CTEST_CHECK(verified.valid); CTEST_COMPARE(verified.checkedFiles, 2); CTEST_COMPARE(verified.checkedBytes, std::int64_t(19));
             const auto resolved = catalog.resolve(uri);
-            CTEST_COMPARE(resolved.entryPath, storage + QStringLiteral("/qwen3-8b-q4/model.gguf"));
-            CTEST_CHECK(!modelRecordObject(installed).contains(QStringLiteral("path")));
+            CTEST_COMPARE(resolved.entryPath, storage + std::string("/qwen3-8b-q4/model.gguf"));
+            CTEST_CHECK(!modelRecordObject(installed).contains("path"));
             CTEST_THROWS(Error, catalog.install(source));
             ModelCatalog competing(storage);
             CTEST_THROWS(Error, competing.resolve(uri));
         }
         ModelCatalog catalog(storage);
         CTEST_CHECK(catalog.verify(uri).valid); // Survives object/process lifetimes with no in-memory registry.
-        CTEST_CHECK(QDir(storage).rename("qwen3-8b-q4", "qwen3-8b"));
-        CTEST_CHECK(catalog.resolve(uri).directory.endsWith(QStringLiteral("/qwen3-8b"))); // Identity comes from manifest, not folder name.
+        std::filesystem::rename(iiFileProvider::fsio::path(storage)/"qwen3-8b-q4",iiFileProvider::fsio::path(storage)/"qwen3-8b");
+        CTEST_CHECK(std::filesystem::is_directory(iiFileProvider::fsio::path(storage)/"qwen3-8b"));
+        CTEST_CHECK(catalog.resolve(uri).directory.ends_with("/qwen3-8b")); // Identity comes from manifest, not folder name.
         catalog.remove(uri);
-        CTEST_CHECK(catalog.list().models.isEmpty());
-        CTEST_CHECK(QFileInfo(source + QStringLiteral("/model.gguf")).exists());
+        CTEST_CHECK(catalog.list().models.empty());
+        CTEST_CHECK(std::filesystem::exists(iiFileProvider::fsio::path(source)/"model.gguf"));
         CTEST_THROWS(Error, catalog.resolve(uri));
     }
     void integrityDetectsChangedMissingAndUnlistedFiles()
     {
-        QTemporaryDir root(QDir::temp().filePath("catalog-XXXXXX")); CTEST_CHECK(root.isValid());
-        ModelCatalog catalog(root.filePath("Models"));
-        const auto installed = catalog.install(package(root.filePath("source")));
+        iiFileProvider::native::TemporaryDirectory root(std::filesystem::temp_directory_path()); CTEST_CHECK(root.isValid());
+        ModelCatalog catalog(iiFileProvider::fsio::text(root.path()/"Models"));
+        const auto installed = catalog.install(package(iiFileProvider::fsio::text(root.path()/"source")));
         const auto resolved = catalog.resolve(installed.uri);
-        write(resolved.entryPath, QByteArrayLiteral("GGUF-tampered!!!!"));
+        write(resolved.entryPath, std::string("GGUF-tampered!!!!"));
         CTEST_CHECK(!catalog.verify(installed.uri).valid);
-        write(resolved.entryPath, QByteArrayLiteral("GGUF-test-fixture"));
-        CTEST_CHECK(QFile::remove(QDir(resolved.directory).filePath("tokenizer/vocab.json")));
+        write(resolved.entryPath, std::string("GGUF-test-fixture"));
+        CTEST_CHECK(std::filesystem::remove(iiFileProvider::fsio::text(iiFileProvider::fsio::path(resolved.directory)/"tokenizer/vocab.json")));
         CTEST_CHECK(!catalog.verify(installed.uri).valid);
-        write(QDir(resolved.directory).filePath("tokenizer/vocab.json"), QByteArrayLiteral("{}"));
-        write(QDir(resolved.directory).filePath("extra.bin"), QByteArrayLiteral("extra"));
+        write(iiFileProvider::fsio::text(iiFileProvider::fsio::path(resolved.directory)/"tokenizer/vocab.json"), std::string("{}"));
+        write(iiFileProvider::fsio::text(iiFileProvider::fsio::path(resolved.directory)/"extra.bin"), std::string("extra"));
         CTEST_CHECK(!catalog.verify(installed.uri).valid);
         catalog.remove(installed.uri); // Broken weights remain removable.
-        CTEST_CHECK(catalog.list().models.isEmpty());
+        CTEST_CHECK(catalog.list().models.empty());
     }
     // iiFileProvider keeps an empty, stable lock inode next to an atomic
     // manifest write. It is provider state, while nonempty or redirected
     // entries must never be hidden from package integrity checks.
     void providerTemporarySentinelIsNotModelPayload()
     {
-        QTemporaryDir root(QDir::temp().filePath("catalog-provider-lock-XXXXXX")); CTEST_CHECK(root.isValid());
-        ModelCatalog catalog(root.filePath("Models"));
-        const auto installed = catalog.install(package(root.filePath("source")));
+        iiFileProvider::native::TemporaryDirectory root(std::filesystem::temp_directory_path()); CTEST_CHECK(root.isValid());
+        ModelCatalog catalog(iiFileProvider::fsio::text(root.path()/"Models"));
+        const auto installed = catalog.install(package(iiFileProvider::fsio::text(root.path()/"source")));
         const auto directory = catalog.resolve(installed.uri).directory;
-        const auto sentinel = QDir(directory).filePath(".iisacc-temporary.lock");
-        CTEST_CHECK(QFileInfo(sentinel).isFile());
-        CTEST_COMPARE(QFileInfo(sentinel).size(), qint64(0));
+        const auto sentinel = iiFileProvider::fsio::text(iiFileProvider::fsio::path(directory)/".iisacc-temporary.lock");
+        // Exercise previously published packages carrying an empty atomic-write sentinel.
+        if(!std::filesystem::exists(sentinel))write(sentinel,"");
+        CTEST_CHECK(std::filesystem::is_regular_file(sentinel));
+        CTEST_COMPARE(std::filesystem::file_size(sentinel),std::uintmax_t(0));
         CTEST_CHECK(catalog.verify(installed.uri).valid);
         write(sentinel, "unexpected payload");
         CTEST_CHECK(!catalog.verify(installed.uri).valid);
-#ifdef Q_OS_UNIX
-        CTEST_CHECK(QFile::remove(sentinel));
-        write(root.filePath("outside.txt"), "outside");
-        CTEST_CHECK(createNativeTestLink(root.filePath("outside.txt"), sentinel));
+#if defined(__unix__) || defined(__APPLE__)
+        CTEST_CHECK(std::filesystem::remove(sentinel));
+        write(iiFileProvider::fsio::text(root.path()/"outside.txt"), "outside");
+        CTEST_CHECK(createNativeTestLink(iiFileProvider::fsio::text(root.path()/"outside.txt"), sentinel));
         CTEST_CHECK(!catalog.verify(installed.uri).valid);
-        CTEST_CHECK(QFile::remove(sentinel));
+        CTEST_CHECK(std::filesystem::remove(sentinel));
 #endif
         catalog.remove(installed.uri);
     }
     void expectedHashesAndInterruptedInstallationNeverPublish()
     {
-        QTemporaryDir root(QDir::temp().filePath("catalog-XXXXXX")); CTEST_CHECK(root.isValid());
+        iiFileProvider::native::TemporaryDirectory root(std::filesystem::temp_directory_path()); CTEST_CHECK(root.isValid());
         auto m = minimal();
-        m["files"] = QJsonArray{QJsonObject{{"path", "model.gguf"}, {"size", 17}, {"sha256", QString(64, QLatin1Char('0'))}}};
-        const auto source = package(root.filePath("source"), m);
-        ModelCatalog catalog(root.filePath("Models"));
+        m["files"] = ii::json::Array{ii::json::Object{{"path", "model.gguf"}, {"size", 17}, {"sha256", std::string(64, char('0'))}}};
+        const auto source = package(iiFileProvider::fsio::text(root.path()/"source"), m);
+        ModelCatalog catalog(iiFileProvider::fsio::text(root.path()/"Models"));
         CTEST_THROWS(Error, catalog.install(source));
-        CTEST_CHECK(catalog.list().models.isEmpty());
-        CTEST_CHECK(QDir(root.filePath("Models")).entryList({".install-*"}, QDir::Dirs | QDir::Hidden).isEmpty());
+        CTEST_CHECK(catalog.list().models.empty());
+        for(const auto& entry:std::filesystem::directory_iterator(root.path()/"Models")){
+            CTEST_CHECK(!entry.path().filename().string().starts_with(".iisacc-native-directory-"));
+            CTEST_CHECK(!entry.path().filename().string().starts_with(".install-"));
+        }
         CancellationToken token; token.cancel();
-        CTEST_THROWS(Error, catalog.install(package(root.filePath("other")), token));
-        CTEST_CHECK(catalog.list().models.isEmpty());
+        CTEST_THROWS(Error, catalog.install(package(iiFileProvider::fsio::text(root.path()/"other")), token));
+        CTEST_CHECK(catalog.list().models.empty());
     }
     void metadataProblemsAreVisibleAndDoNotHideOtherModels()
     {
-        QTemporaryDir root(QDir::temp().filePath("catalog-XXXXXX")); CTEST_CHECK(root.isValid());
-        ModelCatalog catalog(root.filePath("Models"));
-        const auto installed = catalog.install(package(root.filePath("source")));
-        write(root.filePath("Models/broken/manifest.json"), QByteArrayLiteral("not json"));
+        iiFileProvider::native::TemporaryDirectory root(std::filesystem::temp_directory_path()); CTEST_CHECK(root.isValid());
+        ModelCatalog catalog(iiFileProvider::fsio::text(root.path()/"Models"));
+        const auto installed = catalog.install(package(iiFileProvider::fsio::text(root.path()/"source")));
+        write(iiFileProvider::fsio::text(root.path()/"Models/broken/manifest.json"), std::string("not json"));
         CTEST_COMPARE(catalog.list().models.size(), 1);
         CTEST_COMPARE(catalog.list().issues.size(), 1);
         CTEST_COMPARE(catalog.resolve(installed.uri).record.uri, installed.uri);
-        write(root.filePath("Models/duplicate/manifest.json"), QJsonDocument(manifestObject(installed.manifest)).toJson());
+        write(iiFileProvider::fsio::text(root.path()/"Models/duplicate/manifest.json"), ii::json::serialize(manifestObject(installed.manifest)));
         CTEST_THROWS(Error, catalog.resolve(installed.uri));
-        CTEST_CHECK(!catalog.list().issues.isEmpty());
+        CTEST_CHECK(!catalog.list().issues.empty());
     }
     void mlxDirectoryAndDeclaredFormat()
     {
-        QTemporaryDir root(QDir::temp().filePath("catalog-XXXXXX")); CTEST_CHECK(root.isValid());
+        iiFileProvider::native::TemporaryDirectory root(std::filesystem::temp_directory_path()); CTEST_CHECK(root.isValid());
         auto m = minimal("mlx-fixture"); m["format"] = "mlx"; m["quantization"] = "4bit";
-        const auto source = root.filePath("source");
-        write(source + "/manifest.json", QJsonDocument(m).toJson());
+        const auto source = iiFileProvider::fsio::text(root.path()/"source");
+        write(source + "/manifest.json", ii::json::serialize(m));
         write(source + "/config.json", "{}"); write(source + "/tokenizer.json", "{}"); write(source + "/model.safetensors", "fixture");
-        ModelCatalog catalog(root.filePath("Models"));
+        ModelCatalog catalog(iiFileProvider::fsio::text(root.path()/"Models"));
         const auto installed = catalog.install(source);
-        CTEST_COMPARE(installed.manifest.entryPoint, QStringLiteral("."));
+        CTEST_COMPARE(installed.manifest.entryPoint, std::string("."));
         CTEST_CHECK(catalog.verify(installed.uri).valid);
         auto gguf = minimal("bad-format");
-        package(root.filePath("bad"), gguf);
-        write(root.filePath("bad/model.gguf"), "not a GGUF file");
-        CTEST_THROWS(Error, catalog.install(root.filePath("bad")));
+        package(iiFileProvider::fsio::text(root.path()/"bad"), gguf);
+        write(iiFileProvider::fsio::text(root.path()/"bad/model.gguf"), "not a GGUF file");
+        CTEST_THROWS(Error, catalog.install(iiFileProvider::fsio::text(root.path()/"bad")));
+    }
+    void nestedStorageMarkersAreNotPayloads()
+    {
+        iiFileProvider::native::TemporaryDirectory root(std::filesystem::temp_directory_path());
+        const auto source=package(iiFileProvider::fsio::text(root.path()/"nested"));
+        const auto marker=root.path()/"nested/tokenizer/.iisacc-temporary.lock";
+        iiFileProvider::native::File::write(marker,"untrusted bytes");
+        ModelCatalog catalog(iiFileProvider::fsio::text(root.path()/"Models"));
+        CTEST_THROWS(Error,catalog.install(source));
+        CTEST_CHECK(!std::filesystem::exists(root.path()/"Models/qwen3-8b-q4"));
+        CTEST_CHECK(iiFileProvider::native::File::read(marker)=="untrusted bytes");
     }
     void symlinksAndManifestTraversalAreRejected()
     {
         auto m = minimal();
-        m["files"] = QJsonArray{QJsonObject{{"path", "../outside"}, {"size", 1}, {"sha256", QString(64, QLatin1Char('0'))}}};
+        m["files"] = ii::json::Array{ii::json::Object{{"path", "../outside"}, {"size", 1}, {"sha256", std::string(64, char('0'))}}};
         CTEST_THROWS(Error, parseModelManifest(m));
-#ifdef Q_OS_UNIX
-        QTemporaryDir root(QDir::temp().filePath("catalog-XXXXXX")); CTEST_CHECK(root.isValid());
-        const auto source = package(root.filePath("source"));
-        write(root.filePath("outside/keep.txt"), "keep");
-        CTEST_CHECK(createNativeTestLink(root.filePath("outside"), source + "/linked"));
-        ModelCatalog catalog(root.filePath("Models"));
+#if defined(__unix__) || defined(__APPLE__)
+        iiFileProvider::native::TemporaryDirectory root(std::filesystem::temp_directory_path()); CTEST_CHECK(root.isValid());
+        const auto source = package(iiFileProvider::fsio::text(root.path()/"source"));
+        write(iiFileProvider::fsio::text(root.path()/"outside/keep.txt"), "keep");
+        CTEST_CHECK(createNativeTestLink(iiFileProvider::fsio::text(root.path()/"outside"), source + "/linked"));
+        ModelCatalog catalog(iiFileProvider::fsio::text(root.path()/"Models"));
         CTEST_THROWS(Error, catalog.install(source));
-        CTEST_CHECK(QFileInfo(root.filePath("outside/keep.txt")).exists());
-        CTEST_CHECK(QFile::remove(source + "/linked"));
+        CTEST_CHECK(std::filesystem::exists(root.path()/"outside/keep.txt"));
+        CTEST_CHECK(std::filesystem::remove(source + "/linked"));
         const auto installed = catalog.install(source);
-        CTEST_CHECK(createNativeTestLink(root.filePath("outside"), catalog.resolve(installed.uri).directory + "/linked"));
+        CTEST_CHECK(createNativeTestLink(iiFileProvider::fsio::text(root.path()/"outside"), catalog.resolve(installed.uri).directory + "/linked"));
         CTEST_CHECK(!catalog.verify(installed.uri).valid);
         catalog.remove(installed.uri);
-        CTEST_CHECK(QFileInfo(root.filePath("outside/keep.txt")).exists());
+        CTEST_CHECK(std::filesystem::exists(root.path()/"outside/keep.txt"));
 #endif
     }
 };
 int main(int argc, char** argv)
 {
-    QCoreApplication application(argc, argv);
+    
     iillm_ctest::CTestRunner runner;
     CatalogTests tests;
     runner.run("minimalManifestAndCanonicalUri", [&] { tests.minimalManifestAndCanonicalUri(); });
@@ -248,6 +267,7 @@ int main(int argc, char** argv)
     runner.run("expectedHashesAndInterruptedInstallationNeverPublish", [&] { tests.expectedHashesAndInterruptedInstallationNeverPublish(); });
     runner.run("metadataProblemsAreVisibleAndDoNotHideOtherModels", [&] { tests.metadataProblemsAreVisibleAndDoNotHideOtherModels(); });
     runner.run("mlxDirectoryAndDeclaredFormat", [&] { tests.mlxDirectoryAndDeclaredFormat(); });
+    runner.run("nestedStorageMarkersAreNotPayloads", [&] { tests.nestedStorageMarkersAreNotPayloads(); });
     runner.run("symlinksAndManifestTraversalAreRejected", [&] { tests.symlinksAndManifestTraversalAreRejected(); });
     return runner.result();
 }

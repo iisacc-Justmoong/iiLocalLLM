@@ -1,4 +1,6 @@
 #pragma once
+#include <string>
+
 #include "ModelManifest.h"
 
 namespace iiLocalLLM {
@@ -6,23 +8,23 @@ namespace iiLocalLLM {
 // Host-side resolution. Runtime adapters receive these paths; client APIs return ModelRecord.
 struct ResolvedModel {
     ModelRecord record;
-    QString directory;
-    QString entryPath;
+    std::string directory;
+    std::string entryPath;
 };
 
 // Engine-independent, serial filesystem owner. One owner per Models directory across processes.
 // Source bundles are copied locally; installation never downloads or executes model code.
 class IILOCALLLM_EXPORT ModelCatalog {
 public:
-    explicit ModelCatalog(QString directory);
+    explicit ModelCatalog(std::string directory);
     ~ModelCatalog();
     ModelCatalog(const ModelCatalog&) = delete;
     ModelCatalog& operator=(const ModelCatalog&) = delete;
-    ModelRecord install(const QString& packageDirectory, const CancellationToken& cancellation = {});
-    void remove(const QString& uri);
+    ModelRecord install(const std::string& packageDirectory, const CancellationToken& cancellation = {});
+    void remove(const std::string& uri);
     ModelListing list();
-    ResolvedModel resolve(const QString& uri);
-    ModelVerification verify(const QString& uri, const CancellationToken& cancellation = {});
+    ResolvedModel resolve(const std::string& uri);
+    ModelVerification verify(const std::string& uri, const CancellationToken& cancellation = {});
 private:
     class Impl;
     std::unique_ptr<Impl> d;

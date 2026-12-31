@@ -1,19 +1,22 @@
 #pragma once
+#include <string>
+#include <vector>
+
 #include "ModelCatalog.h"
 #include "ModelPull.h"
-#include <QtCore/QUrl>
+
 #include <map>
 
 namespace iiLocalLLM::detail {
 class ModelRegistry {
 public:
-    explicit ModelRegistry(const QString& file);
-    QString canonical(const QString& reference) const;
-    ModelRecord pull(const QString& reference, ModelCatalog& catalog, const QString& root,
+    explicit ModelRegistry(const std::string& file);
+    std::string canonical(const std::string& reference) const;
+    ModelRecord pull(const std::string& reference, ModelCatalog& catalog, const std::string& root,
                      const CancellationToken& token, const PullCallback& progress) const;
 private:
-    struct Package { ModelManifest manifest; QList<QUrl> urls; };
-    std::map<QString, Package> packages_;
-    std::map<QString, QString> aliases_;
+    struct Package { ModelManifest manifest; std::vector<std::string> urls; };
+    std::map<std::string, Package> packages_;
+    std::map<std::string, std::string> aliases_;
 };
 } // namespace iiLocalLLM::detail

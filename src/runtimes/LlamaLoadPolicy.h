@@ -1,14 +1,17 @@
 #pragma once
+#include <iiJson/Document.h>
+#include <string>
+
 
 #include "../core/Types.h"
 
 namespace iiLocalLLM::detail {
-inline bool useCpuRepack(const QJsonObject& options)
+inline bool useCpuRepack(const ii::json::Object& options)
 {
-    const auto value = options.value(QStringLiteral("cpu_repack"));
-    if (value.isUndefined()) return true;
-    if (!value.isBool())
-        throw Error(ErrorCode::InvalidArgument, QStringLiteral("cpu_repack must be a boolean"));
-    return value.toBool();
+    const auto value = options.field("cpu_repack");
+    if (value.missing()) return true;
+    if (!value.is_boolean())
+        throw Error(ErrorCode::InvalidArgument, std::string("cpu_repack must be a boolean"));
+    return value.flag();
 }
 }

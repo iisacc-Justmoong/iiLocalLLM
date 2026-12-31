@@ -1,18 +1,24 @@
+#include <iiSDKCore/Core/Text/Encoding.h>
+#include <FileOperations.h>
+#include <string>
+#include <vector>
+#include <map>
+#include <filesystem>
+#include <memory>
+#include "RequestId.h"
 #include "Managers.h"
 #include "Parameters.h"
-#include <QtCore/QFileInfo>
-#include <QtCore/QUuid>
 #include <algorithm>
 #include <cmath>
 
 namespace iiLocalLLM::detail {
 namespace {
 void require(bool condition, ErrorCode code, const char* message)
-{ if (!condition) throw Error(code, QString::fromUtf8(message)); }
+{ if (!condition) throw Error(code, std::string(message)); }
 }
 void RuntimeManager::addRuntime(std::shared_ptr<Runtime> runtime)
 {
-    require(runtime && !runtime->id().trimmed().isEmpty(), ErrorCode::InvalidArgument, "Runtime id is required");
+    require(runtime && !ii::core::trim_ascii(runtime->id()).empty(), ErrorCode::InvalidArgument, "Runtime id is required");
     const auto id = runtime->id();
     require(!runtimes_.contains(id), ErrorCode::AlreadyExists, "Runtime already registered");
     runtimes_.emplace(id, std::move(runtime));
@@ -33,44 +39,44 @@ MemoryEstimate RuntimeManager::estimateMemory(const ModelSpec& model, int contex
 }
 RuntimeModelInfo RuntimeManager::load(ModelSpec model, const CancellationToken& token)
 {
-    require(!model.id.trimmed().isEmpty() && !model.path.trimmed().isEmpty() && model.contextTokens > 1,
+    require(!ii::core::trim_ascii(model.id).empty() && !ii::core::trim_ascii(model.path).empty() && model.contextTokens > 1,
             ErrorCode::InvalidArgument, "Model id, path and contextTokens > 1 are required");
     require(!models_.contains(model.id), ErrorCode::AlreadyExists, "Model already loaded");
     require(models_.size() < static_cast<size_t>(limit_), ErrorCode::ResourceLimit, "Loaded model limit reached");
     for (const auto& key : {"runtime", "backend", "device", "device_id", "gpu_layers", "n_gpu_layers"})
-        require(!model.options.contains(QString::fromLatin1(key)), ErrorCode::InvalidArgument,
+        require(!model.options.contains(std::string(key)), ErrorCode::InvalidArgument,
                 "Execution backend and device are selected by the service; remove model options overrides");
-    std::map<QString, QList<RuntimeDevice>> candidates;
-    QList<RuntimeDevice> allDevices;
+    std::map<std::string, std::vector<RuntimeDevice>> candidates;
+    std::vector<RuntimeDevice> allDevices;
     for (const auto& [id, runtime] : runtimes_) {
         token.throwIfCancelled();
         if (!runtime->supportsModel(model)) continue;
         auto devices = runtime->devices(hardware_);
-        allDevices.append(devices);
+        allDevices.insert(allDevices.end(),devices.begin(),devices.end());
         candidates.emplace(id, std::move(devices));
     }
-    if (candidates.empty() && !QFileInfo::exists(model.path))
-        throw Error(ErrorCode::NotFound, QStringLiteral("Local model path not found"));
+    if (candidates.empty() && !std::filesystem::exists(iiFileProvider::fsio::path(model.path)))
+        throw Error(ErrorCode::NotFound, std::string("Local model path not found"));
     require(!candidates.empty(), ErrorCode::RuntimeUnavailable, "No installed runtime supports this local model format");
     const auto ordered = orderExecutionDevices(hardware_, allDevices);
-    require(!ordered.isEmpty(), ErrorCode::RuntimeUnavailable, "No policy-compatible execution device is available for this model");
-    QStringList failures;
+    require(!ordered.empty(), ErrorCode::RuntimeUnavailable, "No policy-compatible execution device is available for this model");
+    std::vector<std::string> failures;
     for (const auto& device : ordered) {
         for (const auto& [id, devices] : candidates) {
-            if (!devices.contains(device)) continue;
+            if (!std::ranges::contains(devices,device)) continue;
             token.throwIfCancelled();
             try {
                 auto loaded = runtimes_.at(id)->load(model, device, token);
                 token.throwIfCancelled();
                 require(bool(loaded), ErrorCode::RuntimeFailure, "Runtime returned a null model");
-                QString reason;
+                std::string reason;
                 switch (device.backend) {
-                case ComputeBackend::Metal: reason = QStringLiteral("Apple Silicon with usable Metal"); break;
-                case ComputeBackend::Cuda: reason = QStringLiteral("NVIDIA GPU with usable CUDA"); break;
-                case ComputeBackend::Vulkan: reason = QStringLiteral("AMD/Intel GPU with usable Vulkan"); break;
-                case ComputeBackend::Cpu: reason = failures.isEmpty()
-                    ? QStringLiteral("No policy-compatible GPU acceleration supported by this model runtime")
-                    : QStringLiteral("GPU model initialization failed; using CPU"); break;
+                case ComputeBackend::Metal: reason = std::string("Apple Silicon with usable Metal"); break;
+                case ComputeBackend::Cuda: reason = std::string("NVIDIA GPU with usable CUDA"); break;
+                case ComputeBackend::Vulkan: reason = std::string("AMD/Intel GPU with usable Vulkan"); break;
+                case ComputeBackend::Cpu: reason = failures.empty()
+                    ? std::string("No policy-compatible GPU acceleration supported by this model runtime")
+                    : std::string("GPU model initialization failed; using CPU"); break;
                 }
                 ExecutionSelection selection{id, device, reason, failures};
                 models_.emplace(model.id, LoadedModel{model, selection, std::move(loaded)});
@@ -80,51 +86,51 @@ RuntimeModelInfo RuntimeManager::load(ModelSpec model, const CancellationToken& 
                 if (device.backend == ComputeBackend::Cpu
                     || (error.code() != ErrorCode::RuntimeUnavailable && error.code() != ErrorCode::RuntimeFailure
                         && error.code() != ErrorCode::ResourceLimit)) throw;
-                failures.append(id + QLatin1Char('/') + enumName(device.backend) + QStringLiteral(": ") + QString::fromUtf8(error.what()));
+                failures.push_back(id + char('/') + enumName(device.backend) + std::string(": ") + std::string(error.what()));
             }
         }
     }
-    throw Error(ErrorCode::RuntimeUnavailable, QStringLiteral("No execution device could load the model: ") + failures.join(QStringLiteral("; ")));
+    throw Error(ErrorCode::RuntimeUnavailable, std::string("No execution device could load the model: ") + ii::core::join_fields(failures, std::string("; ")));
 }
-LoadedModel& RuntimeManager::get(const QString& id)
+LoadedModel& RuntimeManager::get(const std::string& id)
 {
     const auto found = models_.find(id);
     require(found != models_.end(), ErrorCode::NotFound, "Model not found");
     return found->second;
 }
-void RuntimeManager::unload(const QString& id) { get(id); models_.erase(id); }
-QList<RuntimeModelInfo> RuntimeManager::list() const
+void RuntimeManager::unload(const std::string& id) { get(id); models_.erase(id); }
+std::vector<RuntimeModelInfo> RuntimeManager::list() const
 {
-    QList<RuntimeModelInfo> result;
+    std::vector<RuntimeModelInfo> result;
     for (const auto& [id, model] : models_) result.push_back({model.spec, model.execution});
     return result;
 }
-QString SessionManager::create(QString modelId, QString systemPrompt)
+std::string SessionManager::create(std::string modelId, std::string systemPrompt)
 {
     require(sessions_.size() < static_cast<size_t>(limit_), ErrorCode::ResourceLimit, "Session limit reached");
-    SessionSnapshot s{QUuid::createUuid().toString(QUuid::WithoutBraces), std::move(modelId), {}};
-    if (!systemPrompt.isEmpty()) s.messages.push_back({Role::System, std::move(systemPrompt)});
+    SessionSnapshot s{iiLocalLLM::detail::requestId(), std::move(modelId), {}};
+    if (!systemPrompt.empty()) s.messages.push_back({Role::System, std::move(systemPrompt)});
     sessions_.emplace(s.id, s);
     return s.id;
 }
-SessionSnapshot& SessionManager::get(const QString& id)
+SessionSnapshot& SessionManager::get(const std::string& id)
 {
     const auto found = sessions_.find(id);
     require(found != sessions_.end(), ErrorCode::NotFound, "Session not found");
     return found->second;
 }
-void SessionManager::reset(const QString& id)
+void SessionManager::reset(const std::string& id)
 {
     auto& messages = get(id).messages;
-    if (!messages.isEmpty() && messages.front().role == Role::System) messages = {messages.front()};
+    if (!messages.empty() && messages.front().role == Role::System) messages = {messages.front()};
     else messages.clear();
 }
-void SessionManager::close(const QString& id) { get(id); sessions_.erase(id); }
-bool SessionManager::usesModel(const QString& id) const
+void SessionManager::close(const std::string& id) { get(id); sessions_.erase(id); }
+bool SessionManager::usesModel(const std::string& id) const
 {
     return std::any_of(sessions_.begin(), sessions_.end(), [&](const auto& pair) { return pair.second.modelId == id; });
 }
-RuntimeContext& ContextCacheManager::acquire(const QString& id, LoadedModel& model, const CancellationToken& token)
+RuntimeContext& ContextCacheManager::acquire(const std::string& id, LoadedModel& model, const CancellationToken& token)
 {
     if (auto found = entries_.find(id); found != entries_.end()) {
         found->second.access = ++clock_;
@@ -145,14 +151,14 @@ RuntimeContext& ContextCacheManager::acquire(const QString& id, LoadedModel& mod
     reserved_ += needed;
     return *inserted->second.context;
 }
-void ContextCacheManager::erase(const QString& id)
+void ContextCacheManager::erase(const std::string& id)
 {
     if (auto found = entries_.find(id); found != entries_.end()) {
         reserved_ -= found->second.reservedTokens;
         entries_.erase(found);
     }
 }
-void ContextCacheManager::eraseModel(const QString& modelId)
+void ContextCacheManager::eraseModel(const std::string& modelId)
 {
     for (auto it = entries_.begin(); it != entries_.end();) {
         if (it->second.modelId == modelId) { reserved_ -= it->second.reservedTokens; it = entries_.erase(it); ++evictions_; }
@@ -169,7 +175,7 @@ PreparedChat PromptEngine::prepare(const SessionSnapshot& session, const ChatReq
     LoadedModel& model, const CancellationToken& token, int inputLimit)
 {
     const auto& o = request.options;
-    require(!request.prompt.trimmed().isEmpty() && request.prompt.size() <= inputLimit,
+    require(!ii::core::trim_ascii(request.prompt).empty() && request.prompt.size() <= inputLimit,
             ErrorCode::InvalidArgument, "Prompt is empty or exceeds input limit");
     validateGenerationOptions(o);
     require(o.maxTokens > 0 && o.maxTokens < model.spec.contextTokens && std::isfinite(o.temperature)
@@ -177,45 +183,45 @@ PreparedChat PromptEngine::prepare(const SessionSnapshot& session, const ChatReq
             && o.topP <= 1 && o.topK >= 0 && o.stop.size() <= 16,
             ErrorCode::InvalidArgument, "Invalid generation options");
     for (const auto& stop : o.stop)
-        require(!stop.isEmpty() && stop.size() <= 1024, ErrorCode::InvalidArgument, "Invalid stop string");
+        require(!stop.empty() && stop.size() <= 1024, ErrorCode::InvalidArgument, "Invalid stop string");
     PreparedChat prepared{session.messages, {}, 0};
     prepared.messages.push_back({Role::User, request.prompt});
-    const int firstTurn = !prepared.messages.isEmpty() && prepared.messages.front().role == Role::System ? 1 : 0;
+    const int firstTurn = !prepared.messages.empty() && prepared.messages.front().role == Role::System ? 1 : 0;
     for (;;) {
         token.throwIfCancelled();
         prepared.tokens = model.runtime->tokenize(prepared.messages, token);
-        require(!prepared.tokens.isEmpty(), ErrorCode::RuntimeFailure, "Tokenizer returned an empty prompt");
+        require(!prepared.tokens.empty(), ErrorCode::RuntimeFailure, "Tokenizer returned an empty prompt");
         if (prepared.tokens.size() <= model.spec.contextTokens - o.maxTokens) return prepared;
         require(prepared.messages.size() > firstTurn + 2, ErrorCode::ContextOverflow,
                 "System prompt and newest turn do not fit the context with reserved output tokens");
-        prepared.messages.remove(firstTurn, 2);
+        prepared.messages.erase(prepared.messages.begin()+firstTurn,prepared.messages.begin()+firstTurn+2);
         prepared.droppedMessages += 2;
     }
 }
-QString StopFilter::push(const QString& text)
+std::string StopFilter::push(const std::string& text)
 {
     if (stopped_) return {};
     pending_ += text;
-    qsizetype match = -1;
+    std::ptrdiff_t match = -1;
     for (const auto& stop : stops_) {
-        const auto pos = pending_.indexOf(stop);
-        if (pos >= 0 && (match < 0 || pos < match)) match = pos;
+        const auto pos = pending_.find(stop);
+        if (pos != std::string::npos && (match < 0 || pos < match)) match = pos;
     }
     if (match >= 0) {
         stopped_ = true;
-        const auto output = pending_.left(match);
+        const auto output = pending_.substr(0,match);
         pending_.clear();
         return output;
     }
-    qsizetype held = 0;
+    std::ptrdiff_t held = 0;
     for (const auto& stop : stops_)
-        for (qsizetype n = 1; n < stop.size() && n <= pending_.size(); ++n)
-            if (pending_.endsWith(stop.first(n))) held = std::max(held, n);
-    // Do not split a UTF-16 surrogate pair across stream events.
-    if (!pending_.isEmpty() && pending_.back().isHighSurrogate()) held = std::max(held, qsizetype(1));
-    const auto output = pending_.first(pending_.size() - held);
-    pending_.remove(0, output.size());
+        for (std::ptrdiff_t n = 1; n < stop.size() && n <= pending_.size(); ++n)
+            if (pending_.ends_with(stop.substr(0,n))) held = std::max(held, n);
+    // The held suffix starts at a leading byte, since the stop prefix is valid UTF-8.
+    while (held>0 && std::size_t(held)<pending_.size() && (pending_[pending_.size()-held]&0xc0)==0x80) ++held;
+    const auto output = pending_.substr(0,pending_.size() - held);
+    pending_.erase(0, output.size());
     return output;
 }
-QString StopFilter::finish() { return std::exchange(pending_, {}); }
+std::string StopFilter::finish() { return std::exchange(pending_, {}); }
 } // namespace iiLocalLLM::detail

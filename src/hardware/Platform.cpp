@@ -1,12 +1,16 @@
+#include <iiSDKCore/Core/Text/Encoding.h>
+#include <string>
+#include <set>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include "Detection.h"
-#include <QtCore/QDir>
-#include <QtCore/QFile>
-#ifdef Q_OS_WIN
+#ifdef _WIN32
 #define NOMINMAX
 #include <windows.h>
 #include <dxgi1_2.h>
 #include <wrl/client.h>
-#elif defined(Q_OS_UNIX)
+#elif defined(__unix__)
 #include <unistd.h>
 #endif
 
@@ -22,22 +26,27 @@ GpuVendor pciVendor(unsigned id)
     default: return GpuVendor::Unknown;
     }
 }
-#ifdef Q_OS_LINUX
-QByteArray read(const QString& path)
-{ QFile file(path); return file.open(QIODevice::ReadOnly) ? file.readAll().trimmed() : QByteArray{}; }
+#ifdef __linux__
+std::string read(const std::string& path)
+{ std::ifstream file(path); std::string line; std::getline(file,line);return ii::core::trim_ascii(line); }
+unsigned readHex(const std::string& path){
+    auto value=read(path);
+    if(value.starts_with("0x"))value.erase(0,2);
+    return ii::core::parse_integer<unsigned>(value,16).value_or(0);
+}
 #endif
 }
 void probePlatformHardware(HardwareInfo& h)
 {
-#ifdef Q_OS_WIN
+#ifdef _WIN32
     MEMORYSTATUSEX memory{};
     memory.dwLength = sizeof(memory);
     if (GlobalMemoryStatusEx(&memory)) h.ramBytes = memory.ullTotalPhys;
     SYSTEM_INFO system{};
     GetNativeSystemInfo(&system);
-    if (system.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_ARM64) h.cpuArchitecture = QStringLiteral("arm64");
-    else if (system.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_AMD64) h.cpuArchitecture = QStringLiteral("x86_64");
-    else if (system.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_INTEL) h.cpuArchitecture = QStringLiteral("i386");
+    if (system.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_ARM64) h.cpuArchitecture = std::string("arm64");
+    else if (system.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_AMD64) h.cpuArchitecture = std::string("x86_64");
+    else if (system.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_INTEL) h.cpuArchitecture = std::string("i386");
     Microsoft::WRL::ComPtr<IDXGIFactory1> factory;
     if (SUCCEEDED(CreateDXGIFactory1(IID_PPV_ARGS(&factory)))) {
         for (UINT index = 0;; ++index) {
@@ -46,30 +55,30 @@ void probePlatformHardware(HardwareInfo& h)
             DXGI_ADAPTER_DESC1 description{};
             if (FAILED(adapter->GetDesc1(&description)) || (description.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)) continue;
             GpuInfo gpu;
-            gpu.id = QStringLiteral("dxgi/%1:%2").arg(quint32(description.AdapterLuid.HighPart)).arg(description.AdapterLuid.LowPart);
-            gpu.name = QString::fromWCharArray(description.Description);
+            gpu.id="dxgi/"+std::to_string(static_cast<std::uint32_t>(description.AdapterLuid.HighPart))+":"+std::to_string(description.AdapterLuid.LowPart);
+            const auto bytes=std::filesystem::path(description.Description).u8string();
+            gpu.name.assign(bytes.begin(),bytes.end());
             gpu.vendor = pciVendor(description.VendorId);
             if (description.DedicatedVideoMemory) gpu.vramBytes = description.DedicatedVideoMemory;
-            h.gpus.append(gpu);
+            h.gpus.push_back(gpu);
         }
     }
-#elif defined(Q_OS_UNIX)
+#elif defined(__unix__)
     const auto pages = sysconf(_SC_PHYS_PAGES), pageSize = sysconf(_SC_PAGESIZE);
-    if (pages > 0 && pageSize > 0) h.ramBytes = quint64(pages) * quint64(pageSize);
-#ifdef Q_OS_LINUX
-    QDir devices(QStringLiteral("/sys/bus/pci/devices"));
-    for (const auto& entry : devices.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-        const auto path = devices.filePath(entry);
-        bool ok = false;
-        const auto deviceClass = read(path + QStringLiteral("/class")).toUInt(&ok, 0);
-        if (!ok || (deviceClass >> 16) != 0x03) continue;
+    if (pages > 0 && pageSize > 0) h.ramBytes = std::uint64_t(pages) * std::uint64_t(pageSize);
+#ifdef __linux__
+    std::error_code ec;
+    std::set<std::string> devices;
+    for(const auto& item:std::filesystem::directory_iterator("/sys/bus/pci/devices",ec))devices.insert(item.path().filename().string());
+    for(const auto& entry:devices){
+        const auto path="/sys/bus/pci/devices/"+entry;
+        if((readHex(path+"/class")>>16)!=0x03)continue;
         GpuInfo gpu;
-        gpu.id = QStringLiteral("pci/") + entry;
-        gpu.vendor = pciVendor(read(path + QStringLiteral("/vendor")).toUInt(nullptr, 0));
-        gpu.name = enumName(gpu.vendor) + QStringLiteral(" PCI ") + entry;
-        const auto vram = read(path + QStringLiteral("/mem_info_vram_total")).toULongLong(&ok);
-        if (ok && vram > 0) gpu.vramBytes = vram;
-        h.gpus.append(gpu);
+        gpu.id = std::string("pci/") + entry;
+        gpu.vendor=pciVendor(readHex(path+"/vendor"));
+        gpu.name = enumName(gpu.vendor) + std::string(" PCI ") + entry;
+        if(auto vram=ii::core::parse_integer<std::uint64_t>(read(path+"/mem_info_vram_total"));vram && *vram>0)gpu.vramBytes=*vram;
+        h.gpus.push_back(gpu);
     }
 #endif
 #endif

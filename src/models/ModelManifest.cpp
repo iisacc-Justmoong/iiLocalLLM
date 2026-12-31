@@ -1,134 +1,137 @@
+#include <iiJson/Document.h>
+#include <iiSDKCore/Core/Text/Encoding.h>
+#include <string>
+#include <set>
+#include <regex>
+#include <algorithm>
 #include "ModelManifest.h"
-#include <QtCore/QJsonArray>
-#include <QtCore/QRegularExpression>
-#include <QtCore/QSet>
 #include <cmath>
 
 namespace iiLocalLLM {
 namespace {
-void require(bool condition, const QString& message)
+void require(bool condition, const std::string& message)
 { if (!condition) throw Error(ErrorCode::InvalidManifest, message); }
-bool validId(const QString& id)
+bool validId(const std::string& id)
 {
-    static const QRegularExpression syntax(QStringLiteral("^[a-z0-9](?:[a-z0-9._-]{0,126}[a-z0-9])?$"));
-    static const QRegularExpression reserved(QStringLiteral("^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\\.|$)"));
-    return syntax.match(id).hasMatch() && !reserved.match(id).hasMatch();
+    static const std::regex syntax(std::string("^[a-z0-9](?:[a-z0-9._-]{0,126}[a-z0-9])?$"));
+    static const std::regex reserved(std::string("^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\\.|$)"));
+    return std::regex_search(id, syntax) && !std::regex_search(id, reserved);
 }
-QString text(const QJsonObject& o, const char* field, int limit = 128)
+std::string text(const ii::json::Object& o, const char* field, int limit = 128)
 {
-    const auto value = o.value(QString::fromLatin1(field));
-    require(value.isString() && !value.toString().trimmed().isEmpty() && value.toString().size() <= limit,
-            QString::fromLatin1(field) + QStringLiteral(" must be a nonempty bounded string"));
-    return value.toString();
+    const auto value = o.field(std::string(field));
+    require(value.is_text() && !ii::core::trim_ascii(value.text()).empty() && value.text().size() <= limit,
+            std::string(field) + std::string(" must be a nonempty bounded string"));
+    return value.text();
 }
-bool relativeFile(const QString& path)
+bool relativeFile(const std::string& path)
 {
-    if (path.isEmpty() || path.size() > 1024 || path.startsWith('/') || path.contains('\\') || path.contains(':') || path.contains(QChar(0))) return false;
-    for (const auto& part : path.split('/')) {
-        if (part.isEmpty() || part == QStringLiteral(".") || part == QStringLiteral("..") || part.endsWith('.') || part.endsWith(' ')) return false;
+    if (path.empty() || path.size() > 1024 || path.starts_with('/') || path.contains('\\') || path.contains(':') || path.contains('\0')) return false;
+    for (const auto& part : ii::core::split_fields(path, '/')) {
+        if (part.empty() || part == std::string(".") || part == std::string("..") || part.ends_with('.') || part.ends_with(' ')) return false;
     }
     return true;
 }
 }
-QString modelUri(const QString& id)
+std::string modelUri(const std::string& id)
 {
-    if (!validId(id)) throw Error(ErrorCode::InvalidArgument, QStringLiteral("Invalid portable model id"));
-    return QStringLiteral("model://") + id;
+    if (!validId(id)) throw Error(ErrorCode::InvalidArgument, std::string("Invalid portable model id"));
+    return "model://" + id;
 }
-QString modelId(const QString& uri)
+std::string modelId(const std::string& uri)
 {
-    if (!uri.startsWith(QStringLiteral("model://")) || !validId(uri.sliced(8)))
-        throw Error(ErrorCode::InvalidArgument, QStringLiteral("Expected a canonical model://id without paths, query, fragment or escaping"));
-    return uri.sliced(8);
+    if (!uri.starts_with("model://") || !validId(uri.substr(8)))
+        throw Error(ErrorCode::InvalidArgument, std::string("Expected a canonical model://id without paths, query, fragment or escaping"));
+    return uri.substr(8);
 }
-ModelManifest parseModelManifest(const QJsonObject& o)
+ModelManifest parseModelManifest(const ii::json::Object& o)
 {
-    static const QSet<QString> fields{"schema_version", "id", "architecture", "format", "quantization", "context_length", "capabilities", "entry_point", "files", "projector"};
-    for (auto it = o.begin(); it != o.end(); ++it) require(fields.contains(it.key()), QStringLiteral("Unknown manifest field: ") + it.key());
-    const auto version = o.value(QStringLiteral("schema_version"));
-    require(version.isUndefined() || (version.isDouble() && version.toDouble() == 1), QStringLiteral("Unsupported manifest schema_version"));
+    static const std::set<std::string> fields{"schema_version", "id", "architecture", "format", "quantization", "context_length", "capabilities", "entry_point", "files", "projector"};
+    for (auto it = o.begin(); it != o.end(); ++it) require(fields.contains(it->first), std::string("Unknown manifest field: ") + it->first);
+    const auto version = o.field("schema_version");
+    require(version.missing() || (version.is_number() && version.number() == 1), std::string("Unsupported manifest schema_version"));
     ModelManifest m;
     m.id = text(o, "id");
-    require(validId(m.id), QStringLiteral("Invalid portable manifest id"));
+    require(validId(m.id), std::string("Invalid portable manifest id"));
     m.architecture = text(o, "architecture");
     m.format = text(o, "format", 32);
-    require(QRegularExpression(QStringLiteral("^[a-z][a-z0-9-]*$")).match(m.format).hasMatch(), QStringLiteral("Invalid format name"));
-    require(m.format != QStringLiteral("onnx"), QStringLiteral("ONNX models are not supported"));
+    require(std::regex_search(m.format, std::regex(std::string("^[a-z][a-z0-9-]*$"))), std::string("Invalid format name"));
+    require(m.format != "onnx", std::string("ONNX models are not supported"));
     m.quantization = text(o, "quantization", 64);
-    const auto context = o.value(QStringLiteral("context_length"));
-    require(context.isDouble() && context.toDouble() == context.toInt() && context.toInt() >= 2 && context.toInt() <= 1024 * 1024,
-            QStringLiteral("context_length must be an integer in [2, 1048576]"));
-    m.contextLength = context.toInt();
-    const auto capabilities = o.value(QStringLiteral("capabilities"));
-    require(capabilities.isArray() && !capabilities.toArray().isEmpty() && capabilities.toArray().size() <= 32,
-            QStringLiteral("capabilities must contain 1 to 32 names"));
-    for (const auto& value : capabilities.toArray()) {
-        require(value.isString() && QRegularExpression(QStringLiteral("^[a-z][a-z0-9-]{0,63}$")).match(value.toString()).hasMatch()
-                && !m.capabilities.contains(value.toString()), QStringLiteral("Invalid or duplicate capability"));
-        m.capabilities.append(value.toString());
+    const auto context = o.field("context_length");
+    require(context.is_number() && context.number() == context.int32() && context.int32() >= 2 && context.int32() <= 1024 * 1024,
+            std::string("context_length must be an integer in [2, 1048576]"));
+    m.contextLength = context.int32();
+    const auto capabilities = o.field("capabilities");
+    require(capabilities.is_array() && !capabilities.array().empty() && capabilities.array().size() <= 32,
+            std::string("capabilities must contain 1 to 32 names"));
+    for (const auto& value : capabilities.array()) {
+        require(value.is_text() && std::regex_search(value.text(), std::regex(std::string("^[a-z][a-z0-9-]{0,63}$")))
+                && !std::ranges::contains(m.capabilities, value.text()), std::string("Invalid or duplicate capability"));
+        m.capabilities.push_back(value.text());
     }
-    if (o.contains(QStringLiteral("entry_point"))) m.entryPoint = text(o, "entry_point", 1024);
-    else if (m.format == QStringLiteral("gguf")) m.entryPoint = QStringLiteral("model.gguf");
-    else if (m.format == QStringLiteral("mlx")) m.entryPoint = QStringLiteral(".");
-    else throw Error(ErrorCode::InvalidManifest, QStringLiteral("Custom formats require an explicit entry_point"));
-    require((m.entryPoint == QStringLiteral(".") && m.format == QStringLiteral("mlx")) || relativeFile(m.entryPoint),
-            QStringLiteral("entry_point must remain inside the model package"));
-    require(!m.entryPoint.endsWith(QStringLiteral(".onnx"), Qt::CaseInsensitive), QStringLiteral("ONNX models are not supported"));
+    if (o.contains("entry_point")) m.entryPoint = text(o, "entry_point", 1024);
+    else if (m.format == std::string("gguf")) m.entryPoint = std::string("model.gguf");
+    else if (m.format == std::string("mlx")) m.entryPoint = std::string(".");
+    else throw Error(ErrorCode::InvalidManifest, std::string("Custom formats require an explicit entry_point"));
+    require((m.entryPoint == std::string(".") && m.format == std::string("mlx")) || relativeFile(m.entryPoint),
+            std::string("entry_point must remain inside the model package"));
+    require(!ii::core::ascii_lower(m.entryPoint).ends_with(".onnx"), std::string("ONNX models are not supported"));
     if (o.contains("projector")) {
         m.projector = text(o, "projector", 1024);
-        require(!m.projector.endsWith(QStringLiteral(".onnx"), Qt::CaseInsensitive), QStringLiteral("ONNX models are not supported"));
+        require(!ii::core::ascii_lower(m.projector).ends_with(".onnx"), std::string("ONNX models are not supported"));
         require(m.format == "gguf" && relativeFile(m.projector) && m.projector != m.entryPoint,
             "projector must be a separate GGUF inside the model package");
     }
-    const auto files = o.value(QStringLiteral("files"));
-    require(files.isUndefined() || files.isArray(), QStringLiteral("files must be an array"));
-    require(files.toArray().size() <= 10000, QStringLiteral("Too many manifest files"));
-    QSet<QString> seen;
-    for (const auto& value : files.toArray()) {
-        require(value.isObject(), QStringLiteral("Each file record must be an object"));
-        const auto file = value.toObject();
-        require(file.size() == 3, QStringLiteral("File records require only path, size and sha256"));
+    const auto files = o.field("files");
+    require(files.missing() || files.is_array(), std::string("files must be an array"));
+    require(files.array().size() <= 10000, std::string("Too many manifest files"));
+    std::set<std::string> seen;
+    for (const auto& value : files.array()) {
+        require(value.is_object(), std::string("Each file record must be an object"));
+        const auto file = value.object();
+        require(file.size() == 3, std::string("File records require only path, size and sha256"));
         ModelFile f;
         f.path = text(file, "path", 1024);
-        require(!f.path.endsWith(QStringLiteral(".onnx"), Qt::CaseInsensitive), QStringLiteral("ONNX models are not supported"));
-        require(relativeFile(f.path) && f.path != QStringLiteral("manifest.json") && !seen.contains(f.path.toCaseFolded()),
-                QStringLiteral("Invalid or colliding file path: ") + f.path);
-        const auto size = file.value(QStringLiteral("size"));
-        require(size.isDouble() && size.toDouble() >= 0 && size.toDouble() <= 9007199254740991.0
-                && std::trunc(size.toDouble()) == size.toDouble(), QStringLiteral("Invalid file size"));
-        f.size = size.toInteger();
-        f.sha256 = text(file, "sha256", 64).toLower();
-        require(QRegularExpression(QStringLiteral("^[0-9a-f]{64}$")).match(f.sha256).hasMatch(), QStringLiteral("Invalid SHA-256"));
-        seen.insert(f.path.toCaseFolded());
-        m.files.append(f);
+        require(!ii::core::ascii_lower(f.path).ends_with(".onnx"), std::string("ONNX models are not supported"));
+        require(relativeFile(f.path) && f.path != std::string("manifest.json") && !seen.contains(ii::core::ascii_lower(f.path)),
+                std::string("Invalid or colliding file path: ") + f.path);
+        const auto size = file.field("size");
+        require(size.is_number() && size.number() >= 0 && size.number() <= 9007199254740991.0
+                && std::trunc(size.number()) == size.number(), std::string("Invalid file size"));
+        f.size = size.integer();
+        f.sha256 = ii::core::ascii_lower(text(file, "sha256", 64));
+        require(std::regex_search(f.sha256, std::regex(std::string("^[0-9a-f]{64}$"))), std::string("Invalid SHA-256"));
+        seen.insert(ii::core::ascii_lower(f.path));
+        m.files.push_back(f);
     }
     return m;
 }
-QJsonObject manifestObject(const ModelManifest& m, bool includeFiles)
+ii::json::Object manifestObject(const ModelManifest& m, bool includeFiles)
 {
-    QJsonObject out{{"schema_version", 1}, {"id", m.id}, {"architecture", m.architecture}, {"format", m.format},
-        {"quantization", m.quantization}, {"context_length", m.contextLength}, {"capabilities", QJsonArray::fromStringList(m.capabilities)},
+    ii::json::Object out{{"schema_version", 1}, {"id", m.id}, {"architecture", m.architecture}, {"format", m.format},
+        {"quantization", m.quantization}, {"context_length", m.contextLength}, {"capabilities", ii::json::string_array(m.capabilities)},
         {"entry_point", m.entryPoint}};
-    if (!m.projector.isEmpty()) out["projector"] = m.projector;
+    if (!m.projector.empty()) out["projector"] = m.projector;
     if (includeFiles) {
-        QJsonArray files;
-        for (const auto& file : m.files) files.append(QJsonObject{{"path", file.path}, {"size", file.size}, {"sha256", file.sha256}});
-        out.insert(QStringLiteral("files"), files);
+        ii::json::Array files;
+        for (const auto& file : m.files) files.push_back(ii::json::Object{{"path", file.path}, {"size", file.size}, {"sha256", file.sha256}});
+        out.set("files", files);
     }
     return out;
 }
-QJsonObject modelRecordObject(const ModelRecord& m)
+ii::json::Object modelRecordObject(const ModelRecord& m)
 { return {{"model", m.uri}, {"manifest", manifestObject(m.manifest, false)}, {"loaded", m.loaded}}; }
-QJsonObject modelListingObject(const ModelListing& listing)
+ii::json::Object modelListingObject(const ModelListing& listing)
 {
-    QJsonArray models, issues;
-    for (const auto& model : listing.models) models.append(modelRecordObject(model));
-    for (const auto& issue : listing.issues) issues.append(QJsonObject{{"directory", issue.directory}, {"code", enumName(issue.code)}, {"message", issue.message}});
+    ii::json::Array models, issues;
+    for (const auto& model : listing.models) models.push_back(modelRecordObject(model));
+    for (const auto& issue : listing.issues) issues.push_back(ii::json::Object{{"directory", issue.directory}, {"code", enumName(issue.code)}, {"message", issue.message}});
     return {{"models", models}, {"issues", issues}};
 }
-QJsonObject verificationObject(const ModelVerification& v)
+ii::json::Object verificationObject(const ModelVerification& v)
 {
     return {{"model", v.model}, {"valid", v.valid}, {"checked_files", v.checkedFiles}, {"checked_bytes", v.checkedBytes},
-        {"issues", QJsonArray::fromStringList(v.issues)}};
+        {"issues", ii::json::string_array(v.issues)}};
 }
 } // namespace iiLocalLLM

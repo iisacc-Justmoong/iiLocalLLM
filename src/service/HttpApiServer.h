@@ -1,4 +1,8 @@
 #pragma once
+#include <string>
+#include <cstdint>
+#include <memory>
+
 #include "Service.h"
 #include <iiLocalLLM/Rpc.h>
 
@@ -21,11 +25,11 @@ public:
     ~HttpApiServer();
     HttpApiServer(const HttpApiServer&) = delete;
     HttpApiServer& operator=(const HttpApiServer&) = delete;
-    bool listen(quint16 port = 0); // 0 asks the OS for an available port.
+    bool listen(std::uint16_t port = 0); // 0 asks the OS for an available port.
     void setRpcHandler(std::shared_ptr<RpcHandler>); // Only while closed; enables POST /v1/rpc.
     void close();
-    quint16 port() const;
-    QString errorString() const;
+    std::uint16_t port() const;
+    std::string errorString() const;
 private:
     class Impl;
     std::unique_ptr<Impl> d;

@@ -1,13 +1,17 @@
+#include <iiSDKCore/Core/Text/Encoding.h>
+#include <iiJson/Document.h>
+#include <iiFileProviderNative.h>
+#include <FileOperations.h>
+#include <string>
+#include <string_view>
+#include <vector>
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include "TestPeer.h"
 #include <iiLocalLLM.h>
 #include "../src/runtimes/Utf8Stream.h"
-#include "QtEventWait.h"
-#include <QtCore/QCoreApplication>
-#include <QtCore/QScopeGuard>
-#include <QtCore/QJsonDocument>
-#include <QtCore/QJsonArray>
-#include <QtCore/QUuid>
-#include <QtCore/QTemporaryDir>
-#include <QtNetwork/QLocalSocket>
+#include "EventWait.h"
 #include <atomic>
 #include <chrono>
 #include <limits>
@@ -19,11 +23,11 @@ using namespace std::chrono_literals;
 struct Probe {
     std::atomic<int> loads{0}, unloads{0}, contexts{0}, destroyed{0}, active{0}, peak{0};
     std::atomic<int> preparedDestroyedAfterUnload{0};
-    quint64 memoryBytes = 128 * 1024 * 1024;
+    std::uint64_t memoryBytes = 128 * 1024 * 1024;
     std::atomic<bool> started{false}, release{true}, fail{false};
-    QString answer = QStringLiteral("가나다");
-    QList<ConversationRequest> preparedConversations;
-    qint64 nativeInputTokens=0;
+    std::string answer = std::string("가나다");
+    std::vector<ConversationRequest> preparedConversations;
+    std::int64_t nativeInputTokens=0;
     std::atomic<int> embeddingCalls{0};
     bool invalidEmbedding = false;
 };
@@ -53,12 +57,14 @@ public:
         p->started = true;
         while (!p->release) { cancel.throwIfCancelled(); std::this_thread::sleep_for(1ms); }
         cancel.throwIfCancelled();
-        if (p->fail) throw Error(ErrorCode::RuntimeFailure, QStringLiteral("injected failure"));
+        if (p->fail) throw Error(ErrorCode::RuntimeFailure, std::string("injected failure"));
         int reuse = 0;
         while (reuse < std::min(previous.size(), prompt.size()) && previous[reuse] == prompt[reuse]) ++reuse;
-        for (const QChar ch : p->answer) {
+        iiLocalLLM::detail::Utf8Stream decode;
+        for (const char ch : p->answer) {
             cancel.throwIfCancelled();
-            if (!emitText(QString(ch))) break;
+            auto text = decode(std::string_view(&ch,1));
+            if (!text.empty() && !emitText(text)) break;
         }
         previous = prompt;
         return {FinishReason::Stop, 3, reuse};
@@ -73,30 +79,34 @@ public:
     explicit FakeModel(std::shared_ptr<Probe> probe) : p(std::move(probe)) {}
     ~FakeModel() override { ++p->unloads; }
     RuntimeConversationPrompt prepareConversation(const ConversationRequest& request, const CancellationToken&) override {
-        p->preparedConversations.append(request);
+        p->preparedConversations.push_back(request);
         TokenList tokens;
         for (const auto& message : request.messages)
-            for (const auto ch : message.toObject()["content"].toString()) tokens.append(ch.unicode());
-        tokens.append(3);
+            for (const auto ch : message.object()["content"].text()) {
+                // The fixture counts decoded characters, independently of
+                // how many bytes carry each character on the IPC boundary.
+                if ((ch & 0xc0) != 0x80) tokens.push_back(static_cast<unsigned char>(ch));
+            }
+        tokens.push_back(3);
         return {tokens, {}, std::make_shared<FakePromptState>(p),p->nativeInputTokens};
     }
-    RuntimeConversationReply parseConversation(const RuntimeConversationPrompt&, const QString& text) override {
-        const auto reply = QJsonDocument::fromJson(text.toUtf8()).object();
-        return {reply["text"].toString(), reply["reasoning"].toString(), reply["tool_calls"].toArray()};
+    RuntimeConversationReply parseConversation(const RuntimeConversationPrompt&, const std::string& text) override {
+        const auto reply = ii::json::read_document(text).value_or(ii::json::Item{}).object();
+        return {reply["text"].text(), reply["reasoning"].text(), reply["tool_calls"].array()};
     }
-    TokenList tokenize(const QList<ChatMessage>& messages, const CancellationToken&) override
+    TokenList tokenize(const std::vector<ChatMessage>& messages, const CancellationToken&) override
     {
         TokenList tokens;
         for (const auto& message : messages) {
             tokens.push_back(message.role == Role::System ? 1 : message.role == Role::User ? 2 : 3);
-            for (const auto ch : message.content) tokens.push_back(ch.unicode());
+            for (const auto ch : message.content) tokens.push_back(static_cast<unsigned char>(ch));
         }
         tokens.push_back(3);
         return tokens;
     }
     std::unique_ptr<RuntimeContext> createContext(const CancellationToken&) override
     { return std::make_unique<FakeContext>(p); }
-    QList<float> embedText(const QString& text, const CancellationToken& cancel) override {
+    std::vector<float> embedText(const std::string& text, const CancellationToken& cancel) override {
         cancel.throwIfCancelled(); ++p->embeddingCalls;
         if (p->invalidEmbedding) return {std::numeric_limits<float>::quiet_NaN(), 1.0f};
         return {float(text.size()), 1.0f};
@@ -108,9 +118,9 @@ private:
 class FakeRuntime final : public Runtime {
 public:
     explicit FakeRuntime(std::shared_ptr<Probe> probe) : p(std::move(probe)) {}
-    QString id() const override { return QStringLiteral("test"); }
-    bool supportsModel(const ModelSpec& spec) const override { return spec.format == QStringLiteral("test"); }
-    QList<RuntimeDevice> devices(const HardwareInfo&) const override { return {{ComputeBackend::Cpu, {}}}; }
+    std::string id() const override { return "test"; }
+    bool supportsModel(const ModelSpec& spec) const override { return spec.format == std::string("test"); }
+    std::vector<RuntimeDevice> devices(const HardwareInfo&) const override { return {{ComputeBackend::Cpu, {}}}; }
     MemoryEstimate estimateMemory(const ModelSpec&, int) const override { return {p->memoryBytes, 0, 0, "test reservation"}; }
     std::shared_ptr<RuntimeModel> load(const ModelSpec&, const RuntimeDevice&, const CancellationToken&) override
     { ++p->loads; return std::make_shared<FakeModel>(p); }
@@ -118,38 +128,33 @@ private:
     std::shared_ptr<Probe> p;
 };
 
-class ServiceTests : public QObject {
+class ServiceTests {
 private:
-    std::unique_ptr<QTemporaryDir> storage;
+    std::unique_ptr<iiFileProvider::native::TemporaryDirectory> storage;
     ServiceOptions options() const
     {
         ServiceOptions result;
-        result.modelsDirectory = storage->filePath(QStringLiteral("Models"));
+        result.modelsDirectory = iiFileProvider::fsio::text(storage->path()/"Models");
         result.keepAliveMs = 300000;
         return result;
     }
-    static void installFixture(Service& service, const QString& id = QStringLiteral("small"), int context = 128,
-                               const QStringList& capabilities = {"text-generation", "chat"})
+    static void installFixture(Service& service, const std::string& id = "small", int context = 128,
+                               const std::vector<std::string>& capabilities = {"text-generation", "chat"})
     {
-        QTemporaryDir package(QDir::temp().filePath(QStringLiteral("bundle-XXXXXX")));
+        iiFileProvider::native::TemporaryDirectory package(std::filesystem::temp_directory_path());
         if (!package.isValid()) throw std::runtime_error("Cannot create test package");
         ModelManifest manifest{id, "test", "test", "none", context, capabilities, "model.test"};
-        QFile metadata(package.filePath(QStringLiteral("manifest.json")));
-        if (!metadata.open(QIODevice::WriteOnly) || metadata.write(QJsonDocument(manifestObject(manifest)).toJson()) < 1)
-            throw std::runtime_error("Cannot write test manifest");
-        metadata.close();
-        QFile weights(package.filePath(QStringLiteral("model.test")));
-        if (!weights.open(QIODevice::WriteOnly) || weights.write("fixture") != 7) throw std::runtime_error("Cannot write test weights");
-        weights.close();
+        iiFileProvider::native::File::write(package.path()/"manifest.json",ii::json::serialize(manifestObject(manifest)));
+        iiFileProvider::native::File::write(package.path()/"model.test","fixture");
         (void)service.installModel(package.path()).get();
     }
     static void setup(Service& service, const std::shared_ptr<Probe>& p, int context = 128)
     {
         service.registerRuntime(std::make_shared<FakeRuntime>(p)).get();
-        installFixture(service, QStringLiteral("small"), context);
-        (void)service.loadModel({QStringLiteral("model://small"), context}).get();
+        installFixture(service, "small", context);
+        (void)service.loadModel({"model://small", context}).get();
     }
-    static ChatRequest request(const QString& session, const QString& prompt = QStringLiteral("hello"))
+    static ChatRequest request(const std::string& session, const std::string& prompt = std::string("hello"))
     {
         ChatRequest r;
         r.sessionId = session;
@@ -160,7 +165,7 @@ private:
 public:
     void init()
     {
-        storage = std::make_unique<QTemporaryDir>(QDir::temp().filePath(QStringLiteral("store-XXXXXX")));
+        storage=std::make_unique<iiFileProvider::native::TemporaryDirectory>(std::filesystem::temp_directory_path());
         CTEST_CHECK(storage->isValid());
     }
     void cleanup() { storage.reset(); }
@@ -193,25 +198,26 @@ public:
         (void)service.embedText("model://both", "original artwork").get();
         const auto stats = service.stats().get();
         CTEST_COMPARE(stats.cachedContexts, 0); CTEST_COMPARE(stats.sessions, 1);
-        CTEST_CHECK(!service.session(session).get().messages.isEmpty());
+        CTEST_CHECK(!service.session(session).get().messages.empty());
     }
 
     void conversationBudgetUsesTokenizerWithoutGeneration()
     {
         auto p = std::make_shared<Probe>(); Service service(options()); setup(service, p, 128);
         ConversationRequest r; r.model = "model://small"; r.options.maxTokens = 8;
-        r.messages = {QJsonObject{{"role", "user"}, {"content", QString(200, QChar(0xac00))}}};
+        std::string korean;for(int i=0;i<200;++i)korean+="가";
+        r.messages = {ii::json::Object{{"role","user"},{"content",korean}}};
         const auto budget = service.measureConversation(r).get();
         CTEST_COMPARE(budget.inputTokens, 201); CTEST_COMPARE(budget.contextTokens, 128);
         CTEST_COMPARE(p->contexts.load(), 0); CTEST_CHECK(!p->started.load());
         CancellationToken cancelled; cancelled.cancel();
         try { (void)service.measureConversation(r, cancelled).get(); iillm_ctest::fail(__FILE__, __LINE__, "Cancelled measurement succeeded"); }
         catch (const Error& e) { CTEST_COMPARE(e.code(), ErrorCode::Cancelled); }
-        r.messages.append(QJsonObject{{"role", "tool"}, {"tool_call_id", "orphan"}, {"content", "bad"}});
+        r.messages.push_back(ii::json::Object{{"role", "tool"}, {"tool_call_id", "orphan"}, {"content", "bad"}});
         CTEST_THROWS(Error, (void)service.measureConversation(r).get());
         service.unloadModel("model://small").get(); // Measurement released its residency lease.
         CTEST_COMPARE(p->unloads.load(), 1);
-        r.messages.removeLast(); r.keepAliveMs = 0;
+        r.messages.pop_back(); r.keepAliveMs = 0;
         (void)service.measureConversation(r).get();
         (void)service.stats().get(); // Wait until all preparation temporaries have been destroyed.
         CTEST_COMPARE(p->unloads.load(), 2);
@@ -220,20 +226,20 @@ public:
     void structuredConversationPreservesToolsAndModelScopedCache()
     {
         auto p = std::make_shared<Probe>(); Service service(options()); setup(service, p, 1024);
-        const QJsonObject call{{"id", "call-1"}, {"type", "function"},
-            {"function", QJsonObject{{"name", "Read"}, {"arguments", "{\"path\":\"a.txt\"}"}}}};
-        p->answer = QString::fromUtf8(QJsonDocument(QJsonObject{{"tool_calls", QJsonArray{call}}}).toJson(QJsonDocument::Compact));
+        const ii::json::Object call{{"id", "call-1"}, {"type", "function"},
+            {"function", ii::json::Object{{"name", "Read"}, {"arguments", "{\"path\":\"a.txt\"}"}}}};
+        p->answer = std::string(ii::json::serialize(ii::json::Object{{"tool_calls", ii::json::Array{call}}}));
         ConversationRequest r; r.model = "model://small"; r.contextId = "agent-session"; r.options.maxTokens = 64;
-        r.tools = {QJsonObject{{"type", "function"}, {"function", QJsonObject{{"name", "Read"},
-            {"parameters", QJsonObject{{"type", "object"}}}}}}};
-        r.messages = {QJsonObject{{"role", "user"}, {"content", "Read a.txt"}}};
+        r.tools = {ii::json::Object{{"type", "function"}, {"function", ii::json::Object{{"name", "Read"},
+            {"parameters", ii::json::Object{{"type", "object"}}}}}}};
+        r.messages = {ii::json::Object{{"role", "user"}, {"content", "Read a.txt"}}};
         const auto first = service.converse(r).result.get();
-        CTEST_COMPARE(first.errorCode, ErrorCode::None); CTEST_COMPARE(first.toolCalls, QJsonArray{call});
+        CTEST_COMPARE(first.errorCode, ErrorCode::None); CTEST_COMPARE(first.toolCalls, ii::json::Array{call});
         CTEST_COMPARE(service.stats().get().sessions, 0); // The durable transcript belongs to the caller.
-        r.messages.append(QJsonObject{{"role", "assistant"}, {"tool_calls", first.toolCalls}});
-        r.messages.append(QJsonObject{{"role", "tool"}, {"tool_call_id", "call-1"}, {"content", "observed"}});
+        r.messages.push_back(ii::json::Object{{"role", "assistant"}, {"tool_calls", first.toolCalls}});
+        r.messages.push_back(ii::json::Object{{"role", "tool"}, {"tool_call_id", "call-1"}, {"content", "observed"}});
         p->answer = "{\"text\":\"observed\"}";
-        QString streamed;
+        std::string streamed;
         const auto second = service.converse(r, [&](const StreamEvent& e) {
             if (e.kind == StreamEventKind::Delta) streamed += e.text;
         }).result.get();
@@ -243,28 +249,28 @@ public:
         r.model = "model://other";
         const auto other = service.converse(r).result.get();
         CTEST_COMPARE(other.errorCode, ErrorCode::None); CTEST_COMPARE(other.usage.cachedTokens, 0); CTEST_COMPARE(p->contexts.load(), 2);
-        r.messages = {QJsonObject{{"role", "user"}, {"content", "Read a.txt"}}};
-        p->answer = QString::fromUtf8(QJsonDocument(QJsonObject{{"text", "visible"}, {"tool_calls", QJsonArray{call}}}).toJson());
+        r.messages = {ii::json::Object{{"role", "user"}, {"content", "Read a.txt"}}};
+        p->answer = std::string(ii::json::serialize(ii::json::Object{{"text", "visible"}, {"tool_calls", ii::json::Array{call}}}));
         const auto failed = service.converse(r, [](const StreamEvent& event) {
             if (event.kind == StreamEventKind::Delta) throw std::runtime_error("consumer failed");
         }).result.get();
-        CTEST_COMPARE(failed.errorCode, ErrorCode::ConsumerFailure); CTEST_CHECK(failed.toolCalls.isEmpty());
+        CTEST_COMPARE(failed.errorCode, ErrorCode::ConsumerFailure); CTEST_CHECK(failed.toolCalls.empty());
     }
     void structuredConversationRejectsBrokenToolProtocol()
     {
         auto p = std::make_shared<Probe>(); Service service(options()); setup(service, p);
         ConversationRequest r; r.model = "model://small"; r.options.maxTokens = 8;
-        r.messages = {QJsonObject{{"role", "tool"}, {"tool_call_id", "orphan"}, {"content", "data"}}};
+        r.messages = {ii::json::Object{{"role", "tool"}, {"tool_call_id", "orphan"}, {"content", "data"}}};
         CTEST_COMPARE(service.converse(r).result.get().errorCode, ErrorCode::InvalidArgument);
-        r.messages = {QJsonObject{{"role", "user"}, {"content", "hello"}}}; r.toolChoice = "invalid";
+        r.messages = {ii::json::Object{{"role", "user"}, {"content", "hello"}}}; r.toolChoice = "invalid";
         CTEST_COMPARE(service.converse(r).result.get().errorCode, ErrorCode::InvalidArgument);
         r.toolChoice = "required";
         CTEST_COMPARE(service.converse(r).result.get().errorCode, ErrorCode::InvalidArgument);
         r.toolChoice = "auto";
-        r.messages.append(QJsonObject{{"role", "assistant"}, {"tool_calls", QJsonArray{
-            QJsonObject{{"id", "pending"}, {"type", "function"}, {"function", QJsonObject{{"name", "Read"}, {"arguments", "{}"}}}}
+        r.messages.push_back(ii::json::Object{{"role", "assistant"}, {"tool_calls", ii::json::Array{
+            ii::json::Object{{"id", "pending"}, {"type", "function"}, {"function", ii::json::Object{{"name", "Read"}, {"arguments", "{}"}}}}
         }}});
-        r.messages.append(QJsonObject{{"role", "user"}, {"content", "skip the result"}});
+        r.messages.push_back(ii::json::Object{{"role", "user"}, {"content", "skip the result"}});
         CTEST_COMPARE(service.converse(r).result.get().errorCode, ErrorCode::InvalidArgument);
         CTEST_COMPARE(p->contexts.load(), 0);
     }
@@ -279,7 +285,7 @@ public:
         service.registerRuntime(std::make_shared<FakeRuntime>(probe)).get();
         installFixture(service, "qwen2.5-0.5b-instruct-q4");
         const auto model = service.resolveModel("qwen2.5:0.5b").get();
-        CTEST_COMPARE(model.uri, QStringLiteral("model://qwen2.5-0.5b-instruct-q4"));
+        CTEST_COMPARE(model.uri, std::string("model://qwen2.5-0.5b-instruct-q4"));
         const auto session = service.createSession("qwen2.5:0.5b", "Be concise.").get();
         CTEST_COMPARE(service.chat(request(session)).result.get().errorCode, ErrorCode::None);
         const auto next = service.chat(request(session, "Again.")).result.get();
@@ -288,8 +294,8 @@ public:
         service.resetSession(session).get();
         const auto history = service.session(session).get().messages;
         CTEST_COMPARE(history.size(), 1);
-        CTEST_COMPARE(history.first().role, Role::System);
-        CTEST_COMPARE(history.first().content, QStringLiteral("Be concise."));
+        CTEST_COMPARE(history.front().role, Role::System);
+        CTEST_COMPARE(history.front().content, std::string("Be concise."));
         CTEST_COMPARE(service.chat(request(session)).result.get().usage.cachedTokens, 0);
         service.closeSession(session).get();
     }
@@ -315,7 +321,7 @@ public:
         CTEST_COMPARE(service.session(b).get().messages.size(), 4);
         const auto stats = service.stats().get();
         CTEST_COMPARE(stats.loadedModels, 2); CTEST_COMPARE(stats.residentBytes, 2 * p->memoryBytes);
-        CTEST_COMPARE(stats.modelLoads, quint64(4)); CTEST_COMPARE(stats.modelEvictions, quint64(2));
+        CTEST_COMPARE(stats.modelLoads, std::uint64_t(4)); CTEST_COMPARE(stats.modelEvictions, std::uint64_t(2));
         CTEST_CHECK(stats.availableRamKnown); CTEST_CHECK(stats.availableRamBytes > 0);
     }
     void hostPinnedModelSurvivesIdleAndMemoryPressure()
@@ -328,9 +334,9 @@ public:
         CTEST_THROWS(Error, (void)service.pinModel({"model://resident", 128}, cancelled).get());
         CTEST_COMPARE(p->loads.load(), 0);
         const auto pinned = service.pinModel({"model://resident", 128}).get();
-        CTEST_CHECK(service.isModelPinned("model://resident").get()); CTEST_COMPARE(pinned.expiresInMs, qint64(-1));
+        CTEST_CHECK(service.isModelPinned("model://resident").get()); CTEST_COMPARE(pinned.expiresInMs, std::int64_t(-1));
         CTEST_COMPARE(p->loads.load(), 1);
-        CTEST_COMPARE(service.pinModel({"model://resident", 128}).get().expiresInMs, qint64(-1));
+        CTEST_COMPARE(service.pinModel({"model://resident", 128}).get().expiresInMs, std::int64_t(-1));
         CTEST_COMPARE(p->loads.load(), 1);
         iillm_ctest::processFor(200);
         CTEST_COMPARE(service.models().get().size(), 1);
@@ -358,8 +364,8 @@ public:
         auto snapshot = service.models();
         CTEST_COMPARE(snapshot.wait_for(50ms), std::future_status::ready);
         const auto resident = snapshot.get();
-        CTEST_COMPARE(resident.size(), 1); CTEST_COMPARE(resident.first().activeRequests, 1);
-        CTEST_COMPARE(resident.first().expiresInMs, qint64(-1));
+        CTEST_COMPARE(resident.size(), 1); CTEST_COMPARE(resident.front().activeRequests, 1);
+        CTEST_COMPARE(resident.front().expiresInMs, std::int64_t(-1));
         iillm_ctest::processFor(150); CTEST_COMPARE(p->unloads.load(), 1); // Active lease survives a zero TTL.
         active.cancel(); CTEST_COMPARE(active.result.get().finishReason, FinishReason::Cancelled);
         CTEST_COMPARE(p->unloads.load(), 2); CTEST_COMPARE(service.stats().get().loadedModels, 0);
@@ -375,7 +381,7 @@ public:
         const auto session = service.createSession("model://small").get();
         CTEST_COMPARE(service.chat(request(session)).result.get().errorCode, ErrorCode::ResourceLimit);
         CTEST_COMPARE(p->loads.load(), 0); CTEST_COMPARE(service.session(session).get().messages.size(), 0);
-        CTEST_COMPARE(service.stats().get().residentBytes, quint64(0));
+        CTEST_COMPARE(service.stats().get().residentBytes, std::uint64_t(0));
     }
     void managedLifecycleAndIntegrityGate()
     {
@@ -386,8 +392,8 @@ public:
         installFixture(service);
         CTEST_COMPARE(p->loads.load(), 0); // Install/list/resolve/verify do not load the engine.
         CTEST_COMPARE(service.installedModels().get().models.size(), 1);
-        CTEST_CHECK(!service.resolveModel(QStringLiteral("model://small")).get().loaded);
-        CTEST_CHECK(service.verifyModel(QStringLiteral("model://small")).get().valid);
+        CTEST_CHECK(!service.resolveModel(std::string("model://small")).get().loaded);
+        CTEST_CHECK(service.verifyModel(std::string("model://small")).get().valid);
         CTEST_THROWS(Error, (void)service.loadModel({"/model.test"}).get());
         CTEST_THROWS(Error, (void)service.loadModel({"model://small", 129}).get());
         ModelLoadRequest untrusted{"model://small"};
@@ -396,28 +402,27 @@ public:
         CTEST_COMPARE(p->loads.load(),0);
         auto loaded = service.loadModel({"model://small"}).get();
         CTEST_COMPARE(loaded.contextTokens, 128);
-        CTEST_CHECK(service.installedModels().get().models.first().loaded);
-        CTEST_THROWS(Error, service.removeModel(QStringLiteral("model://small")).get());
-        const auto session = service.createSession(QStringLiteral("model://small")).get();
-        CTEST_THROWS(Error, service.unloadModel(QStringLiteral("model://small")).get());
+        CTEST_CHECK(service.installedModels().get().models.front().loaded);
+        CTEST_THROWS(Error, service.removeModel(std::string("model://small")).get());
+        const auto session = service.createSession(std::string("model://small")).get();
+        CTEST_THROWS(Error, service.unloadModel(std::string("model://small")).get());
         service.closeSession(session).get();
-        service.unloadModel(QStringLiteral("model://small")).get();
-        QFile file(QDir(opts.modelsDirectory).filePath(QStringLiteral("small/model.test")));
-        CTEST_CHECK(file.open(QIODevice::WriteOnly)); CTEST_COMPARE(file.write("changed"), qint64(7)); file.close();
-        CTEST_CHECK(!service.verifyModel(QStringLiteral("model://small")).get().valid);
+        service.unloadModel(std::string("model://small")).get();
+        iiFileProvider::native::File::write(iiFileProvider::fsio::path(opts.modelsDirectory)/"small/model.test","changed");
+        CTEST_CHECK(!service.verifyModel(std::string("model://small")).get().valid);
         CTEST_THROWS(Error, (void)service.loadModel({"model://small"}).get());
         CTEST_COMPARE(p->loads.load(), 1); // Corrupt installed bytes never reach a runtime.
-        service.removeModel(QStringLiteral("model://small")).get();
-        CTEST_CHECK(service.installedModels().get().models.isEmpty());
+        service.removeModel(std::string("model://small")).get();
+        CTEST_CHECK(service.installedModels().get().models.empty());
     }
     void manifestCapabilitiesGateChat()
     {
         auto p = std::make_shared<Probe>();
         Service service(options());
         service.registerRuntime(std::make_shared<FakeRuntime>(p)).get();
-        installFixture(service, QStringLiteral("text-only"), 128, {"text-generation"});
+        installFixture(service, "text-only", 128, {"text-generation"});
         (void)service.loadModel({"model://text-only"}).get();
-        CTEST_THROWS(Error, (void)service.createSession(QStringLiteral("model://text-only")).get());
+        CTEST_THROWS(Error, (void)service.createSession(std::string("model://text-only")).get());
         CTEST_COMPARE(service.stats().get().sessions, 0);
     }
     void ipcOwnsExecutionChoice()
@@ -426,43 +431,32 @@ public:
         Service service(options());
         setup(service, p);
         LocalIpcServer server(service);
-        const auto name = QDir::temp().filePath(QStringLiteral("policy-") + QUuid::createUuid().toString(QUuid::Id128).first(8));
+        const auto name = iiFileProvider::fsio::text(iiLocalLLMClient::socketPath("policy-"+iiLocalLLM::detail::requestId().substr(0,8)));
         CTEST_CHECK(server.listen(name));
-        QLocalSocket socket;
-        QList<QJsonObject> messages;
-        QByteArray input;
-        connect(&socket, &QLocalSocket::readyRead, this, [&] {
-            input += socket.readAll();
-            while (input.contains('\n')) {
-                const auto end = input.indexOf('\n');
-                messages.append(QJsonDocument::fromJson(input.first(end)).object());
-                input.remove(0, end + 1);
-            }
-        });
-        socket.connectToServer(name);
-        CTEST_WAIT_COMPARE(socket.state(), QLocalSocket::ConnectedState);
-        auto send = [&](const QString& method, const QJsonObject& params) {
-            socket.write(QJsonDocument(QJsonObject{{"id", "r"}, {"method", method}, {"params", params}}).toJson(QJsonDocument::Compact) + '\n');
+        TestPeer socket(name);
+        auto& messages=socket.messages;
+        auto send = [&](const std::string& method, const ii::json::Object& params) {
+            socket.write(ii::json::serialize(ii::json::Object{{"id", "r"}, {"method", method}, {"params", params}}) + '\n');
         };
-        send(QStringLiteral("hardware.get"), {});
-        CTEST_WAIT_COMPARE(messages.size(), 1);
-        CTEST_COMPARE(messages.takeFirst()["result"].toObject(), hardwareObject(service.hardware()));
+        send("hardware.get", {});
+        CTEST_WAIT_COMPARE((socket.poll(),messages.size()), 1);
+        CTEST_COMPARE(socket.take()["result"].object(), hardwareObject(service.hardware()));
         for (const auto& field : {"runtime", "backend", "device", "device_id", "gpu_layers"}) {
-            send(QStringLiteral("models.load"), {{"model", "model://auto"}, {QString::fromLatin1(field), "cpu"}});
-            CTEST_WAIT_COMPARE(messages.size(), 1);
-            CTEST_COMPARE(messages.takeFirst()["error"].toObject()["code"].toString(), QStringLiteral("invalid_argument"));
+            send("models.load", {{"model", "model://auto"}, {std::string(field), "cpu"}});
+            CTEST_WAIT_COMPARE((socket.poll(),messages.size()), 1);
+            CTEST_COMPARE(socket.take()["error"].object()["code"].text(), std::string("invalid_argument"));
         }
-        send(QStringLiteral("models.load"), {{"model", "model://auto"}, {"options", QJsonObject{{"backend", "cuda"}}}});
-        CTEST_WAIT_COMPARE(messages.size(), 1);
-        CTEST_COMPARE(messages.takeFirst()["error"].toObject()["code"].toString(), QStringLiteral("invalid_argument"));
+        send("models.load", {{"model", "model://auto"}, {"options", ii::json::Object{{"backend", "cuda"}}}});
+        CTEST_WAIT_COMPARE((socket.poll(),messages.size()), 1);
+        CTEST_COMPARE(socket.take()["error"].object()["code"].text(), std::string("invalid_argument"));
         CTEST_COMPARE(p->loads.load(), 1);
-        installFixture(service, QStringLiteral("auto"));
-        send(QStringLiteral("models.load"), {{"model", "model://auto"}});
-        CTEST_WAIT_COMPARE(messages.size(), 1);
-        const auto loaded = messages.takeFirst()["result"].toObject();
-        CTEST_COMPARE(loaded["model"].toString(), QStringLiteral("model://auto"));
-        CTEST_COMPARE(loaded["execution"].toObject()["runtime"].toString(), QStringLiteral("test"));
-        CTEST_COMPARE(loaded["execution"].toObject()["backend"].toString(), QStringLiteral("cpu"));
+        installFixture(service, std::string("auto"));
+        send("models.load", {{"model", "model://auto"}});
+        CTEST_WAIT_COMPARE((socket.poll(),messages.size()), 1);
+        const auto loaded = socket.take()["result"].object();
+        CTEST_COMPARE(loaded["model"].text(), std::string("model://auto"));
+        CTEST_COMPARE(loaded["execution"].object()["runtime"].text(), std::string("test"));
+        CTEST_COMPARE(loaded["execution"].object()["backend"].text(), std::string("cpu"));
         CTEST_COMPARE(p->loads.load(), 2);
     }
     void multiTurnAndStreaming()
@@ -470,8 +464,8 @@ public:
         auto p = std::make_shared<Probe>();
         Service service(options());
         setup(service, p);
-        const auto id = service.createSession(QStringLiteral("model://small"), QStringLiteral("system")).get();
-        QList<StreamEvent> events;
+        const auto id = service.createSession("model://small", std::string("system")).get();
+        std::vector<StreamEvent> events;
         auto h = service.chat(request(id), [&](const auto& e) { events.push_back(e); });
         const auto result = h.result.get();
         CTEST_COMPARE(result.text, p->answer);
@@ -479,7 +473,7 @@ public:
         CTEST_COMPARE(events.front().kind, StreamEventKind::Started);
         CTEST_COMPARE(events.back().kind, StreamEventKind::Finished);
         CTEST_COMPARE(service.session(id).get().messages.size(), 3);
-        const auto second = service.chat(request(id, QStringLiteral("again"))).result.get();
+        const auto second = service.chat(request(id, std::string("again"))).result.get();
         CTEST_CHECK(second.usage.cachedTokens > 0);
         CTEST_COMPARE(p->contexts.load(), 1);
         CTEST_COMPARE(service.session(id).get().messages.size(), 5);
@@ -489,12 +483,12 @@ public:
         auto p = std::make_shared<Probe>();
         Service service(options());
         setup(service, p);
-        const auto id = service.createSession(QStringLiteral("model://small")).get();
+        const auto id = service.createSession(std::string("model://small")).get();
         auto h = service.chat(request(id), [&](const auto& e) {
             if (e.kind == StreamEventKind::Delta) throw std::runtime_error("consumer failed");
         });
         CTEST_COMPARE(h.result.get().finishReason, FinishReason::Error);
-        CTEST_CHECK(service.session(id).get().messages.isEmpty());
+        CTEST_CHECK(service.session(id).get().messages.empty());
         CTEST_COMPARE(service.stats().get().cachedContexts, 0);
         p->started = false;
         p->release = false;
@@ -502,7 +496,7 @@ public:
         CTEST_WAIT_DEFAULT(p->started.load());
         cancelled.cancel();
         CTEST_COMPARE(cancelled.result.get().finishReason, FinishReason::Cancelled);
-        CTEST_CHECK(service.session(id).get().messages.isEmpty());
+        CTEST_CHECK(service.session(id).get().messages.empty());
     }
     void fifoAndQueueLimit()
     {
@@ -511,12 +505,12 @@ public:
         opts.maxQueuedRequests = 1;
         Service service(opts);
         setup(service, p);
-        const auto id = service.createSession(QStringLiteral("model://small")).get();
+        const auto id = service.createSession(std::string("model://small")).get();
         p->release = false;
         auto first = service.chat(request(id));
         CTEST_WAIT_DEFAULT(p->started.load());
-        auto second = service.chat(request(id, QStringLiteral("second")));
-        auto third = service.chat(request(id, QStringLiteral("third")));
+        auto second = service.chat(request(id, std::string("second")));
+        auto third = service.chat(request(id, std::string("third")));
         CTEST_COMPARE(third.result.get().errorCode, ErrorCode::QueueFull);
         second.cancel();
         p->release = true;
@@ -532,31 +526,31 @@ public:
         opts.maxCachedContexts = 1;
         Service service(opts);
         setup(service, p);
-        const auto a = service.createSession(QStringLiteral("model://small")).get();
-        const auto b = service.createSession(QStringLiteral("model://small")).get();
+        const auto a = service.createSession(std::string("model://small")).get();
+        const auto b = service.createSession(std::string("model://small")).get();
         (void)service.chat(request(a)).result.get();
         (void)service.chat(request(b)).result.get();
         CTEST_COMPARE(p->destroyed.load(), 1);
-        CTEST_COMPARE(service.stats().get().cacheEvictions, quint64(1));
-        CTEST_THROWS(Error, service.unloadModel(QStringLiteral("model://small")).get());
+        CTEST_COMPARE(service.stats().get().cacheEvictions, std::uint64_t(1));
+        CTEST_THROWS(Error, service.unloadModel(std::string("model://small")).get());
         service.resetSession(b).get();
         CTEST_COMPARE(service.stats().get().cachedContexts, 0);
         service.closeSession(a).get();
         service.closeSession(b).get();
-        service.unloadModel(QStringLiteral("model://small")).get();
-        CTEST_CHECK(service.models().get().isEmpty());
+        service.unloadModel(std::string("model://small")).get();
+        CTEST_CHECK(service.models().get().empty());
     }
     void contextTrimsCompleteTurnsAndRejectsOversize()
     {
         auto p = std::make_shared<Probe>();
         Service service(options());
         setup(service, p, 24);
-        const auto id = service.createSession(QStringLiteral("model://small"), QStringLiteral("S")).get();
+        const auto id = service.createSession("model://small", std::string("S")).get();
         CTEST_COMPARE(service.chat(request(id)).result.get().finishReason, FinishReason::Stop);
-        auto result = service.chat(request(id, QStringLiteral("world"))).result.get();
+        auto result = service.chat(request(id, std::string("world"))).result.get();
         CTEST_COMPARE(result.usage.droppedMessages, 2);
         const auto before = service.session(id).get().messages;
-        auto oversized = service.chat(request(id, QString(40, 'x'))).result.get();
+        auto oversized = service.chat(request(id, std::string(40, 'x'))).result.get();
         CTEST_COMPARE(oversized.errorCode, ErrorCode::ContextOverflow);
         CTEST_COMPARE(service.session(id).get().messages, before);
     }
@@ -565,7 +559,7 @@ public:
         auto p = std::make_shared<Probe>();
         Service service(options());
         setup(service, p);
-        const auto id = service.createSession(QStringLiteral("model://small")).get();
+        const auto id = service.createSession(std::string("model://small")).get();
         auto invalid = request(id);
         invalid.options.maxTokens = 0;
         CTEST_COMPARE(service.chat(invalid).result.get().errorCode, ErrorCode::InvalidArgument);
@@ -573,22 +567,22 @@ public:
         CTEST_COMPARE(service.chat(request(id)).result.get().errorCode, ErrorCode::RuntimeFailure);
         p->fail = false;
         CTEST_COMPARE(service.chat(request(id)).result.get().finishReason, FinishReason::Stop);
-        CTEST_COMPARE(service.chat(request(QStringLiteral("missing"))).result.get().errorCode, ErrorCode::NotFound);
+        CTEST_COMPARE(service.chat(request(std::string("missing"))).result.get().errorCode, ErrorCode::NotFound);
     }
     void stopAcrossChunks()
     {
         auto p = std::make_shared<Probe>();
-        p->answer = QStringLiteral("abcSTOPtail");
+        p->answer = std::string("abcSTOPtail");
         Service service(options());
         setup(service, p);
-        const auto id = service.createSession(QStringLiteral("model://small")).get();
+        const auto id = service.createSession(std::string("model://small")).get();
         auto r = request(id);
-        r.options.stop = {QStringLiteral("STOP")};
-        QString streamed;
+        r.options.stop = {"STOP"};
+        std::string streamed;
         const auto result = service.chat(r, [&](const auto& e) {
             if (e.kind == StreamEventKind::Delta) streamed += e.text;
         }).result.get();
-        CTEST_COMPARE(result.text, QStringLiteral("abc"));
+        CTEST_COMPARE(result.text, std::string("abc"));
         CTEST_COMPARE(streamed, result.text);
     }
     void shutdownSettlesActiveAndQueuedRequests()
@@ -596,7 +590,7 @@ public:
         auto p = std::make_shared<Probe>();
         auto service = std::make_unique<Service>(options());
         setup(*service, p);
-        const auto id = service->createSession(QStringLiteral("model://small")).get();
+        const auto id = service->createSession(std::string("model://small")).get();
         p->release = false;
         auto active = service->chat(request(id));
         CTEST_WAIT_DEFAULT(p->started.load());
@@ -611,11 +605,11 @@ public:
         auto p = std::make_shared<Probe>();
         Service service(options());
         setup(service, p);
-        const auto id = service.createSession(QStringLiteral("model://small")).get();
+        const auto id = service.createSession(std::string("model://small")).get();
         p->release = false;
         auto first = service.chat(request(id));
         CTEST_WAIT_DEFAULT(p->started.load());
-        auto second = service.chat(request(id, QStringLiteral("again")));
+        auto second = service.chat(request(id, std::string("again")));
         p->release = true;
         const auto firstResult = first.result.get();
         const auto secondResult = second.result.get();
@@ -632,16 +626,16 @@ public:
         Service service(opts);
         setup(service, p);
         CTEST_THROWS(Error, service.registerRuntime(std::make_shared<FakeRuntime>(p)).get());
-        installFixture(service, QStringLiteral("big"), 129);
-        CTEST_THROWS(Error, (void)service.loadModel({QStringLiteral("model://big"), 129}).get());
-        const auto a = service.createSession(QStringLiteral("model://small")).get();
-        const auto b = service.createSession(QStringLiteral("model://small")).get();
+        installFixture(service, "big", 129);
+        CTEST_THROWS(Error, (void)service.loadModel({"model://big", 129}).get());
+        const auto a = service.createSession(std::string("model://small")).get();
+        const auto b = service.createSession(std::string("model://small")).get();
         (void)service.chat(request(a)).result.get();
         (void)service.chat(request(b)).result.get();
         const auto stats = service.stats().get();
         CTEST_COMPARE(stats.reservedContextTokens, 128);
         CTEST_COMPARE(stats.cachedContexts, 1);
-        CTEST_COMPARE(stats.cacheEvictions, quint64(1));
+        CTEST_COMPARE(stats.cacheEvictions, std::uint64_t(1));
     }
     void ipcRoundTripAndFraming()
     {
@@ -649,96 +643,73 @@ public:
         Service service(options());
         setup(service, p);
         LocalIpcServer server(service);
-        const auto name = QDir::temp().filePath(QStringLiteral("ipc-") + QUuid::createUuid().toString(QUuid::Id128).first(8));
-        CTEST_CHECK_MESSAGE(server.listen(name), qPrintable(server.errorString()));
+        const auto name = iiFileProvider::fsio::text(iiLocalLLMClient::socketPath("ipc-"+iiLocalLLM::detail::requestId().substr(0,8)));
+        CTEST_CHECK_MESSAGE(server.listen(name), server.errorString().c_str());
         LocalIpcServer duplicate(service);
         CTEST_CHECK(!duplicate.listen(name)); // Never unlink a live endpoint.
-        QLocalSocket socket;
-        QList<QJsonObject> messages;
-        QByteArray bytes;
-        connect(&socket, &QLocalSocket::readyRead, this, [&] {
-            bytes += socket.readAll();
-            while (bytes.contains('\n')) {
-                const auto pos = bytes.indexOf('\n');
-                messages.append(QJsonDocument::fromJson(bytes.first(pos)).object());
-                bytes.remove(0, pos + 1);
-            }
-        });
-        socket.connectToServer(name);
-        CTEST_WAIT_COMPARE(socket.state(), QLocalSocket::ConnectedState);
+        TestPeer socket(name);
+        auto& messages=socket.messages;
         socket.write("not-json\n{\"id\":\"c\",\"method\":\"sessions.");
-        socket.flush();
-        CTEST_WAIT_COMPARE(messages.size(), 1);
-        CTEST_COMPARE(messages[0][QStringLiteral("error")].toObject()[QStringLiteral("code")].toString(), QStringLiteral("protocol_error"));
+        CTEST_WAIT_COMPARE((socket.poll(),messages.size()), 1);
+        CTEST_COMPARE(messages[0]["error"].object()["code"].text(), std::string("protocol_error"));
         socket.write("create\",\"params\":{\"model\":\"model://small\"}}\n");
-        CTEST_WAIT_COMPARE(messages.size(), 2);
-        const auto session = messages.back()[QStringLiteral("result")].toObject()[QStringLiteral("session_id")].toString();
-        CTEST_CHECK(!session.isEmpty());
-        const QJsonObject chat{{QStringLiteral("id"), QStringLiteral("g")}, {QStringLiteral("method"), QStringLiteral("chat")},
-            {QStringLiteral("params"), QJsonObject{{QStringLiteral("session_id"), session}, {QStringLiteral("prompt"), QStringLiteral("hello")},
-                {QStringLiteral("options"), QJsonObject{{QStringLiteral("max_tokens"), 8}}}}}};
-        socket.write(QJsonDocument(chat).toJson(QJsonDocument::Compact) + '\n');
-        CTEST_WAIT_COMPARE(messages.back()[QStringLiteral("event")].toString(), QStringLiteral("done"));
-        CTEST_COMPARE(messages[2][QStringLiteral("event")].toString(), QStringLiteral("accepted"));
-        CTEST_COMPARE(messages[3][QStringLiteral("event")].toString(), QStringLiteral("started"));
-        QString text;
-        for (const auto& m : messages) if (m[QStringLiteral("event")] == QStringLiteral("delta")) text += m[QStringLiteral("text")].toString();
+        CTEST_WAIT_COMPARE((socket.poll(),messages.size()), 2);
+        const auto session = messages.back()["result"].object()["session_id"].text();
+        CTEST_CHECK(!session.empty());
+        const ii::json::Object chat{{"id", "g"}, {"method", "chat"},
+            {"params", ii::json::Object{{"session_id", session}, {"prompt", "hello"},
+                {"options", ii::json::Object{{"max_tokens", 8}}}}}};
+        socket.write(ii::json::serialize(chat) + '\n');
+        CTEST_WAIT_COMPARE((socket.poll(),messages.back()["event"].text()), std::string("done"));
+        CTEST_COMPARE(messages[2]["event"].text(), std::string("accepted"));
+        CTEST_COMPARE(messages[3]["event"].text(), std::string("started"));
+        std::string text;
+        for (const auto& m : messages) if (m["event"] == std::string("delta")) text += m["text"].text();
         CTEST_COMPARE(text, p->answer);
-        CTEST_COMPARE(messages.back()[QStringLiteral("result")].toObject()[QStringLiteral("text")].toString(), text);
-        socket.disconnectFromServer();
+        CTEST_COMPARE(messages.back()["result"].object()["text"].text(), text);
+        socket.connection.close();
         server.close();
     }
     void utf8BoundariesAndTruncatedFinalToken()
     {
         detail::Utf8Stream decoder;
-        const auto bytes = QString::fromUtf8("가😀").toUtf8();
-        QString output;
-        for (const auto byte : bytes) output += QString(decoder(QByteArray(1, byte)));
+        const auto bytes = std::string("가😀");
+        std::string output;
+        for (const auto byte : bytes) output += std::string(decoder(std::string(1, byte)));
         output += decoder.finish();
-        CTEST_COMPARE(output, QString::fromUtf8("가😀"));
-        CTEST_COMPARE(QString(decoder(QByteArray::fromHex("eab0"))), QString{});
-        CTEST_COMPARE(decoder.finish(), QString(QChar::ReplacementCharacter));
+        CTEST_COMPARE(output, std::string("가😀"));
+        CTEST_COMPARE(std::string(decoder(*ii::core::decode_hex("eab0"))), std::string{});
+        CTEST_COMPARE(decoder.finish(), std::string("\xef\xbf\xbd"));
     }
     void ipcCancellationBypassesFullConnectionLimit()
     {
         auto p = std::make_shared<Probe>();
         Service service(options());
         setup(service, p);
-        const auto session = service.createSession(QStringLiteral("model://small")).get();
+        const auto session = service.createSession(std::string("model://small")).get();
         IpcOptions options;
         options.maxInFlightPerConnection = 1;
         LocalIpcServer server(service, options);
-        const auto name = QDir::temp().filePath(QStringLiteral("ipc-") + QUuid::createUuid().toString(QUuid::Id128).first(8));
+        const auto name = iiFileProvider::fsio::text(iiLocalLLMClient::socketPath("ipc-"+iiLocalLLM::detail::requestId().substr(0,8)));
         CTEST_CHECK(server.listen(name));
-        QLocalSocket socket;
-        QByteArray bytes;
-        QList<QJsonObject> messages;
-        connect(&socket, &QLocalSocket::readyRead, this, [&] {
-            bytes += socket.readAll();
-            while (bytes.contains('\n')) {
-                const auto pos = bytes.indexOf('\n');
-                messages.append(QJsonDocument::fromJson(bytes.first(pos)).object());
-                bytes.remove(0, pos + 1);
-            }
-        });
-        socket.connectToServer(name);
-        CTEST_WAIT_COMPARE(socket.state(), QLocalSocket::ConnectedState);
+        TestPeer socket(name);
+        auto& messages=socket.messages;
         p->release = false;
-        auto send = [&](const QJsonObject& request) { socket.write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n'); };
-        send({{QStringLiteral("id"), QStringLiteral("g")}, {QStringLiteral("method"), QStringLiteral("chat")},
-              {QStringLiteral("params"), QJsonObject{{QStringLiteral("session_id"), session}, {QStringLiteral("prompt"), QStringLiteral("hello")},
-                  {QStringLiteral("options"), QJsonObject{{QStringLiteral("max_tokens"), 8}}}}}});
+        auto send = [&](const ii::json::Object& request) { socket.write(ii::json::serialize(request) + '\n'); };
+        send({{"id", "g"}, {"method", "chat"},
+              {"params", ii::json::Object{{"session_id", session}, {"prompt", "hello"},
+                  {"options", ii::json::Object{{"max_tokens", 8}}}}}});
         CTEST_WAIT_DEFAULT(p->started.load());
-        CTEST_WAIT_DEFAULT(!messages.isEmpty());
-        const auto requestId = messages.front()[QStringLiteral("request_id")].toString();
-        CTEST_CHECK(!requestId.isEmpty());
-        send({{QStringLiteral("id"), QStringLiteral("x")}, {QStringLiteral("method"), QStringLiteral("cancel")},
-              {QStringLiteral("params"), QJsonObject{{QStringLiteral("request_id"), requestId}}}});
+        CTEST_WAIT_DEFAULT(socket.poll());
+        const auto requestId = messages.front()["request_id"].text();
+        CTEST_CHECK(!requestId.empty());
+        send({{"id", "x"}, {"method", "cancel"},
+              {"params", ii::json::Object{{"request_id", requestId}}}});
         CTEST_WAIT_COMPARE(p->active.load(), 0);
-        CTEST_WAIT_DEFAULT(std::any_of(messages.begin(), messages.end(), [](const auto& m) { return m[QStringLiteral("event")] == QStringLiteral("done"); }));
-        CTEST_CHECK(service.session(session).get().messages.isEmpty());
-        const auto done = *std::find_if(messages.begin(), messages.end(), [](const auto& m) { return m[QStringLiteral("event")] == QStringLiteral("done"); });
-        CTEST_COMPARE(done[QStringLiteral("result")].toObject()[QStringLiteral("finish_reason")].toString(), QStringLiteral("cancelled"));
+        CTEST_WAIT_DEFAULT((socket.poll(),std::any_of(messages.begin(), messages.end(), [](const auto& m) { return m["event"] == "done"; })));
+        CTEST_CHECK(service.session(session).get().messages.empty());
+        const auto done = *std::find_if(messages.begin(), messages.end(), [](const auto& m) { return m["event"] == std::string("done"); });
+        CTEST_COMPARE(done["result"].object()["finish_reason"].text(), std::string("cancelled"));
         server.close();
     }
     void ipcDisconnectCancelsAndOutputLimitRollsBack()
@@ -746,35 +717,31 @@ public:
         auto p = std::make_shared<Probe>();
         Service service(options());
         setup(service, p);
-        const auto session = service.createSession(QStringLiteral("model://small")).get();
+        const auto session = service.createSession(std::string("model://small")).get();
         IpcOptions options;
         options.maxBufferedOutputBytes = 256;
         LocalIpcServer server(service, options);
-        const auto name = QDir::temp().filePath(QStringLiteral("ipc-") + QUuid::createUuid().toString(QUuid::Id128).first(8));
+        const auto name = iiFileProvider::fsio::text(iiLocalLLMClient::socketPath("ipc-"+iiLocalLLM::detail::requestId().substr(0,8)));
         CTEST_CHECK(server.listen(name));
-        const auto chat = QJsonDocument(QJsonObject{{QStringLiteral("id"), QStringLiteral("g")}, {QStringLiteral("method"), QStringLiteral("chat")},
-            {QStringLiteral("params"), QJsonObject{{QStringLiteral("session_id"), session}, {QStringLiteral("prompt"), QStringLiteral("hello")},
-                {QStringLiteral("options"), QJsonObject{{QStringLiteral("max_tokens"), 8}}}}}}).toJson(QJsonDocument::Compact) + '\n';
-        QLocalSocket socket;
-        socket.connectToServer(name);
-        CTEST_WAIT_COMPARE(socket.state(), QLocalSocket::ConnectedState);
+        const auto chat = ii::json::serialize(ii::json::Object{{"id", "g"}, {"method", "chat"},
+            {"params", ii::json::Object{{"session_id", session}, {"prompt", "hello"},
+                {"options", ii::json::Object{{"max_tokens", 8}}}}}}) + '\n';
+        TestPeer socket(name);
         p->release = false;
         socket.write(chat);
         CTEST_WAIT_DEFAULT(p->started.load());
-        socket.abort();
+        socket.connection.close();
         CTEST_WAIT_COMPARE(p->active.load(), 0);
-        CTEST_CHECK(service.session(session).get().messages.isEmpty());
+        CTEST_CHECK(service.session(session).get().messages.empty());
         p->release = true;
         p->started = false;
         // An undrained worker inbox must remain bounded and must not commit a partial turn.
-        p->answer = QString(1000, 'x');
-        QLocalSocket slow;
-        slow.connectToServer(name);
-        CTEST_WAIT_COMPARE(slow.state(), QLocalSocket::ConnectedState);
+        p->answer = std::string(1000, 'x');
+        TestPeer slow(name);
         slow.write(chat);
         CTEST_WAIT_DEFAULT(p->started.load());
-        CTEST_WAIT_COMPARE(slow.state(), QLocalSocket::UnconnectedState);
-        CTEST_CHECK(service.session(session).get().messages.isEmpty());
+        CTEST_WAIT_DEFAULT((slow.poll(),!slow.connection));
+        CTEST_CHECK(service.session(session).get().messages.empty());
         CTEST_COMPARE(service.stats().get().cachedContexts, 0);
         server.close();
     }
@@ -782,7 +749,7 @@ public:
 
 int main(int argc, char** argv)
 {
-    QCoreApplication application(argc, argv);
+    
     if (argc > 2) {
         std::cerr << "Expected a case name or --offline" << std::endl;
         return 1;
@@ -793,7 +760,7 @@ int main(int argc, char** argv)
     ServiceTests tests;
     auto runCase = [&](std::string_view name, auto method) {
         runner.run(name, [&] {
-            const auto cleanup = qScopeGuard([&] { tests.cleanup(); });
+            struct Cleanup { ServiceTests& tests;~Cleanup(){tests.cleanup();} } cleanup{tests};
             tests.init();
             (tests.*method)();
         });

@@ -8,15 +8,15 @@ extern "C++" {
 namespace iiLocalLLM {
 // Admission reservations, not measured per-model RSS. Includes all permitted cached contexts.
 struct IILOCALLLM_EXPORT MemoryEstimate {
-    quint64 weightsBytes = 0;
-    quint64 contextBytes = 0;
-    quint64 overheadBytes = 0;
-    QString basis;
-    quint64 totalBytes() const;
+    std::uint64_t weightsBytes = 0;
+    std::uint64_t contextBytes = 0;
+    std::uint64_t overheadBytes = 0;
+    std::string basis;
+    std::uint64_t totalBytes() const;
 };
-IILOCALLLM_EXPORT std::optional<quint64> availableRamBytes();
+IILOCALLLM_EXPORT std::optional<std::uint64_t> availableRamBytes();
 // JSON number = seconds; strings accept ms/s/m/h, e.g. "5m". Missing = service policy.
-IILOCALLLM_EXPORT qint64 parseKeepAlive(const QJsonValue& value);
-IILOCALLLM_EXPORT QJsonObject memoryEstimateObject(const MemoryEstimate& estimate);
+IILOCALLLM_EXPORT std::int64_t parseKeepAlive(const ii::json::Item& value);
+IILOCALLLM_EXPORT ii::json::Object memoryEstimateObject(const MemoryEstimate& estimate);
 } // namespace iiLocalLLM
 }
